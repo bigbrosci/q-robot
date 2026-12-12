@@ -599,7 +599,8 @@
             <child><widget class="GtkLabel" id="about_label">
 	  <property name="visible">True</property>
 	  <property name="label" translatable="yes">P4vasp 
- Homepage: https://github.com/bigbrosci/p4vasp/tree/p4vasp-py3
+ Homepage: https://p4vasp.github.io
+ Source code: https://github.com/bigbrosci/p4vasp/tree/p4vasp-py3
 
  P4vasp, Copyright (C) 2003,2004 Orest Dubay &lt;odubay@users.sourceforge.net&gt;
 

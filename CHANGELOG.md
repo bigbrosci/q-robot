@@ -30,6 +30,11 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.0.5] - 2026-12-12
+
+- Homepage is now the website **https://p4vasp.github.io** (About, Help, AUTHORS, Windows README); the source code link stays https://github.com/bigbrosci/p4vasp/tree/p4vasp-py3.
+  主页改为网站 **https://p4vasp.github.io**（About、Help、AUTHORS、Windows README）；源码链接仍为 bigbrosci/p4vasp 的 p4vasp-py3 分支。
+
 ## [1.0.4] - 2026-12-12
 
 - Menu bar right of 微信群: **使用教程** opens a small window with links to the p4vasp tutorials at www.bigbrosci.com and www.bigbrosci.cn (for users in China); a click opens the site in the default browser.

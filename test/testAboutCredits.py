@@ -17,7 +17,8 @@ class Credits(unittest.TestCase):
         self.assertIn('Released: '+RELEASE_DATE if RELEASE_DATE else 'Pre-release',text)
         self.assertNotIn('development version',text)
         self.assertIn('About › License agreement',text)
-        self.assertIn('Homepage: https://github.com/bigbrosci/p4vasp/tree/p4vasp-py3',text)
+        self.assertIn('Homepage: https://p4vasp.github.io',text)
+        self.assertIn('Source code: https://github.com/bigbrosci/p4vasp/tree/p4vasp-py3',text)
         self.assertIn('Original project website: http://www.p4vasp.at',text)
 
     def test_version_and_path_markup_escape(self):

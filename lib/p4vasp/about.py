@@ -3,7 +3,10 @@ from html import escape
 
 from p4vasp.version import VERSION, RELEASE_DATE
 
-HOMEPAGE = 'https://github.com/bigbrosci/p4vasp/tree/p4vasp-py3'
+# Website on the p4vasp GitHub organization (user decision 2026-12-12); the
+# source stays at bigbrosci/p4vasp.
+HOMEPAGE = 'https://p4vasp.github.io'
+SOURCE = 'https://github.com/bigbrosci/p4vasp/tree/p4vasp-py3'
 
 ORIGINAL_NOTICE = 'Copyright (C) 2003, 2004 Orest Dubay <dubay@danubiananotech.com>'
 PORT_CREDITS = 'Primary contributors: Bigbrosci and Whitehare2023 (GitHub usernames)'
@@ -21,6 +24,7 @@ def about_markup(metadata):
         title = '<big><b>p4vasp %s</b></big>\n%s' % (escape(VERSION), escape(released))
     return title+'''\nA graphical user interface for VASP
 Homepage: <a href="%s">%s</a>
+Source code: <a href="%s">%s</a>
 
 <b>Original project</b>
 %s
@@ -38,5 +42,5 @@ GNU General Public License (GPL); original notices retained.
 See About › License agreement for details.
 
 <small>P4vasp home directory: %s</small>''' % (
-        escape(HOMEPAGE, quote=True), escape(HOMEPAGE), escape(ORIGINAL_NOTICE), escape(PORT_CREDITS), escape(MAINTENANCE_CREDITS),
+        escape(HOMEPAGE, quote=True), escape(HOMEPAGE), escape(SOURCE, quote=True), escape(SOURCE), escape(ORIGINAL_NOTICE), escape(PORT_CREDITS), escape(MAINTENANCE_CREDITS),
         escape(NEW_NOTICE), escape(str(metadata.p4vasp_home)))

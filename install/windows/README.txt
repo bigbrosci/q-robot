@@ -44,6 +44,7 @@ PowerShell script execution is subject to your device's execution policy.
 No security-policy bypass is included. This build is not code-signed.
 The separate GLUT k-point viewer and external databases are not validated.
 
+Homepage: https://p4vasp.github.io
 Source and project license:
 https://github.com/bigbrosci/p4vasp/tree/p4vasp-py3
 See LICENSE and _internal/dependency-licenses for bundled dependency notices.

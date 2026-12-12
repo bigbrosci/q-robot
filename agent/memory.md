@@ -1,6 +1,10 @@
 # p4vasp maintenance memory
 
-Last updated: 2026-12-12 (1.0.4 released). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+Last updated: 2026-12-12 (1.0.5 released). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+
+## 1.0.5（2026-12-12）：主页 https://p4vasp.github.io
+
+- 用户建了 GitHub 组织 `p4vasp`，只为根域名网站 https://p4vasp.github.io（介绍功能），仓库须为 `p4vasp/p4vasp.github.io`。**代码不迁移**，仍是 `bigbrosci/p4vasp` 的 `p4vasp-py3`。About 的 Homepage 改为该网站，另列 Source code。网站源文件不在本仓库。
 
 ## 接手检查点：1.0.4 已发布（2026-12-12 结束于本机 WSL2）
 

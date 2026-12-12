@@ -73,7 +73,7 @@ SECTIONS = [
     ]),
     ("More", "text", [
         "doc/usage_commands.md: all commands with examples.  doc/interface-guide-zh.md: the full interface guide.  "
-        "About › About p4vasp: version and credits.",
+        "About › About p4vasp: version and credits.  Website: https://p4vasp.github.io  Source: https://github.com/bigbrosci/p4vasp/tree/p4vasp-py3",
     ]),
 ]
 
