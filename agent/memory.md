@@ -2,6 +2,14 @@
 
 Last updated: 2026-12-12 (1.0.4 released). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
 
+## 接手检查点：1.0.4 已发布（2026-12-12 结束于本机 WSL2）
+
+- 本日完成：1.0.2 菜单栏 公众号／QQ群／微信群，1.0.3 QQ群 两群并排，1.0.4 菜单栏 使用教程（弹窗链接 www.bigbrosci.com／.cn）。提交 `a1bb49f`，分支与 tag `v1.0.4` 已从本机推送到 GitHub。详见 [12-12](update_history/update_2026_12_12.md)。
+- 本机 WSL2 GUI 测试方法：系统 `/usr/bin/python3`、`PYTHONPATH=lib`、`broadwayd :7` 加 `GDK_BACKEND=broadway BROADWAY_DISPLAY=:7`，并保留 X `DISPLAY`（原生部分需要；GTK 窗口不弹到桌面）。
+- 未解决：本机 Broadway 下 `testConvergenceGtk.py` 第 263 行 QQ群 两卡并排断言失败，未改动 HEAD 同样失败（屏幕窄导致换行），未修。未验证：浏览器实际打开链接、macOS／Windows、tag `v1.0.1`／`v1.0.3` 是否已推（`v1.0.4` 已推）。Windows 1.0.4 包未构建。
+- 旧遗留（2026-11-30 检查点，已删，详见 [11-30](update_history/update_2026_11_30.md)）：ACES R14 NEB 各图像 `NKPTS=1` 待用户确认图像 KPOINTS；WSL 启动崩溃报告未验证。
+- 无后台任务。下一步等用户指令；无自动执行旧待办的授权。
+
 ## 接手检查点：现代外观、深色模式、macOS 风格图标、3D 提速（2026-12-09～10，云端 Linux）
 
 - 会话移到云端（容器内克隆 `/home/user/p4vasp`，Python 3.12 系统 GTK，Xvfb；本机 WSL 的 venv、POTCAR 库、MP key 不在云端）。12-09：Databases 新增 NIST CCCBDB 卡片，修正 `testResourceHubGtk` 过时的 Models 标签断言（[12-09](update_history/update_2026_12_09.md)）。
