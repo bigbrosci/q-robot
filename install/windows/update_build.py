@@ -14,7 +14,7 @@ import tarfile
 import tempfile
 
 BRANCH = 'p4vasp-py3'
-REMOTE = 'https://github.com/bigbrosci/p4vasp.git'
+REMOTE = 'https://github.com/p4vasp/p4vasp.git'   # moved from bigbrosci/p4vasp on 2026-12-12
 
 
 def git(root, *args):

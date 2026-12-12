@@ -600,7 +600,7 @@
 	  <property name="visible">True</property>
 	  <property name="label" translatable="yes">P4vasp 
  Homepage: https://p4vasp.github.io
- Source code: https://github.com/bigbrosci/p4vasp/tree/p4vasp-py3
+ Source code: https://github.com/p4vasp/p4vasp
 
  P4vasp, Copyright (C) 2003,2004 Orest Dubay &lt;odubay@users.sourceforge.net&gt;
 

@@ -3,10 +3,10 @@ from html import escape
 
 from p4vasp.version import VERSION, RELEASE_DATE
 
-# Website on the p4vasp GitHub organization (user decision 2026-12-12); the
-# source stays at bigbrosci/p4vasp.
+# p4vasp GitHub organization (user decision 2026-12-12): website and the
+# independent source repository (moved from bigbrosci/p4vasp).
 HOMEPAGE = 'https://p4vasp.github.io'
-SOURCE = 'https://github.com/bigbrosci/p4vasp/tree/p4vasp-py3'
+SOURCE = 'https://github.com/p4vasp/p4vasp'
 
 ORIGINAL_NOTICE = 'Copyright (C) 2003, 2004 Orest Dubay <dubay@danubiananotech.com>'
 PORT_CREDITS = 'Primary contributors: Bigbrosci and Whitehare2023 (GitHub usernames)'

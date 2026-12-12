@@ -42,7 +42,7 @@ For GTK interface changes or regressions, use the `p4vasp-gtk-ui` skill.
 
 ## Update notes and GitHub publishing
 
-- After creating or updating an `agent/update_history/update_*.md` note for completed work, run the relevant checks, commit the note together with its related implementation/test changes, and automatically push to `origin` on branch `p4vasp-py3` (`https://github.com/bigbrosci/p4vasp.git`). This is the user's requested publishing workflow; do not ask for routine confirmation, but respect required tool approval controls and destination-specific approval requirements.
+- After creating or updating an `agent/update_history/update_*.md` note for completed work, run the relevant checks, commit the note together with its related implementation/test changes, and automatically push to `origin` on branch `p4vasp-py3` (`https://github.com/p4vasp/p4vasp.git`; moved from `bigbrosci/p4vasp` on 2026-12-12, which is kept read-only). The website https://p4vasp.github.io is the separate repository `p4vasp/p4vasp.github.io`. This is the user's requested publishing workflow; do not ask for routine confirmation, but respect required tool approval controls and destination-specific approval requirements.
 - Stage only files related to the completed update. Preserve unrelated working-tree changes. Use a normal push; do not force-push or overwrite remote work.
 - If the remote or branch differs from the destination above, or a push is blocked, explain the issue rather than silently publishing elsewhere or claiming success.
 - Report the commit and whether the GitHub push succeeded.

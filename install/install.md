@@ -232,7 +232,7 @@ Python/C++/资源变化统一重编译打包；本机依赖更新不包含在该
 [memory.md](../agent/memory.md) 的接手检查点，再按任务查看历史证据。不要直接照搬旧电脑的绝对路径。
 
 1. 核对 `pwd`、`git status --short`、`git branch --show-current` 和 `git remote get-url origin`。
-   本项目发布目标为 `p4vasp-py3` / `https://github.com/bigbrosci/p4vasp.git`。
+   本项目发布目标为 `p4vasp-py3` / `https://github.com/p4vasp/p4vasp.git`（2026-12-12 由 bigbrosci/p4vasp 迁入 p4vasp 组织，旧仓库只读；网站 https://p4vasp.github.io）。旧 checkout 运行 `git remote set-url origin https://github.com/p4vasp/p4vasp.git`。
    有本地修改时先保留并核对差异，不自动覆盖或重置。
 2. 获取完整源码与资源；不能只复制一个 applet 或 Python 脚本。保留 `lib/`、`src/`、
    `data/`、`install/` 和项目入口文件。不要复用另一台机器的 `.venv-macos` 或已编译原生扩展；

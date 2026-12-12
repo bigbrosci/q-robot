@@ -23,7 +23,7 @@ This includes subsequent maintenance, modernization and new functionality.
 Copyright (C) 2026 Bigbrosci, for new contributions.
 
 Homepage: https://p4vasp.github.io
-Source code: https://github.com/bigbrosci/p4vasp/tree/p4vasp-py3
+Source code: https://github.com/p4vasp/p4vasp
 
 ## License
 

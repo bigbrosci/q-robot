@@ -30,6 +30,11 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.0.6] - 2026-12-12
+
+- Source code moved to the independent repository **https://github.com/p4vasp/p4vasp** (branch `p4vasp-py3`, no longer a fork); bigbrosci/p4vasp stays read-only. About, Help, AUTHORS, install notes and the Windows README show it; the Windows updater expects the new `origin` (`git remote set-url origin https://github.com/p4vasp/p4vasp.git`).
+  源码迁到独立仓库 **https://github.com/p4vasp/p4vasp**（分支 `p4vasp-py3`，不再是 fork），旧 bigbrosci/p4vasp 只读。About、Help、AUTHORS、安装说明、Windows README 改为新地址；Windows 打包脚本要求新的 `origin`。
+
 ## [1.0.5] - 2026-12-12
 
 - Homepage is now the website **https://p4vasp.github.io** (About, Help, AUTHORS, Windows README); the source code link stays https://github.com/bigbrosci/p4vasp/tree/p4vasp-py3.

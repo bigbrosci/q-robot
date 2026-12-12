@@ -1,10 +1,10 @@
 # p4vasp maintenance memory
 
-Last updated: 2026-12-12 (1.0.5 released). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+Last updated: 2026-12-12 (1.0.6 released). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
 
-## 1.0.5（2026-12-12）：主页 https://p4vasp.github.io
+## 1.0.6（2026-12-12）：迁入 GitHub 组织 p4vasp
 
-- 用户建了 GitHub 组织 `p4vasp`，只为根域名网站 https://p4vasp.github.io（介绍功能），仓库须为 `p4vasp/p4vasp.github.io`。**代码不迁移**，仍是 `bigbrosci/p4vasp` 的 `p4vasp-py3`。About 的 Homepage 改为该网站，另列 Source code。网站源文件不在本仓库。
+- **源码仓库：`https://github.com/p4vasp/p4vasp.git`，分支 `p4vasp-py3`**（全新独立仓库，非 fork；由用户从 bigbrosci/p4vasp 镜像推送，旧仓库只读）。网站 https://p4vasp.github.io 在单独仓库 `p4vasp/p4vasp.github.io`（介绍功能，根域名，不能用 /p4vasp 子路径）。About：Homepage＝网站，Source code＝p4vasp/p4vasp。Windows 打包 `REMOTE` 已改，旧 checkout 先 `git remote set-url origin https://github.com/p4vasp/p4vasp.git`。云端会话需选择 p4vasp/p4vasp 作为仓库（不能与 bigbrosci/p4vasp 同会话）。
 
 ## 接手检查点：1.0.4 已发布（2026-12-12 结束于本机 WSL2）
 
@@ -1342,7 +1342,7 @@ The launcher selects `.venv-macos/bin/python3` when available, otherwise `/usr/b
 ## Publishing preferences and recorded state
 
 - Follow the automatic update-note commit/push workflow in `AGENTS.md`. Stage only related files; preserve unrelated changes; never force-push.
-- Authorized repository: `https://github.com/bigbrosci/p4vasp.git`, remote `origin`, branch `p4vasp-py3`. Check these before publishing.
+- Authorized repository: `https://github.com/p4vasp/p4vasp.git` (since 2026-12-12; formerly `bigbrosci/p4vasp`), remote `origin`, branch `p4vasp-py3`. Check these before publishing.
 - Recent published implementation commits: `c8cf168` (matte default), `f19070b` (current-view GUI export), and `22c087a` (File menu separator). These identify changes, not a permanent HEAD; check Git for later work.
 - An earlier automatic approval review blocked publishing until the user explicitly approved the destination and payload. The user then approved uploading, and the push succeeded. Report actual push results; local commits alone are not published updates.
 

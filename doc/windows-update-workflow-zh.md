@@ -200,7 +200,7 @@ C:\Users\lqlhz\Downloads\p4vasp-20261101-190120-9ba86cd8-g3u1bhr3
 ## 1. 完成并发布 Linux 更新
 
 先在 Linux checkout 修改、检查并测试 p4vasp，然后将本次相关变更提交并推送到
-`https://github.com/bigbrosci/p4vasp.git` 的 `p4vasp-py3` 分支。
+`https://github.com/p4vasp/p4vasp.git` 的 `p4vasp-py3` 分支（2026-12-12 起；此前为 bigbrosci/p4vasp，旧 checkout 先运行 `git remote set-url origin https://github.com/p4vasp/p4vasp.git`）。
 Windows 更新只能取得已推送的提交，不会取得 Linux 工作区中的未提交文件，
 也不能直接使用 Linux 编译的原生扩展。
 
