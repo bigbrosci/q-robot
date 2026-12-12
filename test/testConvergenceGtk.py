@@ -12,7 +12,8 @@ Boots the real p4v.py init on a synthetic 6-step relaxation and checks:
   * one grouped Analysis menu replaces Electronic / Convergence / Mechanics;
   * the sidebar Analysis page lists the same tools as cards and opens them;
   * the sidebar Help page lists real tools and scripts and copies commands;
-  * Database lists Databases / Useful tools / Useful links; About has Community.
+  * Database lists Databases / Useful tools / Useful links; About has Community;
+  * 公众号 / QQ群 / 微信群 right of About open their QR codes in one click.
 Run with DISPLAY pointing at an Xvfb server.
 """
 import os, sys, time, tempfile
@@ -236,5 +237,27 @@ dialog = frame.show_community_dialog(); pump(1)
 assert dialog.get_title() == 'Community' and len(dialog.page.buttons) == 4
 dialog.response(Gtk.ResponseType.CLOSE); pump(.5)
 print('PASS Database menu (Databases, Useful tools, Useful links) and About > Community')
+
+# 9. 公众号 / QQ群 / 微信群 right of About open their QR codes directly
+names = [i.get_name() for i in frame.menubar.get_children()]
+assert names[-4:] == ['About', '公众号', 'QQ群', '微信群'], names
+from p4vasp.gtk3 import community
+for label, filename in (('公众号', 'public-account.jpg'), ('QQ群', 'QQ.jpg'), ('微信群', 'WeChat.jpg')):
+    item = frame.getMenuItem([label])
+    assert item.get_submenu() is None
+    before = set(Gtk.Window.list_toplevels())
+    item.activate(); pump(.8)
+    viewers = [w for w in Gtk.Window.list_toplevels() if w not in before and isinstance(w, community.QRViewer)]
+    assert len(viewers) == 1 and viewers[0].get_visible(), (label, viewers)
+    contact = next(c for c in community.CONTACTS if c[2] == filename)
+    assert viewers[0].get_title().startswith(contact[0]), viewers[0].get_title()
+    assert viewers[0].image.get_pixbuf() is not None
+    if os.environ.get('P4V_SHOT') and label == 'QQ群':
+        pump(.5); w = frame.root_window.get_window()
+        Gdk.pixbuf_get_from_window(w, 0, 0, w.get_width(), 60).savev(os.environ['P4V_SHOT']+'/menubar.png', 'png', [], [])
+        v = viewers[0].get_window()
+        Gdk.pixbuf_get_from_window(v, 0, 0, v.get_width(), v.get_height()).savev(os.environ['P4V_SHOT']+'/qq.png', 'png', [], [])
+    viewers[0].response(Gtk.ResponseType.CLOSE); pump(.3)
+print('PASS 公众号 / QQ群 / 微信群 menu bar shortcuts open their QR codes')
 print('PASS: convergence plots, fit-then-redraw, VAC panel, Analysis menu and page, Help page, Database and About menus')
 os._exit(0)

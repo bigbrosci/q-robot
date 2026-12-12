@@ -191,3 +191,20 @@ def show_community(parent=None):
     dialog.connect('response', lambda widget, *_: widget.destroy())
     dialog.show_all()
     return dialog
+
+
+# Menu bar shortcuts right of About (user request 2026-12-12): one click
+# opens that QR code.  label -> CONTACTS title.
+MENU_SHORTCUTS = (('公众号', '微信公众号'), ('QQ群', 'QQ群'), ('微信群', '微信'))
+
+
+def open_contact(parent, title):
+    """Open the QR viewer for the CONTACTS entry named title."""
+    load_chinese_font()
+    for name, detail, filename, crop in CONTACTS:
+        if name == title:
+            original = GdkPixbuf.Pixbuf.new_from_file(str(Path(p4vasp.p4vasp_home)/'figures'/filename))
+            viewer = QRViewer(parent, '%s · %s' % (name, detail), original, crop)
+            viewer.show_all()
+            return viewer
+    raise KeyError(title)

@@ -30,6 +30,11 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.0.2] - 2026-12-12
+
+- Menu bar right of About: **公众号**, **QQ群** and **微信群**. One click opens that QR code (WeChat official account, the p4vasp QQ group, the author's WeChat); About › Community still shows all four.
+  About 右侧新增 **公众号**、**QQ群**、**微信群**，点击直接弹出对应二维码（微信公众号、p4vasp QQ 群、作者微信）；About › Community 仍显示全部四个。
+
 ## [1.0.1] - 2026-12-11
 
 - Database menu lists three pages: **Databases**, **Useful tools** (ASE, Pymatgen, phonopy, Cantera) and **Useful links** (VASPwiki, 大师兄网站); the tabbed Resources page is gone.

@@ -487,6 +487,15 @@ class Frame(SystemListListener):
         acknowledgment.connect("activate",self.show_acknowledgment_dialog)
         community.connect("activate",self.show_community_dialog)
         helpitem.show_all()
+        # 公众号 / QQ群 / 微信群 right of About: a click opens the QR code.
+        from p4vasp.gtk3.community import MENU_SHORTCUTS, load_chinese_font
+        load_chinese_font()
+        for label,contact in MENU_SHORTCUTS:
+            item=gtk.MenuItem(label)
+            item.set_name(label)
+            item.connect("activate",lambda _item,contact=contact:self.show_contact(contact))
+            self.menubar.add(item)
+            item.show()
 
     def show_settings(self,*args,page='general'):
         dialog=getattr(self,'_settings_dialog',None)
@@ -721,6 +730,10 @@ class Frame(SystemListListener):
         fit_dialog(about, None, 620, 520)
 
         about.show()
+    def show_contact(self,contact):
+        from p4vasp.gtk3.community import open_contact
+        return open_contact(self.root_window,contact)
+
     def show_community_dialog(self,*arg):
         from p4vasp.gtk3.community import show_community
         return show_community(self.root_window)

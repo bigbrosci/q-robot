@@ -586,7 +586,7 @@ About → About p4vasp 分别列出原作者 Orest Dubay、Python 2→3 移植�
 
 ### Community（About 菜单）
 
-打开 **About → Community**（2026-12-11 前位于 Database → Resources → Help and Support），可查看p4vasp QQ群、大师兄科研群-V（群号1012023869）、微信和微信公众号二维码。点击二维码打开大图，可选择适应窗口、100%、缩放或查看原图；大图可滚动，关闭按钮在底部。QQ群号1131610080可直接复制，微信显示的是昵称BigBroSci。
+顶部菜单栏 About 右侧的 **公众号**、**QQ群**、**微信群** 点击后直接弹出对应二维码（微信公众号、p4vasp QQ 群 1131610080、作者微信）。打开 **About → Community**（2026-12-11 前位于 Database → Resources → Help and Support），可查看p4vasp QQ群、大师兄科研群-V（群号1012023869）、微信和微信公众号二维码。点击二维码打开大图，可选择适应窗口、100%、缩放或查看原图；大图可滚动，关闭按钮在底部。QQ群号1131610080可直接复制，微信显示的是昵称BigBroSci。
 
 Linux/Windows 使用程序自带的开源中文字体，仅在本程序内加载；macOS 使用系统中文字体，避免调用不兼容的 Fontconfig 后端。无需手动安装字体。图片在 `figures/`，更换方法见该目录 README。图片来源为维护者提供，手机扫码及二维码有效期需实际确认。
 
