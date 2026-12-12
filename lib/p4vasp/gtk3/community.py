@@ -229,3 +229,42 @@ def open_contacts(parent, label, titles):
     dialog.connect('response', lambda widget, *_: widget.destroy())
     dialog.show_all()
     return dialog
+
+
+# 使用教程 right of 微信群 (user request 2026-12-12): the author's website with
+# p4vasp tutorials.  .com and .cn mirror each other; .cn for users in China.
+TUTORIAL_LABEL = '使用教程'
+WEBSITES = (
+    ('https://www.bigbrosci.com', 'www.bigbrosci.com'),
+    ('https://www.bigbrosci.cn', 'www.bigbrosci.cn（国内访问）'),
+)
+
+
+def open_tutorial(parent=None):
+    """A small window linking to the p4vasp tutorials on the author's website."""
+    load_chinese_font()
+    dialog = Gtk.Dialog(title='p4vasp 使用教程', transient_for=parent, use_header_bar=False)
+    dialog.add_button('关闭', Gtk.ResponseType.CLOSE)
+    fit_dialog(dialog, parent, 440, 240)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+    box.set_border_width(18)
+    intro = Gtk.Label(label='p4vasp 的使用教程与更新说明在作者网站：\n'
+                            'Tutorials and news for p4vasp are on the website:')
+    intro.set_xalign(0)
+    intro.set_line_wrap(True)
+    box.pack_start(intro, False, False, 0)
+    dialog.links = []
+    for url, text in WEBSITES:
+        link = Gtk.LinkButton.new_with_label(url, text)
+        link.set_halign(Gtk.Align.START)
+        box.pack_start(link, False, False, 0)
+        dialog.links.append(link)
+    hint = Gtk.Label(label='点击链接用默认浏览器打开。Click a link to open it in your browser.')
+    hint.set_xalign(0)
+    hint.set_line_wrap(True)
+    hint.get_style_context().add_class('dim-label')
+    box.pack_start(hint, False, False, 0)
+    dialog.get_content_area().pack_start(box, True, True, 0)
+    dialog.connect('response', lambda widget, *_: widget.destroy())
+    dialog.show_all()
+    return dialog

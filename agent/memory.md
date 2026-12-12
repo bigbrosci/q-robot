@@ -1,6 +1,6 @@
 # p4vasp maintenance memory
 
-Last updated: 2026-12-12 (1.0.3 released). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+Last updated: 2026-12-12 (1.0.4 released). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
 
 ## 接手检查点：现代外观、深色模式、macOS 风格图标、3D 提速（2026-12-09～10，云端 Linux）
 
@@ -16,7 +16,7 @@ Last updated: 2026-12-12 (1.0.3 released). This is a repository navigation and h
 
 ## 版本号（2026-12-10，用户决定）
 
-- 当前版本 **1.0.3**（2026-12-12：菜单栏 QQ群 并排显示两个 QQ 群，均可复制群号；tag `v1.0.3` 需用户在 Mac 上推）。1.0.2（2026-12-12：菜单栏 About 右侧 公众号／QQ群／微信群 直接弹二维码，`community.MENU_SHORTCUTS`）。1.0.1（2026-12-11：Database 菜单分 Databases／Useful tools／Useful links 三页，交流二维码移到 About → Community；用户定为 PATCH，tag `v1.0.1` 需用户在 Mac 上推；未发布的 v1.1.0 已删除）。版本规则（用户 2026-12-11）：整理现有菜单／页面、不增加功能 → PATCH；新增功能 → MINOR。1.0.0 同日发布（tag `v1.0.0` 已在 GitHub，指向 4efe040）。用户要求把 Windows 命令行工具并入 1.0.0（不另出 1.1.0），作为“新起点”：1.0.0 含 Windows EXE 经内置 worker `--vasp-tools` 支持 `p4vasp-console.exe energy/structure/...`（未在 Windows 构建验证）。tag `v1.0.0` 只在云端本地（推 tag 被拒），需用户在 Mac 上对正确提交打并推送。Windows 成品目录／ZIP 名以版本开头（`p4vasp-1.0.0-…`）；打包须在 `p4vasp-py3` 分支上运行 `bash install/update-windows.sh`，不可 checkout 到 tag。2026-12-11 用户报告 1.0.0 Windows 构建完成（未提供路径／SHA256，未核验）；构建只能在 MSYS2 UCRT64 的 `/home/lqlhz/p4vasp-checkout`，WSL 的 `/home/lqlhz/opt/p4vasp` 不能产出 EXE。此后每次发布更新按语义化版本升级（修复与整理 PATCH、新功能 MINOR），CHANGELOG 顶部加一节并打 annotated tag（规则见 `AGENTS.md`、`CHANGELOG.md`）。1.0.0 的 Windows EXE 需在用户 Windows 电脑构建（流程 `doc/windows-update-workflow-zh.md`），截至发布时未构建。版本号唯一来源 `lib/p4vasp/version.py`，About、`p4v --version`、Windows `VERSION.txt` 显示它。
+- 当前版本 **1.0.4**（2026-12-12：菜单栏 微信群 右侧 使用教程，弹窗链接 www.bigbrosci.com／.cn，`community.open_tutorial`；本机 Broadway 下 testConvergenceGtk 的 QQ群 并排断言在未改动 HEAD 也失败，见 [12-12](update_history/update_2026_12_12.md)）。1.0.3（2026-12-12：菜单栏 QQ群 并排显示两个 QQ 群，均可复制群号；tag `v1.0.3` 需用户在 Mac 上推）。1.0.2（2026-12-12：菜单栏 About 右侧 公众号／QQ群／微信群 直接弹二维码，`community.MENU_SHORTCUTS`）。1.0.1（2026-12-11：Database 菜单分 Databases／Useful tools／Useful links 三页，交流二维码移到 About → Community；用户定为 PATCH，tag `v1.0.1` 需用户在 Mac 上推；未发布的 v1.1.0 已删除）。版本规则（用户 2026-12-11）：整理现有菜单／页面、不增加功能 → PATCH；新增功能 → MINOR。1.0.0 同日发布（tag `v1.0.0` 已在 GitHub，指向 4efe040）。用户要求把 Windows 命令行工具并入 1.0.0（不另出 1.1.0），作为“新起点”：1.0.0 含 Windows EXE 经内置 worker `--vasp-tools` 支持 `p4vasp-console.exe energy/structure/...`（未在 Windows 构建验证）。tag `v1.0.0` 只在云端本地（推 tag 被拒），需用户在 Mac 上对正确提交打并推送。Windows 成品目录／ZIP 名以版本开头（`p4vasp-1.0.0-…`）；打包须在 `p4vasp-py3` 分支上运行 `bash install/update-windows.sh`，不可 checkout 到 tag。2026-12-11 用户报告 1.0.0 Windows 构建完成（未提供路径／SHA256，未核验）；构建只能在 MSYS2 UCRT64 的 `/home/lqlhz/p4vasp-checkout`，WSL 的 `/home/lqlhz/opt/p4vasp` 不能产出 EXE。此后每次发布更新按语义化版本升级（修复与整理 PATCH、新功能 MINOR），CHANGELOG 顶部加一节并打 annotated tag（规则见 `AGENTS.md`、`CHANGELOG.md`）。1.0.0 的 Windows EXE 需在用户 Windows 电脑构建（流程 `doc/windows-update-workflow-zh.md`），截至发布时未构建。版本号唯一来源 `lib/p4vasp/version.py`，About、`p4v --version`、Windows `VERSION.txt` 显示它。
 - 云端会话推 tag 被代理拒绝（git 与 GitHub API 均 403），只能推分支；发布时 tag 由用户在 Mac 上推。12-10 的本地 tag 未推送且已删除，当时给用户的推 tag 命令作废。详见 [12-11](update_history/update_2026_12_11.md)。
 
 ## 维护模式（2026-12-08，用户决定）

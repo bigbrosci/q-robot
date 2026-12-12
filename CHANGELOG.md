@@ -30,6 +30,11 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.0.4] - 2026-12-12
+
+- Menu bar right of 微信群: **使用教程** opens a small window with links to the p4vasp tutorials at www.bigbrosci.com and www.bigbrosci.cn (for users in China); a click opens the site in the default browser.
+  菜单栏 微信群 右侧新增 **使用教程**：弹出窗口，链接到作者网站 www.bigbrosci.com 与 www.bigbrosci.cn（国内访问），点击用默认浏览器打开。
+
 ## [1.0.3] - 2026-12-12
 
 - **QQ群** in the menu bar shows both QQ groups side by side (p4vasp 1131610080 and 大师兄科研群-V 1012023869); each has a 复制群号 button, also in About › Community.

@@ -496,6 +496,13 @@ class Frame(SystemListListener):
             item.connect("activate",lambda _item,label=label,contacts=contacts:self.show_contact(label,contacts))
             self.menubar.add(item)
             item.show()
+        # 使用教程 after 微信群: links to www.bigbrosci.com / www.bigbrosci.cn.
+        from p4vasp.gtk3.community import TUTORIAL_LABEL
+        item=gtk.MenuItem(TUTORIAL_LABEL)
+        item.set_name(TUTORIAL_LABEL)
+        item.connect("activate",self.show_tutorial)
+        self.menubar.add(item)
+        item.show()
 
     def show_settings(self,*args,page='general'):
         dialog=getattr(self,'_settings_dialog',None)
@@ -733,6 +740,10 @@ class Frame(SystemListListener):
     def show_contact(self,label,contacts):
         from p4vasp.gtk3.community import open_contacts
         return open_contacts(self.root_window,label,contacts)
+
+    def show_tutorial(self,*arg):
+        from p4vasp.gtk3.community import open_tutorial
+        return open_tutorial(self.root_window)
 
     def show_community_dialog(self,*arg):
         from p4vasp.gtk3.community import show_community

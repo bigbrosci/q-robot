@@ -240,7 +240,7 @@ print('PASS Database menu (Databases, Useful tools, Useful links) and About > Co
 
 # 9. 公众号 / QQ群 / 微信群 right of About open their QR codes directly
 names = [i.get_name() for i in frame.menubar.get_children()]
-assert names[-4:] == ['About', '公众号', 'QQ群', '微信群'], names
+assert names[-5:] == ['About', '公众号', 'QQ群', '微信群', '使用教程'], names
 from p4vasp.gtk3 import community
 for label, expect in (('公众号', ['微信公众号']), ('QQ群', ['QQ群', 'QQ群 V']), ('微信群', ['微信'])):
     item = frame.getMenuItem([label])
@@ -266,5 +266,21 @@ for label, expect in (('公众号', ['微信公众号']), ('QQ群', ['QQ群', 'Q
         Gdk.pixbuf_get_from_window(v, 0, 0, v.get_width(), v.get_height()).savev(os.environ['P4V_SHOT']+'/qq.png', 'png', [], [])
     window.response(Gtk.ResponseType.CLOSE); pump(.3)
 print('PASS 公众号 / QQ群 / 微信群 menu bar shortcuts open their QR codes')
+item = frame.getMenuItem(['使用教程'])
+assert item.get_submenu() is None
+before = set(Gtk.Window.list_toplevels())
+item.activate(); pump(.8)
+new = [w for w in Gtk.Window.list_toplevels() if w not in before and isinstance(w, Gtk.Dialog) and w.get_visible()]
+assert len(new) == 1, new
+uris = [l.get_uri() for l in new[0].links]
+assert uris == ['https://www.bigbrosci.com', 'https://www.bigbrosci.cn'], uris
+assert all(l.get_mapped() for l in new[0].links)
+if os.environ.get('P4V_SHOT'):
+    pump(.5); w = frame.root_window.get_window()
+    Gdk.pixbuf_get_from_window(w, 0, 0, w.get_width(), 60).savev(os.environ['P4V_SHOT']+'/menubar.png', 'png', [], [])
+    v = new[0].get_window()
+    Gdk.pixbuf_get_from_window(v, 0, 0, v.get_width(), v.get_height()).savev(os.environ['P4V_SHOT']+'/tutorial.png', 'png', [], [])
+new[0].response(Gtk.ResponseType.CLOSE); pump(.3)
+print('PASS 使用教程 menu bar item opens the bigbrosci.com / bigbrosci.cn links')
 print('PASS: convergence plots, fit-then-redraw, VAC panel, Analysis menu and page, Help page, Database and About menus')
 os._exit(0)
