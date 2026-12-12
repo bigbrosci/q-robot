@@ -242,22 +242,29 @@ print('PASS Database menu (Databases, Useful tools, Useful links) and About > Co
 names = [i.get_name() for i in frame.menubar.get_children()]
 assert names[-4:] == ['About', '公众号', 'QQ群', '微信群'], names
 from p4vasp.gtk3 import community
-for label, filename in (('公众号', 'public-account.jpg'), ('QQ群', 'QQ.jpg'), ('微信群', 'WeChat.jpg')):
+for label, expect in (('公众号', ['微信公众号']), ('QQ群', ['QQ群', 'QQ群 V']), ('微信群', ['微信'])):
     item = frame.getMenuItem([label])
     assert item.get_submenu() is None
     before = set(Gtk.Window.list_toplevels())
     item.activate(); pump(.8)
-    viewers = [w for w in Gtk.Window.list_toplevels() if w not in before and isinstance(w, community.QRViewer)]
-    assert len(viewers) == 1 and viewers[0].get_visible(), (label, viewers)
-    contact = next(c for c in community.CONTACTS if c[2] == filename)
-    assert viewers[0].get_title().startswith(contact[0]), viewers[0].get_title()
-    assert viewers[0].image.get_pixbuf() is not None
+    new = [w for w in Gtk.Window.list_toplevels() if w not in before and isinstance(w, Gtk.Dialog) and w.get_visible()]
+    assert len(new) == 1, (label, new)
+    window = new[0]
+    if len(expect) == 1:
+        assert isinstance(window, community.QRViewer) and window.get_title().startswith(expect[0]), window.get_title()
+        assert window.image.get_pixbuf() is not None
+    else:
+        # QQ群: both QQ groups side by side, each card clickable, number copyable
+        assert window.get_title() == label and len(window.page.buttons) == 2
+        assert len(window.page.copy_buttons) == 2
+        window.page.copy_buttons[1].clicked()
+        assert Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text() == '1012023869'
+        a, b = window.page.buttons
+        assert a.translate_coordinates(window, 0, 0)[0] < b.translate_coordinates(window, 0, 0)[0]
     if os.environ.get('P4V_SHOT') and label == 'QQ群':
-        pump(.5); w = frame.root_window.get_window()
-        Gdk.pixbuf_get_from_window(w, 0, 0, w.get_width(), 60).savev(os.environ['P4V_SHOT']+'/menubar.png', 'png', [], [])
-        v = viewers[0].get_window()
+        pump(.5); v = window.get_window()
         Gdk.pixbuf_get_from_window(v, 0, 0, v.get_width(), v.get_height()).savev(os.environ['P4V_SHOT']+'/qq.png', 'png', [], [])
-    viewers[0].response(Gtk.ResponseType.CLOSE); pump(.3)
+    window.response(Gtk.ResponseType.CLOSE); pump(.3)
 print('PASS 公众号 / QQ群 / 微信群 menu bar shortcuts open their QR codes')
 print('PASS: convergence plots, fit-then-redraw, VAC panel, Analysis menu and page, Help page, Database and About menus')
 os._exit(0)

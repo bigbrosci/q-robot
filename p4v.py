@@ -490,10 +490,10 @@ class Frame(SystemListListener):
         # 公众号 / QQ群 / 微信群 right of About: a click opens the QR code.
         from p4vasp.gtk3.community import MENU_SHORTCUTS, load_chinese_font
         load_chinese_font()
-        for label,contact in MENU_SHORTCUTS:
+        for label,contacts in MENU_SHORTCUTS:
             item=gtk.MenuItem(label)
             item.set_name(label)
-            item.connect("activate",lambda _item,contact=contact:self.show_contact(contact))
+            item.connect("activate",lambda _item,label=label,contacts=contacts:self.show_contact(label,contacts))
             self.menubar.add(item)
             item.show()
 
@@ -730,9 +730,9 @@ class Frame(SystemListListener):
         fit_dialog(about, None, 620, 520)
 
         about.show()
-    def show_contact(self,contact):
-        from p4vasp.gtk3.community import open_contact
-        return open_contact(self.root_window,contact)
+    def show_contact(self,label,contacts):
+        from p4vasp.gtk3.community import open_contacts
+        return open_contacts(self.root_window,label,contacts)
 
     def show_community_dialog(self,*arg):
         from p4vasp.gtk3.community import show_community

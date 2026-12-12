@@ -75,6 +75,10 @@ CONTACTS = (
 )
 
 
+# Group numbers for the 复制群号 buttons, by image file.
+QQ_NUMBERS = {'QQ.jpg': '1131610080', 'QQgroup_V.jpg': '1012023869'}
+
+
 def qr_image(original, crop):
     return original.new_subpixbuf(*crop) if crop else original
 
@@ -128,11 +132,13 @@ class QRViewer(Gtk.Dialog):
 
 
 class CommunityPage(Gtk.ScrolledWindow):
-    def __init__(self, parent_window):
+    def __init__(self, parent_window, titles=None):
+        """titles: the CONTACTS titles to show, in that order (default: all)."""
         super().__init__()
         load_chinese_font()
         self.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
         self.buttons = []
+        self.copy_buttons = []
         self.parent_window = parent_window
         flow = Gtk.FlowBox()
         flow.set_selection_mode(Gtk.SelectionMode.NONE)
@@ -141,7 +147,8 @@ class CommunityPage(Gtk.ScrolledWindow):
         flow.set_column_spacing(12)
         flow.set_row_spacing(12)
         flow.set_border_width(12)
-        for title, detail, filename, crop in CONTACTS:
+        contacts = CONTACTS if titles is None else [c for t in titles for c in CONTACTS if c[0] == t]
+        for title, detail, filename, crop in contacts:
             card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
             card.pack_start(Gtk.Label(label=title), False, False, 0)
             caption = Gtk.Label(label=detail)
@@ -161,22 +168,24 @@ class CommunityPage(Gtk.ScrolledWindow):
                 self.buttons.append(button)
             except Exception:
                 card.pack_start(Gtk.Label(label='二维码图片无法读取'), False, False, 0)
-            if filename == 'QQ.jpg':
+            if filename in QQ_NUMBERS:
                 copy = Gtk.Button(label='复制群号')
-                copy.connect('clicked', self.copy_qq)
-                self.copy_button = copy
+                copy.connect('clicked', self.copy_qq, QQ_NUMBERS[filename])
+                self.copy_buttons.append(copy)
+                if filename == 'QQ.jpg':
+                    self.copy_button = copy
                 card.pack_start(copy, False, False, 0)
             flow.add(card)
         self.add(flow)
 
-    def copy_qq(self, button):
+    def copy_qq(self, button, number='1131610080'):
         try:
             clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
-            clipboard.set_text('1131610080', -1)
+            clipboard.set_text(number, -1)
             clipboard.store()
             button.set_label('群号已复制')
         except Exception:
-            button.set_label('请复制群号：1131610080')
+            button.set_label('请复制群号：'+number)
 
 
 def show_community(parent=None):
@@ -194,8 +203,8 @@ def show_community(parent=None):
 
 
 # Menu bar shortcuts right of About (user request 2026-12-12): one click
-# opens that QR code.  label -> CONTACTS title.
-MENU_SHORTCUTS = (('公众号', '微信公众号'), ('QQ群', 'QQ群'), ('微信群', '微信'))
+# opens the QR code(s).  label -> CONTACTS titles; QQ群 shows both QQ groups.
+MENU_SHORTCUTS = (('公众号', ('微信公众号',)), ('QQ群', ('QQ群', 'QQ群 V')), ('微信群', ('微信',)))
 
 
 def open_contact(parent, title):
@@ -204,7 +213,19 @@ def open_contact(parent, title):
     for name, detail, filename, crop in CONTACTS:
         if name == title:
             original = GdkPixbuf.Pixbuf.new_from_file(str(Path(p4vasp.p4vasp_home)/'figures'/filename))
-            viewer = QRViewer(parent, '%s · %s' % (name, detail), original, crop)
-            viewer.show_all()
-            return viewer
+            return QRViewer(parent, '%s · %s' % (name, detail), original, crop)
     raise KeyError(title)
+
+
+def open_contacts(parent, label, titles):
+    """One QR code: its viewer.  Several: their cards side by side in one window."""
+    if len(titles) == 1:
+        return open_contact(parent, titles[0])
+    dialog = Gtk.Dialog(title=label, transient_for=parent, use_header_bar=False)
+    dialog.add_button('关闭', Gtk.ResponseType.CLOSE)
+    fit_dialog(dialog, parent, 560, 460)
+    dialog.page = CommunityPage(lambda: dialog, titles)
+    dialog.get_content_area().pack_start(dialog.page, True, True, 0)
+    dialog.connect('response', lambda widget, *_: widget.destroy())
+    dialog.show_all()
+    return dialog

@@ -30,6 +30,11 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.0.3] - 2026-12-12
+
+- **QQ群** in the menu bar shows both QQ groups side by side (p4vasp 1131610080 and 大师兄科研群-V 1012023869); each has a 复制群号 button, also in About › Community.
+  菜单栏 **QQ群** 同时显示两个 QQ 群（p4vasp 1131610080、大师兄科研群-V 1012023869），并排；两个群都有“复制群号”按钮（About › Community 中同样）。
+
 ## [1.0.2] - 2026-12-12
 
 - Menu bar right of About: **公众号**, **QQ群** and **微信群**. One click opens that QR code (WeChat official account, the p4vasp QQ group, the author's WeChat); About › Community still shows all four.
