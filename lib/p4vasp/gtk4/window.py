@@ -669,6 +669,8 @@ class MainWindow(Adw.ApplicationWindow):
     def open_structure(self, structure, title, folder=None):
         """建模: show a structure that has no file yet in a new tab, marked unsaved (●)."""
         view = self.add_document(documents.new_document(structure, title, folder))
+        view.default_zoom = view.zoom = 1.  # whole cell in view, as the 1.x model previews (files open at 2×)
+        view.queue_draw()
         self.set_status('已在新标签打开 %s（%d 个原子，未保存）。用“另存为 POSCAR…”（Ctrl+S）保存，'
                         '在“结构”组里查看、编辑、测量或导出图片。' % (title, len(structure)))
         return view

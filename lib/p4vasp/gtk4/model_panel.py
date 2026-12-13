@@ -1,4 +1,4 @@
-"""建模 (1.x Models applet): 单原子 and 分子 pages; 体相 / 表面 / 吸附 / NEB / 预优化 follow.
+"""建模 (1.x Models applet): 单原子, 分子 here, 体相 and 表面 in `crystal_pages`; 吸附 / NEB / 预优化 follow.
 
 Decisions of 2026-12-13 (user: 按建议): a built structure opens in a new
 document tab marked unsaved (●), so the 结构 group views, edits, measures,
@@ -22,8 +22,6 @@ PAGES = (('atom', '单原子'), ('molecule', '分子'), ('bulk', '体相'), ('su
          ('adsorption', '吸附'), ('neb', 'NEB'), ('relax', '预优化'))
 # Pages of later batches: (title, what 1.x offers, batch), shown until they are migrated.
 LATER = {
-    'bulk': ('体相', 'ASE 原型建晶体、Materials Project 导入', '第 2 批'),
-    'surface': ('表面', 'Miller 指数、层数、真空、固定底层', '第 2 批'),
     'adsorption': ('吸附', '单点 / 双点吸附，基底和分子取自标签', '第 3 批'),
     'neb': ('NEB', '初态 / 终态插值（线性 / IDPP），写 00…NN 文件夹', '第 4 批'),
     'relax': ('AI 预优化', '用 MACE 等机器学习力场预优化当前结构', '第 5 批'),
@@ -252,11 +250,11 @@ class ModelPage(Gtk.Box):
         else:
             self.status.remove_css_class('error')
 
-    def folder_dialog(self, title, folder_name, summary, writer, created):
+    def folder_dialog(self, title, folder_name, summary, writer, created, written='INCAR、KPOINTS、POSCAR'):
         def done(target):
             self.directory = target.parent
             created(target)
-            self.window.toast('已在 %s 生成 INCAR、KPOINTS、POSCAR' % target, '打开 POSCAR', 'win.open-recent',
+            self.window.toast('已在 %s 生成 %s' % (target, written), '打开 POSCAR', 'win.open-recent',
                               str(target/'POSCAR'))
         self.dialog = InputFolderDialog(self.window, title, folder_name, self.directory or Path.cwd(), summary,
                                         writer, done)
@@ -773,6 +771,11 @@ class ModelPanel(Gtk.Box):
         self.molecule_page = MoleculePage(window)
         self.stack.add_named(self.atom_page, 'atom')
         self.stack.add_named(self.molecule_page, 'molecule')
+        from p4vasp.gtk4.crystal_pages import BulkPage, SurfacePage
+        self.bulk_page = BulkPage(window)
+        self.surface_page = SurfacePage(window)
+        self.stack.add_named(self.bulk_page, 'bulk')
+        self.stack.add_named(self.surface_page, 'surface')
         for name, (title, tools, batch) in LATER.items():
             page = Adw.StatusPage(title=title, description='%s\n\n建模组%s搬入 V2；现在请用 1.x 界面（p4v.py）。' % (tools, batch))
             page.add_css_class('compact')
@@ -790,7 +793,8 @@ class ModelPanel(Gtk.Box):
         self.append(switcher)
         self.append(self.stack)
         self.show('atom')
-        window.connect('unrealize', lambda *_: self.molecule_page.shutdown())  # stop a running SMILES worker
+        window.connect('unrealize', lambda *_: [page.shutdown() for page in (self.molecule_page, self.bulk_page,
+                                                                             self.surface_page)])  # stop workers
 
     def show(self, name):
         self.buttons[name].set_active(True)
@@ -804,5 +808,8 @@ class ModelPanel(Gtk.Box):
         search.add('单原子', '建模', lambda: go('atom'), 'single atom isolated element periodic 孤立原子 周期表 元素')
         search.add('分子 / SMILES', '建模', lambda: go('molecule'), 'molecule gas phase smiles xyz rdkit 气相 分子库')
         search.add('生成计算文件夹（单原子 / 分子）', '建模', lambda: go('atom'), 'incar kpoints poscar inputs 输入')
+        search.add('体相（ASE 晶体）', '建模', lambda: go('bulk'), 'bulk crystal ase fcc bcc hcp 晶体 体相')
+        search.add('Materials Project 导入', '建模', lambda: go('bulk'), 'materials project mp import 导入 数据库')
+        search.add('表面（切表面、slab）', '建模', lambda: go('surface'), 'surface slab miller vacuum 表面 真空 切面')
         for name, (title, _, batch) in LATER.items():
             search.add('%s（%s）' % (title, batch), '建模', lambda n=name: go(n), name)

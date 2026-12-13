@@ -45,6 +45,12 @@ def wait_loaded(window):
         if window.loading == 0:
             break
     pump(.3)
+    view, size = window.current_view(), None  # Broadway may still resize the new tab: wait until it settles
+    for _ in range(100):
+        if view is None or (view.get_width(), view.get_height()) == size and size[0] > 0:
+            break
+        size = (view.get_width(), view.get_height())
+        pump(.1)
 
 
 def shot(window, name):
