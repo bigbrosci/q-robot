@@ -1,0 +1,166 @@
+"""Model backends.  Each keeps its own conversation history and runs the tool loop.
+
+AnthropicProvider: Claude through the official ``anthropic`` SDK (optional dependency;
+  credentials from ANTHROPIC_API_KEY, `ant auth login`, or ~/.p4vasp/anthropic_api_key).
+  Manual tool loop, because file-changing tools wait for the user's confirmation.
+OllamaProvider: a local model through Ollama's /api/chat (standard library only); no
+  key, nothing leaves the machine.
+"""
+import json
+import urllib.error
+import urllib.request
+
+SYSTEM_PROMPT = (
+    "You are the assistant inside p4vasp, a desktop program for VASP calculations. "
+    "Use the tools to read the user's calculation files instead of guessing their content. "
+    "When you suggest INCAR or structure settings, say why, and say when a value depends on "
+    "the system and needs the user's own check. You may change INCAR only through "
+    "set_incar_tag; the user confirms each change. Answer in the user's language.")
+
+
+class ProviderError(Exception):
+    """A backend problem the GUI should show (missing package, no key, server down)."""
+
+
+class _Never(Exception):
+    """Stands in for SDK error classes when the SDK is not installed (injected test client)."""
+
+
+def _sdk_errors():
+    try:
+        import anthropic
+    except ImportError:
+        anthropic = None
+    names = ('AuthenticationError', 'RateLimitError', 'APIStatusError', 'APIConnectionError')
+    return {n: getattr(anthropic, n, _Never) for n in names}
+
+
+class AnthropicProvider:
+    name = 'anthropic'
+    FALLBACK_BETA = 'server-side-fallback-2026-07-01'
+
+    def __init__(self, settings, client=None):
+        self.settings = settings
+        self.messages = []
+        self._client = client
+
+    def client(self):
+        if self._client is None:
+            try:
+                import anthropic
+            except ImportError as error:
+                raise ProviderError('The cloud assistant needs the anthropic package: '
+                                    'pip install anthropic') from error
+            from p4vasp.ai.settings import saved_api_key
+            key = saved_api_key()
+            self._client = anthropic.Anthropic(api_key=key) if key else anthropic.Anthropic()
+        return self._client
+
+    def _tools(self, toolbox):
+        return [{'name': t.name, 'description': t.description, 'input_schema': t.input_schema,
+                 'strict': True} for t in toolbox.definitions()]
+
+    def ask(self, text, toolbox, confirm):
+        errors = _sdk_errors()
+        client = self.client()
+        self.messages.append({'role': 'user', 'content': text})
+        calls = []
+        for _ in range(self.settings.max_tool_rounds):
+            try:
+                # Refusal fallbacks on by default: a declined request is retried server-side
+                # on a model chosen by the refusal category.
+                response = client.beta.messages.create(
+                    model=self.settings.anthropic_model, max_tokens=16000,
+                    system=SYSTEM_PROMPT, tools=self._tools(toolbox), messages=self.messages,
+                    output_config={'effort': self.settings.effort},
+                    betas=[self.FALLBACK_BETA], fallbacks='default')
+            except errors['AuthenticationError'] as error:
+                raise ProviderError('Claude API key missing or invalid: run `ant auth login` '
+                                    'or set ANTHROPIC_API_KEY.') from error
+            except errors['RateLimitError'] as error:
+                raise ProviderError('Claude API rate limit reached; try again later.') from error
+            except errors['APIStatusError'] as error:
+                raise ProviderError('Claude API error %s: %s' % (error.status_code, error.message)) from error
+            except errors['APIConnectionError'] as error:
+                raise ProviderError('Cannot reach the Claude API (network).') from error
+            # Keep every block (thinking, fallback, tool_use) in the history unchanged.
+            self.messages.append({'role': 'assistant', 'content': response.content})
+            if response.stop_reason == 'refusal':
+                return _text(response.content) or 'The model declined this request.', calls
+            if response.stop_reason == 'pause_turn':
+                continue
+            uses = [b for b in response.content if getattr(b, 'type', '') == 'tool_use']
+            if response.stop_reason != 'tool_use' or not uses:
+                return _text(response.content), calls
+            results = []
+            for use in uses:
+                output, is_error = toolbox.call(use.name, use.input, confirm)
+                calls.append((use.name, use.input, is_error))
+                results.append({'type': 'tool_result', 'tool_use_id': use.id,
+                                'content': output, 'is_error': is_error})
+            self.messages.append({'role': 'user', 'content': results})
+        return 'Stopped after %d tool rounds.' % self.settings.max_tool_rounds, calls
+
+
+def _text(blocks):
+    return '\n'.join(b.text for b in blocks if getattr(b, 'type', '') == 'text').strip()
+
+
+class OllamaProvider:
+    name = 'ollama'
+
+    def __init__(self, settings, post=None):
+        self.settings = settings
+        self.messages = [{'role': 'system', 'content': SYSTEM_PROMPT}]
+        self._post = post or self._http_post
+
+    def _http_post(self, url, payload):
+        request = urllib.request.Request(url, data=json.dumps(payload).encode('utf-8'),
+                                         headers={'Content-Type': 'application/json'})
+        try:
+            with urllib.request.urlopen(request, timeout=600) as response:
+                return json.loads(response.read().decode('utf-8'))
+        except urllib.error.HTTPError as error:
+            raise ProviderError('Local model error %s: %s' % (error.code, error.read()[:300])) from error
+        except (urllib.error.URLError, OSError) as error:
+            raise ProviderError('Cannot reach the local model at %s. Is Ollama running?'
+                                % self.settings.ollama_url) from error
+
+    def _tools(self, toolbox):
+        return [{'type': 'function', 'function': {'name': t.name, 'description': t.description,
+                                                  'parameters': t.input_schema}}
+                for t in toolbox.definitions()]
+
+    def ask(self, text, toolbox, confirm):
+        url = self.settings.ollama_url.rstrip('/')+'/api/chat'
+        self.messages.append({'role': 'user', 'content': text})
+        calls = []
+        for _ in range(self.settings.max_tool_rounds):
+            data = self._post(url, {'model': self.settings.ollama_model, 'stream': False,
+                                    'messages': self.messages, 'tools': self._tools(toolbox)})
+            message = data.get('message') or {}
+            self.messages.append(message)
+            uses = message.get('tool_calls') or []
+            if not uses:
+                return (message.get('content') or '').strip(), calls
+            for use in uses:
+                function = use.get('function') or {}
+                arguments = function.get('arguments') or {}
+                if isinstance(arguments, str):  # some models send a JSON string
+                    try:
+                        arguments = json.loads(arguments)
+                    except ValueError:
+                        arguments = None
+                output, is_error = toolbox.call(function.get('name', ''), arguments, confirm)
+                calls.append((function.get('name', ''), arguments, is_error))
+                self.messages.append({'role': 'tool', 'tool_name': function.get('name', ''),
+                                      'content': ('Error: ' if is_error else '')+output})
+        return 'Stopped after %d tool rounds.' % self.settings.max_tool_rounds, calls
+
+
+def make_provider(settings, **kwargs):
+    if settings.provider == 'anthropic':
+        return AnthropicProvider(settings, **kwargs)
+    if settings.provider == 'ollama':
+        return OllamaProvider(settings, **kwargs)
+    raise ProviderError('Unknown provider: %s' % settings.provider)
