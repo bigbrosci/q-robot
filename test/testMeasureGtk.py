@@ -107,7 +107,7 @@ with tempfile.TemporaryDirectory(prefix='measure gtk ') as name:
     assert selection().getAtoms() == [0,1,2,3]
     measure.zmat_button.set_active(True)
     table = measure.treeview.get_model()
-    assert float(table[2][2]) == 90 and float(table[3][3]) == 63.43
+    assert float(table[2][2]) == 90 and float(table[3][3]) == 116.57  # signed IUPAC dihedral (1.0.9)
     window.check_resize()
     image = cairo.ImageSurface(cairo.FORMAT_ARGB32,window.get_allocated_width(),window.get_allocated_height())
     window.draw(cairo.Context(image))

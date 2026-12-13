@@ -23,6 +23,7 @@
 
 from p4vasp.util import ParseException
 from p4vasp import *
+from p4vasp.matrix import dihedral
 from p4vasp.store import *
 from p4vasp.applet.Applet import *
 from p4vasp.Structure import *
@@ -185,8 +186,7 @@ class ZMatTreeModel(DistanceTreeModel):
                         return "<i>undef.</i>"
                 else:
                     try:
-                        dihedral=(c-b).cross(a-b).angle((b-c).cross(d-c))
-                        return "%+5.2f"%(dihedral*180.0/pi)
+                        return "%+5.2f"%dihedral(a,b,c,d)
                     except:
                         return "<i>undef.</i>"
         else:

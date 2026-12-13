@@ -166,8 +166,7 @@ class EditSubZMatApplet(Applet,SelectionListener):
                 angle=(b-c).angle(d-c)*180.0/pi
                 self.a3_entry.set_text("%+7.4f"%angle)
                 try:
-                    dihedral=(c-b).cross(a-b).angle((b-c).cross(d-c))*180.0/pi
-                    self.d3_entry.set_text("%+7.4f"%dihedral)
+                    self.d3_entry.set_text("%+7.4f"%dihedral(a,b,c,d))
                 except:
                     self.d3_entry.set_text("")
             except:
@@ -328,7 +327,8 @@ class EditSubZMatApplet(Applet,SelectionListener):
 
 
             newd=rot(c,n1,c-(l3/l)*dv,a3*pi/180.0)
-            s[i3]=rot(c,c-b,newd,(180+d3)*pi/180.0)-s.basis[0]*nx3-s.basis[1]*ny3-s.basis[2]*nz3
+            # d3 is the signed IUPAC dihedral a-b-c-d (see p4vasp.matrix.dihedral).
+            s[i3]=rot(c,c-b,newd,-d3*pi/180.0)-s.basis[0]*nx3-s.basis[1]*ny3-s.basis[2]*nz3
 
 
         systemlist().notifySystemChanged()

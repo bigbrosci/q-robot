@@ -23,6 +23,7 @@
 
 from p4vasp import gtk3 as gtk
 from p4vasp import *
+from p4vasp.matrix import dihedral
 from p4vasp.graph import *
 from p4vasp.store import *
 from p4vasp.applet.Applet import *
@@ -102,8 +103,11 @@ class Measure:
             d=self.position(struct,l[i])
             L=(d-c).length()
             angle=(b-c).angle(d-c)*180.0/pi
-            dihedral=(c-b).cross(a-b).angle((b-c).cross(d-c))
-            s+="%3d %3d %3d %3d %7.4f %+6.4f %+6.4f\n"%(l[i].atom,l[1].nx,l[1].ny,l[1].nz,L,angle,dihedral)
+            try:
+                text="%+9.4f"%dihedral(a,b,c,d)
+            except ValueError:
+                text="   undef."
+            s+="%3d %3d %3d %3d %7.4f %+6.4f %s\n"%(l[i].atom,l[i].nx,l[i].ny,l[i].nz,L,angle,text)
 
         s+="\n"
 
