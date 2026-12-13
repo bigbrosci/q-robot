@@ -32,7 +32,7 @@ def main(args):
                                 **launch_options([str(worker),'--versions']))
         report['versions']=json.loads(versions.stdout)
         report['checks'].append('bundled ASE/RDKit version query with isolated child environment')
-        # p4vasp-console.exe energy/supercell/...: the launcher hands them to the worker.
+        # p4v.exe energy/supercell/...: the launcher hands them to the worker.
         tools_dir=out/'vasp-tools';tools_dir.mkdir()
         (tools_dir/'POSCAR').write_text('probe\n1.0\n3 0 0\n0 3 0\n0 0 3\nH\n2\nDirect\n0 0 0\n0.5 0.5 0.5\n',encoding='utf-8')
         command=[str(worker),'--vasp-tools','supercell','POSCAR','2','1','1','--json']
@@ -40,7 +40,7 @@ def main(args):
         tools_result=json.loads(tools.stdout)
         assert tools.returncode==0 and tools_result['ok'] and tools_result['result']['natoms']==4,tools.stdout+tools.stderr
         assert (tools_dir/'POSCAR_2x1x1').is_file()
-        report['checks'].append('bundled worker runs p4v tools (supercell --json) for p4vasp-console.exe')
+        report['checks'].append('bundled worker runs p4v tools (supercell --json) for p4v.exe')
         from p4vasp.SystemPM import getSystem
         xyz=out/'import.xyz'
         xyz.write_text('2\nimport probe\nH -1 0 0\nH 1 0 0\n',encoding='utf-8')

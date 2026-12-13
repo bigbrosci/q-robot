@@ -118,7 +118,7 @@ def bundle_paths(output):
 def command(source, output, preset):
     if sys.platform == 'win32':
         if getattr(sys, 'frozen', False):
-            executable = Path(sys.executable).with_name('p4vasp-console.exe')
+            executable = Path(sys.executable).with_name('p4v.exe')
             args = [str(executable if executable.is_file() else Path(sys.executable))]
         else:
             from p4vasp import p4vasp_home

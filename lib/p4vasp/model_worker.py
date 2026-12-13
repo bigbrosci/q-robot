@@ -9,7 +9,7 @@ def bash_launcher():
     """Alias-free replay fallback for source checkouts and portable Windows apps."""
     import shlex
     if getattr(sys,'frozen',False):
-        launcher=Path(sys.executable).resolve().with_name('p4vasp-console.exe')
+        launcher=Path(sys.executable).resolve().with_name('p4v.exe')
         command=shlex.quote(launcher.as_posix())
     else:
         import p4vasp

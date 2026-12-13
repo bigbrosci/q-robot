@@ -26,6 +26,6 @@ a = Analysis(
 pyz = PYZ(a.pure)
 gui = EXE(pyz, a.scripts, [], exclude_binaries=True, name='p4vasp',
           debug=False, strip=False, upx=False, console=False)
-console = EXE(pyz, a.scripts, [], exclude_binaries=True, name='p4vasp-console',
+console = EXE(pyz, a.scripts, [], exclude_binaries=True, name='p4v',
               debug=False, strip=False, upx=False, console=True)
 coll = COLLECT(gui, console, a.binaries, a.datas, strip=False, upx=False, name='p4vasp')

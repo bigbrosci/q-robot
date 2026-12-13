@@ -4,8 +4,8 @@ Semantic Versioning (MAJOR.MINOR.PATCH); every published update bumps it and
 adds a section to CHANGELOG.md at the repository root (rules there and in
 AGENTS.md). 1.0.0 is the first numbered release (2026-12-11).
 """
-VERSION = '1.0.6'
-RELEASE_DATE = '2026-12-12'
+VERSION = '1.0.7'
+RELEASE_DATE = '2026-12-13'
 
 
 def version_text():

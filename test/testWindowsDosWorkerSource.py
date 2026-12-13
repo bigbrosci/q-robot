@@ -9,9 +9,9 @@ from p4vasp.model_worker import bash_launcher
 with patch('p4vasp.model_worker.bundled_worker',return_value=Path('/tmp/worker.exe')):
  assert worker_command()==['/tmp/worker.exe','--dos-analysis']
 with tempfile.TemporaryDirectory() as folder:
- root=Path(folder);exe=root/'p4vasp.exe';exe.touch();(root/'p4vasp-console.exe').touch()
+ root=Path(folder);exe=root/'p4vasp.exe';exe.touch();(root/'p4v.exe').touch()
  with patch.object(sys,'frozen',True,create=True),patch.object(sys,'executable',str(exe)):
-  assert 'p4vasp-console.exe' in bash_launcher()
+  assert 'p4v.exe' in bash_launcher()
  source=projected_calculation(root/'data',with_f=True,xml=True)
  for filename in ('DOSCAR','vasprun.xml'):
   run=subprocess.run([sys.executable,'install/windows/model_worker.py','--dos-analysis'],input=json.dumps(dict(path=str(source/filename),atoms=[1],orbital='f_3,f3',spin='up')),text=True,capture_output=True,timeout=60)

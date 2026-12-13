@@ -30,6 +30,13 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.0.7] - 2026-12-13
+
+- Windows: the command-line program is now **`p4v.exe`** (was `p4vasp-console.exe`); the window program stays `p4vasp.exe`. Packaging spec, build/self-check script, frozen self-checks, model worker, replay scripts, Help page, docs and tests use the new name. Scripts or replay files exported by older builds that call `p4vasp-console.exe` must be changed to `p4v.exe` (or re-exported).
+  Windows 命令行程序改名为 **`p4v.exe`**（原 `p4vasp-console.exe`），图形界面仍为 `p4vasp.exe`。打包配置、构建与自检、model worker、重放脚本、Help 页、文档和测试同步改名；旧版本导出的、调用 `p4vasp-console.exe` 的脚本需改为 `p4v.exe` 或重新导出。
+- Windows README: optional step to add the p4vasp folder to the user PATH, so `p4v` works in any folder.
+  Windows README 增加可选步骤：把 p4vasp 文件夹加入用户 PATH，之后任意目录可直接输入 `p4v`。
+
 ## [1.0.6] - 2026-12-12
 
 - Source code moved to the independent repository **https://github.com/p4vasp/p4vasp** (branch `p4vasp-py3`, no longer a fork); bigbrosci/p4vasp stays read-only. About, Help, AUTHORS, install notes and the Windows README show it; the Windows updater expects the new `origin` (`git remote set-url origin https://github.com/p4vasp/p4vasp.git`).

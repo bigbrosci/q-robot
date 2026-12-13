@@ -1,7 +1,7 @@
 """Run bin/vasp_tools.py with the science Python: p4v energy, p4v structure, ...
 
 In the Windows exe the bundled model worker runs them (--vasp-tools), so
-`p4vasp-console.exe energy` works without a separate Python.
+`p4v.exe energy` works without a separate Python.
 """
 from pathlib import Path
 import subprocess
@@ -22,7 +22,7 @@ def main(args):
     worker = bundled_worker()
     if worker is not None:
         # Windows exe: the bundled science worker carries ASE and vasp_tools
-        # (p4vasp-console.exe energy ...).  Keep the console so output shows.
+        # (p4v.exe energy ...).  Keep the console so output shows.
         command = [str(worker), '--vasp-tools', *args]
         options = launch_options(command)
         options.pop('creationflags', None)

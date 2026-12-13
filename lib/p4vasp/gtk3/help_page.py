@@ -62,7 +62,7 @@ SECTIONS = [
         ("p4v relax POSCAR", "Pre-relax with a machine-learned force field (MACE; --model, --task)"),
         ("p4v POSCAR -o top.png --view top", "Save a picture of the structure without opening the window"),
         ("p4v energy . --json", "Any tool with --json prints one JSON object for scripts and AI agents"),
-        ("p4vasp-console.exe energy", "Windows exe: use p4vasp-console.exe in place of p4v for the tools above"),
+        ("p4v.exe energy", "Windows exe: the command is p4v.exe (plain p4v in cmd when the p4vasp folder is on PATH)"),
     ]),
     ("Scripts in the p4vasp folder", "commands", [
         ("bin/p4v.sh", "Launcher used by the p4v command on macOS and Linux"),

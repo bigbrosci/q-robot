@@ -1,4 +1,4 @@
-"""Explicit packaging diagnostic: p4vasp-console.exe --check-runtime OUTPUT_DIR.
+"""Explicit packaging diagnostic: p4v.exe --check-runtime OUTPUT_DIR.
 
 Uses only synthetic data. Native worker teardown is deliberately outside this check.
 """

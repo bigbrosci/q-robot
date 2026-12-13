@@ -115,7 +115,7 @@ class RecipeTests(unittest.TestCase):
 
     def test_windows_frozen_replay_quotes_paths_and_uses_powershell(self):
         gui = self.output.parent/'p4vasp.exe'
-        console = self.output.parent/'p4vasp-console.exe'
+        console = self.output.parent/'p4v.exe'
         console.touch()
         image = self.output.parent/"image ' & % test.png"
         with patch('p4vasp.render_recipe.sys.platform', 'win32'), \
@@ -124,7 +124,7 @@ class RecipeTests(unittest.TestCase):
             paths = bundle_paths(image)
             cmd = save_bundle(paths,image,self.base,self.data)
         self.assertEqual(paths[2].suffix, '.ps1')
-        self.assertIn('p4vasp-console.exe', cmd)
+        self.assertIn('p4v.exe', cmd)
         self.assertIn("image '' & % test.png", cmd)
         self.assertTrue(cmd.startswith("& '"))
         self.assertIn(cmd+' @args', paths[2].read_text())

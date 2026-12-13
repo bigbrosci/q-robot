@@ -32,14 +32,14 @@ def check_dos(out,pump,report):
                 assert len(panel.model)==4
                 if shell.startswith('f'):assert abs(panel.result['rows'][0][1]-1)<1e-8
         py,sh=save_scripts(out/'f_analysis.py',panel.result)
-        assert py.is_file() and sh.is_file() and 'p4vasp-console.exe' in sh.read_text()
-        command=[str(Path(sys.executable).with_name('p4vasp-console.exe')),
+        assert py.is_file() and sh.is_file() and 'p4v.exe' in sh.read_text()
+        command=[str(Path(sys.executable).with_name('p4v.exe')),
                  str(source/'DOSCAR'),'1','f_3,f3','up','-6','0',str(out/'f_cli.csv')]
         run=subprocess.run(command,capture_output=True,text=True,timeout=90,**launch_options(command))
         assert run.returncode==0,run.stderr
         assert 'f-band center' in (out/'f_cli.csv').read_text()
         # Frozen Surface replay must work without access to the build checkout.
-        command=[str(Path(sys.executable).with_name('p4vasp-console.exe')),'--surface-replay',
+        command=[str(Path(sys.executable).with_name('p4v.exe')),'--surface-replay',
                  str(out/'Cu_surface/surface.json'),str(out/'surface_replayed')]
         run=subprocess.run(command,capture_output=True,text=True,timeout=90,**launch_options(command))
         assert run.returncode==0,run.stderr

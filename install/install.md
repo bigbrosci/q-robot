@@ -167,15 +167,15 @@ bash install/package-windows.sh
 ```
 
 输出为 `dist/windows/p4vasp/`。保留完整目录，双击 `p4vasp.exe`；
-`p4vasp-console.exe` 用于报错和命令行导出。不能只复制 EXE 或删除 `_internal/`。
+`p4v.exe`（1.0.7 前名为 `p4vasp-console.exe`）用于报错和命令行导出；可选把该文件夹加入用户 PATH，之后任意目录可直接输入 `p4v`（步骤见包内 `README.txt`）。不能只复制 EXE 或删除 `_internal/`。
 构建包含 Python、GTK/Cairo、原生扩展、NumPy、项目资源和依赖许可证；不包含用户计算文件。
 窗口版仅为旧回调提供空输出流，不恢复自动日志文件。
 
 从 Windows PowerShell 可进行合成检查，输出目录必须是新目录或空目录：
 
 ```powershell
-.\p4vasp-console.exe --check-runtime C:\实际位置\new-runtime-check
-.\p4vasp-console.exe --check-gui C:\实际位置\new-gui-check
+.\p4v.exe --check-runtime C:\实际位置\new-runtime-check
+.\p4v.exe --check-gui C:\实际位置\new-gui-check
 ```
 
 诊断会打开测试窗口、保存截图/合成结构/JSON 报告并退出进程，不验证完整正常退出。

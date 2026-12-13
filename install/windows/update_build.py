@@ -49,7 +49,7 @@ def verify(release, reports):
     env['PATH'] = str(windows/'System32') + os.pathsep + str(windows)
     reports.mkdir()
     for option, name in (('--check-runtime', 'runtime'), ('--check-gui', 'gui'), ('--check-models', 'models')):
-        executable = 'p4vasp.exe' if name == 'gui' else 'p4vasp-console.exe'
+        executable = 'p4vasp.exe' if name == 'gui' else 'p4v.exe'
         logged([release/executable, option, reports/name],
                tempfile.gettempdir(), reports/(name+'.log'), env=env, timeout=180 if name=='models' else 60)
         report_path = reports/name/'report.json'

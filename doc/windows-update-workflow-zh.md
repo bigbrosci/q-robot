@@ -34,7 +34,7 @@ C:\msys64\home\lqlhz\p4vasp-checkout\dist\windows-releases\p4vasp-20261205-22313
 
 本机 Windows 的冻结 runtime、主 GUI、models 共 5／2／9 组检查全部通过，包含真实 bulk／surface／SMILES 操作、DOSCAR/XML s/p/d/f、DOS CLI 和表面重放；在私有桌面执行，没有在用户工作桌面弹窗。ZIP CRC／SHA256、三个 EXE 的 x64 头及来源记录已核验。另一台干净 Windows、正常关闭及全部科研任务仍未验收。
 
-（该批次时）新 `energy/structure/minforce/extract/supercell/unselect/sortz` 命令仍仅用于源码环境。1.0.0 起这些命令由冻结的科学 worker 执行（`p4vasp-console.exe energy`），新构建的 `--check-models` 会额外跑一次 `supercell` 检查；需重新打包后才在 EXE 中可用。旧 Mac 上的 DOS／POTCAR 测试问题也未因此视为解决。`bin/p4v-windows.cmd` 源码启动器未单独验收。
+（该批次时）新 `energy/structure/minforce/extract/supercell/unselect/sortz` 命令仍仅用于源码环境。1.0.0 起这些命令由冻结的科学 worker 执行（`p4v.exe energy`），新构建的 `--check-models` 会额外跑一次 `supercell` 检查；需重新打包后才在 EXE 中可用。旧 Mac 上的 DOS／POTCAR 测试问题也未因此视为解决。`bin/p4v-windows.cmd` 源码启动器未单独验收。
 
 构建日志：`build/windows-update/043da59c-lvvy7n1e/`（原生及科学完整构建）、`build/windows-update/desktop-20261205-223103-5b0db4/`（主程序增量冻结及隔离验收）。报告位于成品同级的 `p4vasp-20261205-223138-eed68c07-b_pid7uh-checks/`。新依赖快照见 `doc/dependencies/snapshots/2026-12-05-windows-{gui,model}-eed68c0.json`；它们是解释器元数据，不是锁文件或功能证明。初次 `043da59c` 产物标记 FAILED，请使用上述 eed68c07 成功版。
 
@@ -291,7 +291,7 @@ bash install/update-windows.sh --build-current  # 不拉取，构建当前干净
 
 PNG 重放脚本为 Windows PowerShell `.ps1`，受设备执行策略约束。
 本机在用户自行设置 CurrentUser RemoteSigned 后已验证通过，不代表另一电脑也已配置。
-普通 GUI 使用无需为了重放而修改策略；也可直接用 `p4vasp-console.exe --preset`。
+普通 GUI 使用无需为了重放而修改策略；也可直接用 `p4v.exe --preset`。
 详见 [图片导出与重放指南](render-cli.md#生成复现命令与批量导出--replay-commands-and-batch-export)。
 
 ## 现有验证记录

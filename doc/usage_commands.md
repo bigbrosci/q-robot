@@ -41,7 +41,7 @@ p4v sortz CONTCAR                  # 各元素内按 z 排序 → CONTCAR.sorted
 - `extract` 只能还原 vasprun.xml 记录的 INCAR 参数；IMAGES、LCLIMB、NCORE 等可能缺失，请与原 INCAR 对照。不生成 POTCAR，可用 `p4v pp`。
 - E_fermi 取自 vasprun.xml，可能与 OUTCAR 最后一行 E-fermi 略有不同。
 - 实现为 `bin/vasp_tools.py`，也可直接运行：`.venv-science/bin/python bin/vasp_tools.py energy`。
-- Windows EXE（1.0.0 起）：用 `p4vasp-console.exe` 代替 `p4v`，如 `p4vasp-console.exe energy`、`p4vasp-console.exe supercell CONTCAR 2 2 1`；由内置科学 worker 执行，无需另装 Python。On Windows use `p4vasp-console.exe` in place of `p4v`.
+- Windows EXE（1.0.0 起；1.0.7 前名为 `p4vasp-console.exe`）：命令行程序为 `p4v.exe`，如 `p4v.exe energy`、`p4v.exe supercell CONTCAR 2 2 1`；由内置科学 worker 执行，无需另装 Python。On Windows the command-line program is `p4v.exe`; with the p4vasp folder on PATH (optional step in the Windows README) plain `p4v` works in cmd and PowerShell. 把 p4vasp 文件夹加入 PATH（Windows README 中的可选步骤）后，可在任意目录直接输入 `p4v`。
 
 生成 POTCAR（只用本地赝势，无需科学环境）：
 

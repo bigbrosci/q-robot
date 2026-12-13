@@ -13,7 +13,7 @@ def main():
                               'pymatgen':version('pymatgen'),'python':sys.version}))
             return 0
         if kind=='--vasp-tools':
-            # p4v energy / structure / minforce / ... from p4vasp-console.exe:
+            # p4v energy / structure / minforce / ... from p4v.exe:
             # plain command-line arguments, text (or --json) on stdout.
             import vasp_tools
             return vasp_tools.main(sys.argv[2:])

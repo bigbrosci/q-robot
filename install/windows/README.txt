@@ -5,14 +5,24 @@ Do not move only the EXE: _internal and model-worker contain required libraries/
 No separate Python, GTK or MSYS2 installation should be needed.
 An independent clean-machine acceptance check is still required.
 
-For errors or command-line PNG export, use p4vasp-console.exe.
-  p4vasp-console.exe POSCAR -o image.png
+For errors or command-line PNG export, use p4v.exe.
+  p4v.exe POSCAR -o image.png
 
 VASP tools (1.0.0 and newer builds), no window, in a terminal:
-  p4vasp-console.exe tools
-  p4vasp-console.exe energy C:\path\to\calculations --csv energy.csv
-  p4vasp-console.exe structure .     (also minforce, extract, supercell,
-                                      unselect, sortz; add --json for scripts)
+  p4v.exe tools
+  p4v.exe energy C:\path\to\calculations --csv energy.csv
+  p4v.exe structure .     (also minforce, extract, supercell,
+                          unselect, sortz; add --json for scripts)
+
+Optional: add the p4vasp folder to PATH so p4v works in any folder.
+  1. Settings > System > About > Advanced system settings > Environment
+     Variables (or search Windows for "environment variables").
+  2. Under "User variables", select Path > Edit > New, and enter the full
+     path of this p4vasp folder (the one holding p4vasp.exe and p4v.exe).
+  3. Click OK and open a new terminal. Then, from any folder:
+       p4v energy .          (cmd and PowerShell; p4v.exe also works)
+  Keep the whole folder in place; PATH points to the folder, not a copy.
+  To undo, remove that entry from Path again.
 
 Bundled science: ASE bulk/surface and RDKit SMILES generation/initial optimization
 work through the included model-worker executable. No PATH or Python setup is
@@ -32,9 +42,9 @@ imaginary modes support dimensionless Scale -1..1 and new POSCAR export.
 ASE harmonic/ideal-gas corrections require explicit mode/parameter review.
 
 Optional synthetic diagnostics (use new/empty output folders):
-  p4vasp-console.exe --check-runtime C:\path\to\new-output
-  p4vasp-console.exe --check-gui C:\path\to\new-gui-output
-  p4vasp-console.exe --check-models C:\path\to\new-model-output
+  p4v.exe --check-runtime C:\path\to\new-output
+  p4v.exe --check-gui C:\path\to\new-gui-output
+  p4v.exe --check-models C:\path\to\new-model-output
 These open test windows, write synthetic outputs/reports and exit the process.
 They do not establish full normal shutdown or scientific result correctness.
 
@@ -51,7 +61,7 @@ See LICENSE and _internal/dependency-licenses for bundled dependency notices.
 This development package is not yet an installer or a signed public release.
 
 Headless projected DOS example (no GUI):
-  p4vasp-console.exe DOSCAR 1-3 d both -6 0 result.csv
+  p4v.exe DOSCAR 1-3 d both -6 0 result.csv
 Surface Save POSCAR includes surface.json and Python/Bash rebuild scripts.
 Bash companions require Bash (e.g. MSYS2); standalone Python needs ASE/pymatgen.
-The exported Bash fallback calls this installation's p4vasp-console.exe.
+The exported Bash fallback calls this installation's p4v.exe.
