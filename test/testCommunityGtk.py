@@ -20,7 +20,7 @@ page = CommunityPage(lambda: window)
 window.add(page)
 window.show_all()
 drain()
-assert len(page.buttons) == 4
+assert len(page.buttons) == 5
 assert page.create_pango_layout('交流与支持 微信 微信公众号 群号 关闭 适应窗口 查看原图').get_unknown_glyphs_count() == 0
 page.copy_button.clicked()
 assert Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text() == '1131610080'
@@ -58,7 +58,7 @@ window.destroy()
 from p4vasp.gtk3.community import show_community
 dialog = show_community(None)
 drain()
-assert dialog.get_title() == 'Community' and len(dialog.page.buttons) == 4
+assert dialog.get_title() == 'Community' and len(dialog.page.buttons) == 5
 dialog.response(Gtk.ResponseType.CLOSE)
 drain()
-print('Community GTK: Chinese glyphs, four QR images, crop bounds, clipboard, zoom/original and narrow layout passed')
+print('Community GTK: Chinese glyphs, five QR images, crop bounds, clipboard, zoom/original and narrow layout passed')

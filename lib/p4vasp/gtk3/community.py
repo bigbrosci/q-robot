@@ -70,13 +70,14 @@ def load_chinese_font():
 CONTACTS = (
     ('QQ群', 'p4vasp · 群号 1131610080', 'QQ.jpg', (215, 850, 855, 855)),
     ('QQ群 V', '大师兄科研群-V · 群号 1012023869', 'QQgroup_V.jpg', (200, 740, 885, 885)),
+    ('QQ群 VI', '大师兄科研群-VI · 群号 1140206432', 'QQgroup_VI.jpg', (125, 565, 605, 605)),
     ('微信', 'BigBroSci · 扫码添加微信', 'WeChat.jpg', (120, 360, 870, 870)),
     ('微信公众号', '扫码关注公众号', 'public-account.jpg', None),
 )
 
 
 # Group numbers for the 复制群号 buttons, by image file.
-QQ_NUMBERS = {'QQ.jpg': '1131610080', 'QQgroup_V.jpg': '1012023869'}
+QQ_NUMBERS = {'QQ.jpg': '1131610080', 'QQgroup_V.jpg': '1012023869', 'QQgroup_VI.jpg': '1140206432'}
 
 
 def qr_image(original, crop):
@@ -203,8 +204,29 @@ def show_community(parent=None):
 
 
 # Menu bar shortcuts right of About (user request 2026-12-12): one click
-# opens the QR code(s).  label -> CONTACTS titles; QQ群 shows both QQ groups.
-MENU_SHORTCUTS = (('公众号', ('微信公众号',)), ('QQ群', ('QQ群', 'QQ群 V')), ('微信群', ('微信',)))
+# opens the QR code(s).  label -> CONTACTS titles; QQ群 shows the QQ groups, newest
+# 大师兄科研群 (VI, 2026-12-13) before V.
+MENU_SHORTCUTS = (('公众号', ('微信公众号',)), ('QQ群', ('QQ群', 'QQ群 VI', 'QQ群 V')), ('微信群', ('微信',)))
+
+
+# Startup screen, under the daily quote (user request 2026-12-13): CONTACTS title -> caption.
+WELCOME_CONTACTS = (('QQ群', 'QQ群\n1131610080'), ('微信公众号', '公众号'),
+                    ('QQ群 VI', '大师兄科研群\n1140206432'))
+
+
+def welcome_qr_codes():
+    """Cropped QR pixbufs for the startup screen; an unreadable image is left out."""
+    load_chinese_font()
+    codes = []
+    for title, caption in WELCOME_CONTACTS:
+        for name, detail, filename, crop in CONTACTS:
+            if name != title: continue
+            try:
+                original = GdkPixbuf.Pixbuf.new_from_file(str(Path(p4vasp.p4vasp_home)/'figures'/filename))
+            except Exception:
+                continue
+            codes.append({'title': title, 'label': caption, 'pixbuf': qr_image(original, crop)})
+    return codes
 
 
 def open_contact(parent, title):

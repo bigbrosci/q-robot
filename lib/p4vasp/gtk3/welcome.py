@@ -1,6 +1,8 @@
-"""Welcome screen for the empty startup structure view: p4vasp-py3 logo and the daily quote.
+"""Welcome screen for the empty startup structure view: p4vasp-py3 logo, the daily quote
+and, under it, the community QR codes (QQ群, 公众号, 大师兄科研群; user request 2026-12-13).
 
-Drawn with Cairo and Pango (no image files), so it stays sharp at any HiDPI scale.
+Logo and text are drawn with Cairo and Pango, so they stay sharp at any HiDPI scale; the QR
+codes are the user's images from figures/, scaled for the device pixels.
 """
 import math
 
@@ -65,9 +67,23 @@ def _size(layout):
     return w, h
 
 
+def _qr_source(qr, size):
+    """The QR pixbuf at size device pixels, cached; smooth filter so the modules stay scannable."""
+    from p4vasp.gtk3 import GdkPixbuf
+    cache = qr.setdefault('scaled', {})
+    if size not in cache:
+        cache.clear()
+        cache[size] = qr['pixbuf'].scale_simple(size, size, GdkPixbuf.InterpType.HYPER)
+    return cache[size]
+
+
 def draw_welcome(widget, cr, quote_body='', quote_source='',
-                 hint='Open a structure: File › Open, drag files here, or run p4v POSCAR'):
-    """Draw logo, subtitle, daily quote and hint centred in the widget; returns the logo box."""
+                 hint='Open a structure: File › Open, drag files here, or run p4v POSCAR', qr_codes=()):
+    """Draw logo, subtitle, daily quote, QR codes and hint centred in the widget; returns the logo box.
+
+    qr_codes: dicts with 'pixbuf' (square QR image) and 'label'.  Their on-screen boxes are kept
+    in widget.welcome_qr_boxes as (x, y, width, height, index) for click handling.
+    """
     width, height = widget.get_allocated_width(), widget.get_allocated_height()
     scale = max(.55, min(1.25, min(width/640., height/480.)))
     text_width = max(160., min(560.*scale, width-48.))
@@ -78,6 +94,9 @@ def draw_welcome(widget, cr, quote_body='', quote_source='',
     quote = _layout(widget, quote_body, 16*scale, italic=True, width=text_width) if quote_body else None
     source = _layout(widget, quote_source, 13*scale, width=text_width) if quote_source else None
     tip = _layout(widget, hint, 12*scale, width=text_width)
+    qr_size = round(min(110*scale, (text_width-2*24*scale)/3)) if qr_codes else 0
+    qr_labels = [_layout(widget, qr['label'], 12*scale, width=qr_size+24*scale) for qr in qr_codes]
+    qr_label_height = max([_size(label)[1] for label in qr_labels] or [0])
 
     crystal = 96*scale
     tw, th = _size(title); bw, bh = _size(badge)
@@ -87,6 +106,7 @@ def draw_welcome(widget, cr, quote_body='', quote_source='',
     blocks = [mark_height, 10*scale, _size(subtitle)[1]]
     if quote: blocks += [34*scale, _size(quote)[1]]
     if source: blocks += [8*scale, _size(source)[1]]
+    if qr_codes: blocks += [24*scale, qr_size+6*scale+qr_label_height]
     blocks += [30*scale, _size(tip)[1]]
     top = max(12., (height-sum(blocks))/2)
 
@@ -110,10 +130,36 @@ def draw_welcome(widget, cr, quote_body='', quote_source='',
     logo = (left, top, mark_width, mark_height)
 
     y = top+mark_height+10*scale
-    for layout, color, gap in ((subtitle, MUTED, 34*scale), (quote, INK, 8*scale), (source, MUTED, 30*scale), (tip, MUTED, 0)):
+    for layout, color, gap in ((subtitle, MUTED, 0), (quote, INK, 34*scale), (source, MUTED, 8*scale)):
         if layout is None: continue
+        y += gap
         cr.set_source_rgb(*color)
         cr.move_to((width-text_width)/2, y)
         PangoCairo.show_layout(cr, layout)
-        y += _size(layout)[1]+gap
+        y += _size(layout)[1]
+    widget.welcome_qr_boxes = []
+    if qr_codes:
+        y += 24*scale
+        gap = 24*scale
+        x = (width-(len(qr_codes)*qr_size+(len(qr_codes)-1)*gap))/2
+        factor = max(1, widget.get_scale_factor())
+        from p4vasp.gtk3 import Gdk
+        for index, (qr, label) in enumerate(zip(qr_codes, qr_labels)):
+            cr.save()
+            cr.set_source_rgb(1, 1, 1)  # quiet zone stays white in dark mode too
+            cr.rectangle(x-4*scale, y-4*scale, qr_size+8*scale, qr_size+8*scale); cr.fill()
+            cr.translate(x, y); cr.scale(1/factor, 1/factor)
+            Gdk.cairo_set_source_pixbuf(cr, _qr_source(qr, qr_size*factor), 0, 0)
+            cr.paint()
+            cr.restore()
+            cr.set_source_rgb(*MUTED)
+            cr.move_to(x-12*scale, y+qr_size+6*scale)
+            PangoCairo.show_layout(cr, label)
+            widget.welcome_qr_boxes.append((x, y, qr_size, qr_size, index))
+            x += qr_size+gap
+        y += qr_size+6*scale+qr_label_height
+    y += 30*scale
+    cr.set_source_rgb(*MUTED)
+    cr.move_to((width-text_width)/2, y)
+    PangoCairo.show_layout(cr, tip)
     return logo

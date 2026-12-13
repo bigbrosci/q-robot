@@ -32,6 +32,7 @@ class StructurePreviewApplet(Applet,SelectionListener):
             self.view.connect('map',self.sync_welcome)
             self.view.connect('unmap',self.sync_welcome)
             self.view.connect('destroy',self.welcome_destroyed)
+            self.view.connect('button-press-event',self.welcome_press)
             from p4vasp.gtk3 import daily_status
             self._daily=daily_status.current()
             if self._daily is not None:self._daily.listeners.append(self.view.queue_draw)
@@ -42,7 +43,22 @@ class StructurePreviewApplet(Applet,SelectionListener):
     def draw_welcome(self,view,cr):
         from p4vasp.gtk3.welcome import draw_welcome
         daily=getattr(self,'_daily',None)
-        draw_welcome(view,cr,daily.quote_body if daily else '',daily.quote_source if daily else '')
+        if not hasattr(self,'_qr_codes'):
+            from p4vasp.gtk3.community import welcome_qr_codes
+            self._qr_codes=welcome_qr_codes()
+        draw_welcome(view,cr,daily.quote_body if daily else '',daily.quote_source if daily else '',
+                     qr_codes=self._qr_codes)
+
+    def welcome_press(self,view,event):
+        """A click on a welcome-screen QR code opens it enlarged (same viewer as the menu bar)."""
+        if view.data or event.button!=1:return False
+        for x,y,w,h,index in getattr(view,'welcome_qr_boxes',()):
+            if x<=event.x<=x+w and y<=event.y<=y+h:
+                from p4vasp.gtk3.community import open_contact
+                toplevel=view.get_toplevel()
+                open_contact(toplevel if toplevel.is_toplevel() else None,self._qr_codes[index]['title'])
+                return True
+        return False
 
     def welcome_showing(self):
         view=getattr(self,'view',None)

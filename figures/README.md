@@ -4,6 +4,7 @@ About → Community 从本目录读取二维码。原始 JPG 按字节保留，�
 
 - `QQ.jpg`：p4vasp QQ群，1131610080。
 - `QQgroup_V.jpg`：大师兄科研群-V，1012023869；用户于2026-11-11提供。
+- `QQgroup_VI.jpg`：大师兄科研群-VI，1140206432；用户于2026-12-13提供，启动界面显示此群。
 - `WeChat.jpg`：微信昵称 BigBroSci。
 - `public-account.jpg`：微信公众号。
 - `公众号.jpg`：从仓库根目录移入的历史原图；QQ/WeChat同内容副本合并，文件名大小写与Git一致。

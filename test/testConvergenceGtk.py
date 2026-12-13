@@ -234,7 +234,7 @@ for label, cls in (('Databases', 'DBApplet'), ('Useful tools', 'UsefulToolsApple
 about = [i.get_label() for i in frame.getMenuItem(['About']).get_submenu().get_children()]
 assert about == ['About p4vasp', 'License agreement', 'Acknowledgment', 'Community'], about
 dialog = frame.show_community_dialog(); pump(1)
-assert dialog.get_title() == 'Community' and len(dialog.page.buttons) == 4
+assert dialog.get_title() == 'Community' and len(dialog.page.buttons) == 5
 dialog.response(Gtk.ResponseType.CLOSE); pump(.5)
 print('PASS Database menu (Databases, Useful tools, Useful links) and About > Community')
 
@@ -242,7 +242,7 @@ print('PASS Database menu (Databases, Useful tools, Useful links) and About > Co
 names = [i.get_name() for i in frame.menubar.get_children()]
 assert names[-5:] == ['About', '公众号', 'QQ群', '微信群', '使用教程'], names
 from p4vasp.gtk3 import community
-for label, expect in (('公众号', ['微信公众号']), ('QQ群', ['QQ群', 'QQ群 V']), ('微信群', ['微信'])):
+for label, expect in (('公众号', ['微信公众号']), ('QQ群', ['QQ群', 'QQ群 VI', 'QQ群 V']), ('微信群', ['微信'])):
     item = frame.getMenuItem([label])
     assert item.get_submenu() is None
     before = set(Gtk.Window.list_toplevels())
@@ -254,12 +254,12 @@ for label, expect in (('公众号', ['微信公众号']), ('QQ群', ['QQ群', 'Q
         assert isinstance(window, community.QRViewer) and window.get_title().startswith(expect[0]), window.get_title()
         assert window.image.get_pixbuf() is not None
     else:
-        # QQ群: both QQ groups side by side, each card clickable, number copyable
-        assert window.get_title() == label and len(window.page.buttons) == 2
-        assert len(window.page.copy_buttons) == 2
+        # QQ群: the QQ groups side by side, each card clickable, number copyable
+        assert window.get_title() == label and len(window.page.buttons) == 3
+        assert len(window.page.copy_buttons) == 3
         window.page.copy_buttons[1].clicked()
-        assert Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text() == '1012023869'
-        a, b = window.page.buttons
+        assert Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text() == '1140206432'
+        a, b = window.page.buttons[:2]
         assert a.translate_coordinates(window, 0, 0)[0] < b.translate_coordinates(window, 0, 0)[0]
     if os.environ.get('P4V_SHOT') and label == 'QQ群':
         pump(.5); v = window.get_window()
