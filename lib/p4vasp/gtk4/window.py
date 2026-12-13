@@ -60,6 +60,8 @@ class MainWindow(Adw.ApplicationWindow):
         menu = Gio.Menu()
         section = Gio.Menu()
         section.append('打开文件…', 'win.open')
+        section.append('另存为 POSCAR…', 'win.save-as')
+        section.append('导出图片…', 'win.export-image')
         section.append('关闭标签', 'win.close-tab')
         menu.append_section(None, section)
         section = Gio.Menu()
@@ -154,6 +156,7 @@ class MainWindow(Adw.ApplicationWindow):
         add('undo', lambda: self.undo(False))
         add('redo', lambda: self.undo(True))
         add('save-as', self.save_as)
+        add('export-image', self.export_image)
         add('export-trajectory', self.export_trajectory)
         add('struct-page', self.show_struct_page, 's')
 
@@ -178,6 +181,7 @@ class MainWindow(Adw.ApplicationWindow):
         s.add('重做', '结构 · 编辑', lambda: self.undo(True), 'redo')
         s.add('另存为 POSCAR…', '文件', self.save_as, 'save poscar 保存 ctrl+s')
         s.add('导出轨迹为 XDATCAR…', '文件', self.export_trajectory, 'export xdatcar trajectory 导出 轨迹')
+        s.add('导出图片（PNG + 脚本）…', '文件', self.export_image, 'export png image picture render 导出 图片 截图')
         s.add('删除选中原子', '结构 · 编辑', lambda: self.edit_panel.delete_selected(), 'delete 删除')
         s.add('添加原子', '结构 · 编辑', lambda: (self.show_struct_page('edit'), self.edit_panel.element_entry.grab_focus()), 'add atom 添加')
         s.add('晶格参数', '结构 · 编辑', lambda: (self.show_struct_page('edit'), self.edit_panel.crystal.grab_focus()), 'lattice cell 晶格')
@@ -282,6 +286,9 @@ class MainWindow(Adw.ApplicationWindow):
         fit = Gtk.Button(label='适合窗口', action_name='win.fit', tooltip_text='重新居中并适配（1.x 的 Home）')
         views.append(fit)
         box.append(views)
+        self.export_image_button = Gtk.Button(label='导出图片（PNG + 重放脚本）…', action_name='win.export-image',
+                                              tooltip_text='按当前视角渲染透明背景 PNG，旁边另存结构快照、视角和重放脚本')
+        box.append(self.export_image_button)
 
         # Display options
         heading('显示')
@@ -375,7 +382,7 @@ class MainWindow(Adw.ApplicationWindow):
             row = Adw.ActionRow(title=label, subtitle=value, subtitle_selectable=True)
             row.add_css_class('property')
             self.info.append(row)
-        widgets = list(self.view_buttons.values())+list(self.hide_buttons.values())+[
+        widgets = list(self.view_buttons.values())+list(self.hide_buttons.values())+[self.export_image_button,
             self.cell_switch, self.bond_switch, self.perspective_switch, self.sphere_scale, self.selection_entry]+self.repeat_spins
         for widget in widgets:
             widget.set_sensitive(view is not None)
@@ -854,6 +861,17 @@ class MainWindow(Adw.ApplicationWindow):
             self.mark_modified(view, False)
         self.toast('已保存 %s' % path)
         return True
+
+    def export_image(self):
+        """导出图片: studio PNG of the current view plus the replay bundle (1.x Export PNG+Script)."""
+        from p4vasp.gtk4.export_dialog import ExportDialog
+        view = self.current_view()
+        if view is None:
+            self.toast('先打开一个结构')
+            return None
+        self.export_dialog = ExportDialog(self, view)
+        self.export_dialog.present(self)
+        return self.export_dialog
 
     def sequence_count(self, document):
         return dict((key, count) for key, _, count in document['frames']).get('sequence', 0)

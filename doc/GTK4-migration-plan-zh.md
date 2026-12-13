@@ -121,7 +121,7 @@ GTK3 → GTK4 不兼容的写法：
 | 6 | Measure（`MeasureApplet`） | 搬，作为“测量” | 第 3 批完成：“测量”页，按选择先后顺序给 Z-矩阵 / 距离表，按圈出的周期性副本算，任意帧可测，可复制表格 |
 | 7 | Rotate atoms（`RotateApplet`） | 搬，作为“旋转” | 第 3 批完成：“旋转”页，组、中心 / 轴上另一点（第一个 / 最后一个 / 平均 / 质心）、轴 x y z a b c、角度 |
 | 8 | Move atoms（`MoveApplet`） | 搬，作为“移动” | 第 3 批完成：“移动”页，起点 / 终点、位移、移动与复制（副本自动选中） |
-| 14 | Export PNG+Script（`export_image`、`render_recipe`） | 搬，放进“显示” | 待做（第 4 批） |
+| 14 | Export PNG+Script（`export_image`、`render_recipe`） | 搬，放进“显示” | 第 4 批完成：“显示”页按钮、主菜单、Ctrl+K 打开“导出图片”对话框（模型、材质、宽度、质量、亮度、预览）；PNG 旁另存结构快照、视角、重放脚本 |
 | 11 | Info（`InfoApplet`） | 不要 | — |
 | 12 | Edit sub-Z-matrix（`EditSubZMatApplet`） | 不要 | — |
 | 16 | Show (old)（`StructureApplet`） | 不要 | — |
@@ -134,6 +134,8 @@ GTK3 → GTK4 不兼容的写法：
 第 2 批说明：编辑逻辑在不含 GTK 的 `p4vasp/structure_ops.py`（表格、元素、选择性标记、按元素添加原子、晶格参数与晶系约束、扩胞、写 POSCAR / XDATCAR），界面在 `gtk4/edit_panel.py`，撤销用 1.x 的 `StructureHistory`（每个标签 5 步），视图按键与 Ctrl 拖动用 1.x 的 `atom_movement`。同 1.x 只编辑初始结构（显示最终结构或轨迹步时编辑控件关闭，横幅可一键回到初始结构）。与 1.x 的差别：另存为只写 POSCAR，不再在选文件夹时附带写 INCAR / KPOINTS / DESCRIPTION（放到“输入文件”组）；导出轨迹写标准 XDATCAR，V2 打开 `XDATCAR_*` / `XDATCAR.*` 文件也当轨迹读；单斜不再把 b、c 设成 a，三方 R 锁定 α = β = γ；“添加原子”按元素符号加到已有种类或新种类（1.x 分 New atom / New specie，新种类元素名为空）。未验证：真实大结构（上千原子）表格速度、文件对话框实际点选、Mac / Windows。
 
 第 3 批说明：逻辑在不含 GTK 的 `p4vasp/geometry_tools.py`，界面在 `gtk4/tool_pages.py`；视图新增 `selected_images()`（按选择顺序给出每个原子圈出的周期性副本）。坐标一律为笛卡尔 Å（已乘缩放系数）。与 1.x 的差别：二面角改为通常的带符号 IUPAC 角（-180°～180°，反式 180°；1.x Measure 显示的是 180° 减去无符号角，反式显示 0°）；旋转按右手定则（正角度逆时针，1.x Rotate atoms 方向相反）；旋转 / 移动不再把结构改成笛卡尔坐标，保留原坐标方式；“组”直接取当前选择（含圈出的副本），不再输入选择表达式；复制后自动选中新原子。距离表中 ≤ 3 Å 的数用强调色（1.x 用黄底）。未验证：真实大体系、Mac / Windows。
+
+第 4 批说明：1.x 从 FLTK 窗口取相机（`export_image.snapshot`），V2 从 Cairo 视图取（新增不含 GTK 的 `p4vasp/view_export.py`），渲染、预设和重放沿用 1.x 的 `render_cli`、`render_studio`、`render_recipe`，文件格式不变，`p4v 结构 -o 图.png --preset 图.png.view.json` 照旧可用。相机按视图的旋转、中心、缩放、平移和透视换算，PNG 里原子位置与视图逐点一致（测试误差 < 1e-6 像素）；重放场景用 1.x 约定（原子折回晶胞、复制的晶胞以原胞为中心），相机中心随之平移。对话框在 `gtk4/export_dialog.py`。球模型的大小与视图相同，只是 H：视图把 H 放大 1.5 倍，导出图不放大（同 1.x）。未验证：Windows 上重放脚本（.ps1）、Mac、文件对话框实际点选。
 
 **建模**
 - [ ] 表面（`gtk3/surface.py`）、体相（`bulk.py`，含 Materials Project 导入）、吸附（`adsorption.py`、`ModelsApplet`、`model_panels`）
@@ -202,6 +204,7 @@ GTK3 → GTK4 不兼容的写法：
 | 2026-12-13 | 加“旧功能不默认全搬”与“替换什么、保留什么”；阶段 0 完成（云端 Linux） | 云端 Linux、系统 Python 3.12：testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过，截图核对；无 GTK4 的 Python 3.13 正确 SKIP；testWelcomeGtk（GTK3）、`p4v.py --version`、依赖目录检查、testDependencySnapshot 通过。Mac/Windows 未验证 |
 | 2026-12-13 | Windows 上 `p4v.py --v2 --check` | 用户报告：MSYS2 UCRT64，worktree `~/p4vasp-gtk4`（gtk4 分支），GTK 4.24.1、libadwaita 1.10.0，输出 OK。未打包 |
 | 2026-12-13 | 阶段 1 完成（云端 Linux） | 云端 Linux、系统 Python 3.12、GTK 4.14.5 / libadwaita 1.5.0：testV2MainWindow、testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过；截图核对欢迎页、结构标签、社区对话框；1.x 回归 testWelcomeGtk、testCommunityGtk、testModernLook、testStructureViewSelection 通过，拖动结果与改动前逐值相同（合成事件对比）；testAIAssistant 通过（2 跳过）。Mac、Windows 未运行阶段 1 |
+| 2026-12-13 | 1.0.9 修 1.x 二面角；阶段 2 结构组第 4 批（导出 PNG + 脚本）完成，结构组全部完成 | 云端 Linux：testV2Export（新）及其余 5 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下通过；导出 PNG 与用 view.json 重放（进程内和真实 `command_for_*.sh`）逐字节相同；截图核对对话框和视图对比。1.0.9：testDihedral（新）、testMeasureGtk 通过 |
 | 2026-12-13 | 阶段 2 结构组第 3 批（测量 / 旋转 / 移动）完成 | 云端 Linux：testV2Tools（新）、testV2Edit、testV2Display、testV2MainWindow、testV2Shell 在 Xvfb 与 gtk4-broadwayd 下通过；`p4v.py --v2 --check` OK；截图核对测量页、移动页。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 结构组第 2 批（编辑与保存）完成 | 云端 Linux：testV2Edit（新）、testV2Display、testV2MainWindow、testV2Shell 在 Xvfb 与 gtk4-broadwayd 下通过；`p4v.py --v2 --check` OK；截图核对编辑页、晶格与扩胞、轨迹步横幅、关标签询问。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 结构组：用户按建议定 19 项；第 1 批（显示与选择）完成 | 云端 Linux：testV2Display（新）、testV2MainWindow、testV2Shell 在 Xvfb 与 gtk4-broadwayd 下通过；截图核对选择、帧与面板；1.x Space / 框选 / Esc 与画圈在改动前后结果和渲染像素相同（合成事件对比）；testStructureViewSelection、testWelcomeGtk、testCommunityGtk、testModernLook 通过 |
