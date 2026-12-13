@@ -96,13 +96,13 @@ Windows科学worker则用实际的官方CPython构建解释器运行脚本并选
 
 ## 已建立的修复前检查点（2026-11-14）
 
-开始旧接口修复前，源码`49ff6cd88b5906e83c5c3ea31f2a176491b733bb`已标记并推送到GitHub标签：
+开始旧接口修复前的源码为提交`49ff6cd88b5906e83c5c3ea31f2a176491b733bb`（在`p4vasp-py3`历史中；原检查点标签`checkpoint/2026-11-14-before-legacy-interface-fixes`已于2026-12-13删除）。取出该版本源码：
 
-```text
-checkpoint/2026-11-14-before-legacy-interface-fixes
+```bash
+git archive --format=tar.gz -o before-legacy-fixes.tar.gz 49ff6cd88b5906e83c5c3ea31f2a176491b733bb
 ```
 
-本机备份位于仓库相对路径`build/checkpoints/2026-11-14-49ff6cd-before-legacy-fixes/`：包含source.tar.gz、当前Linux原生模块、三个解释器快照、GTK/原生窗口基线日志、恢复说明及SHA256SUMS。已校验所有摘要，并在临时独立目录解压及导入保存的源码/原生模块；未做恢复目录的完整GUI验收。该目录被Git忽略，GitHub标签只保存源码，不含本机二进制备份。
+本机备份位于仓库相对路径`build/checkpoints/2026-11-14-49ff6cd-before-legacy-fixes/`：包含source.tar.gz、当前Linux原生模块、三个解释器快照、GTK/原生窗口基线日志、恢复说明及SHA256SUMS。已校验所有摘要，并在临时独立目录解压及导入保存的源码/原生模块；未做恢复目录的完整GUI验收。该目录被Git忽略，Git提交只保存源码，不含本机二进制备份。
 
 恢复时先关闭程序，把源码解压到另一个目录，不覆盖当前工作树；同一兼容Linux环境可按备份README复制原生模块并使用原解释器。虚拟环境和系统库没有复制，这不是独立发行包或整机镜像；本批不升级库，因此原有科学环境继续保留。跨设备/ABI必须重编译，不要使用破坏性reset覆盖无关改动。
 

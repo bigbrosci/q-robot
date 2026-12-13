@@ -5,7 +5,8 @@ Last updated: 2026-12-13 (1.0.7 released). This is a repository navigation and h
 ## 1.0.7（2026-12-13）：Windows 命令行程序改名 p4v.exe
 
 - Windows 命令行 EXE 为 `p4v.exe`（spec `name='p4v'`；原 `p4vasp-console.exe`），图形界面 `p4vasp.exe` 不变；README 有可选 PATH 步骤；网站已同步。tag `v1.0.7`（→ `8ef72fa`）由用户在本机推送，已核对远程与本机一致。
-- 2026-12-13：`p4vasp/p4vasp` 只保留分支 `p4vasp-py3`。用户删除了镜像带来的 `master`、`python3` 和会话分支 `claude/epic-gauss-jk3ozd`（删前核对：python3 与 bigbrosci 一致，master 包含在 bigbrosci master 中；用户本机另有 `refs/backup/*`）。云端会话推送只推 `p4vasp-py3`，避免重建会话分支。Windows 实机构建与自检未验证。详见 [12-13](update_history/update_2026_12_13.md)。
+- 2026-12-13：`p4vasp/p4vasp` 只保留分支 `p4vasp-py3`。用户删除了镜像带来的 `master`、`python3` 和会话分支 `claude/epic-gauss-jk3ozd`（删前核对：python3 与 bigbrosci 一致，master 包含在 bigbrosci master 中；用户本机另有 `refs/backup/*`）。云端会话推送只推 `p4vasp-py3`，避免重建会话分支。
+- 2026-12-13：用户决定删除标签 `checkpoint/2026-11-14-before-legacy-interface-fixes`（由用户在本机删除；云端未核实是否已删），`doc/dependencies/README.md` 改为引用提交 `49ff6cd`（在 `p4vasp-py3` 历史中）。该文档改动未升版本，等用户决定单独发 1.0.8 还是并入下个版本。Windows 实机构建与自检未验证。详见 [12-13](update_history/update_2026_12_13.md)。
 
 ## 1.0.6（2026-12-12）：迁入 GitHub 组织 p4vasp
 
