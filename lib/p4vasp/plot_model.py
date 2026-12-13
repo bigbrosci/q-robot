@@ -12,8 +12,10 @@ import math
 
 PALETTE = ((0.13, 0.40, 0.80), (0.90, 0.45, 0.10), (0.15, 0.60, 0.30), (0.80, 0.15, 0.20),
            (0.50, 0.30, 0.70), (0.45, 0.35, 0.25), (0.85, 0.35, 0.65), (0.40, 0.40, 0.40))
-MARGIN = dict(left=78, right=24, top=40, bottom=52)
-FONT = 'Sans 10'
+MARGIN = dict(left=100, right=28, top=50, bottom=72)
+FONT = 'Sans'
+# Font sizes in points (user 2026-12-13: large axis labels and tick numbers).
+SIZES = dict(tick=13, label=15, title=15, note=12, legend=13)
 
 
 class Series:
@@ -114,7 +116,7 @@ class Frame:
         return self.left <= px <= self.right and self.top <= py <= self.bottom
 
 
-def text(ctx, value, x, y, align=0., valign=0., bold=False, rotate=False):
+def text(ctx, value, x, y, align=0., valign=0., bold=False, rotate=False, size=SIZES['tick']):
     """Draw text with its anchor (align, valign in 0..1) at x, y."""
     ctx.save()
     try:
@@ -123,7 +125,7 @@ def text(ctx, value, x, y, align=0., valign=0., bold=False, rotate=False):
         gi.require_version('PangoCairo', '1.0')
         from gi.repository import Pango, PangoCairo
         layout = PangoCairo.create_layout(ctx)
-        description = Pango.FontDescription.from_string(FONT + (' Bold' if bold else ''))
+        description = Pango.FontDescription.from_string('%s%s %g' % (FONT, ' Bold' if bold else '', size))
         layout.set_font_description(description)
         layout.set_text(value, -1)
         width, height = layout.get_pixel_size()
@@ -133,7 +135,7 @@ def text(ctx, value, x, y, align=0., valign=0., bold=False, rotate=False):
         ctx.move_to(-width*align, -height*valign)
         PangoCairo.show_layout(ctx, layout)
     except (ImportError, ValueError):
-        ctx.set_font_size(12)
+        ctx.set_font_size(size*4/3)
         extents = ctx.text_extents(value)
         ctx.translate(x, y)
         if rotate:
@@ -190,23 +192,23 @@ def draw(ctx, width, height, plot, view=None):
     for x in xticks:
         px, _ = frame.to_device(x, frame.ymin)
         ctx.move_to(px, frame.bottom)
-        ctx.line_to(px, frame.bottom+4)
+        ctx.line_to(px, frame.bottom+6)
         ctx.stroke()
-        text(ctx, tick_label(x, xstep), px, frame.bottom+6, .5, 0.)
+        text(ctx, tick_label(x, xstep), px, frame.bottom+8, .5, 0.)
     for y in yticks:
         _, py = frame.to_device(frame.xmin, y)
-        ctx.move_to(frame.left-4, py)
+        ctx.move_to(frame.left-6, py)
         ctx.line_to(frame.left, py)
         ctx.stroke()
-        text(ctx, tick_label(y, ystep), frame.left-6, py, 1., .5)
+        text(ctx, tick_label(y, ystep), frame.left-9, py, 1., .5)
     if plot.xlabel:
-        text(ctx, plot.xlabel, (frame.left+frame.right)/2, height-6, .5, 1.)
+        text(ctx, plot.xlabel, (frame.left+frame.right)/2, height-8, .5, 1., size=SIZES['label'])
     if plot.ylabel:
-        text(ctx, plot.ylabel, 6, (frame.top+frame.bottom)/2, .5, 0., rotate=True)
+        text(ctx, plot.ylabel, 8, (frame.top+frame.bottom)/2, .5, 0., rotate=True, size=SIZES['label'])
     if plot.title:
-        text(ctx, plot.title, (frame.left+frame.right)/2, 8, .5, 0., bold=True)
+        text(ctx, plot.title, (frame.left+frame.right)/2, 10, .5, 0., bold=True, size=SIZES['title'])
     if plot.note:
-        text(ctx, plot.note, frame.right, 8, 1., 0.)
+        text(ctx, plot.note, frame.right, frame.top-6, 1., 1., size=SIZES['note'])
     legend(ctx, frame, plot)
     return frame
 
@@ -217,12 +219,12 @@ def legend(ctx, frame, plot):
         return
     x, y = frame.right-10, frame.top+10
     for row, (index, name) in enumerate(named):
-        py = y + row*18
+        py = y + row*24
         ctx.set_source_rgb(*plot.color(index))
-        ctx.rectangle(x-150, py+4, 14, 4)
+        ctx.rectangle(x-160, py+9, 18, 4)
         ctx.fill()
         ctx.set_source_rgb(0.15, 0.15, 0.15)
-        text(ctx, name, x-130, py, 0., 0.)
+        text(ctx, name, x-136, py, 0., 0., size=SIZES['legend'])
 
 
 def nearest(plot, frame, px, py, radius=12):
