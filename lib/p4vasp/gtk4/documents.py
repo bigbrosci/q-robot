@@ -10,6 +10,7 @@ from pathlib import Path
 from p4vasp.dropped_paths import resolve, same_path  # noqa: F401  (used by the window)
 
 RECENT_LIMIT = 8
+XDATCAR_PREFIXES = ('XDATCAR_', 'XDATCAR-', 'XDATCAR.')  # trajectories saved by 导出轨迹
 
 
 class OpenError(Exception):
@@ -23,6 +24,9 @@ def load(path):
 
     path = os.path.abspath(os.fspath(path))
     system = getSystem(path)
+    if os.path.basename(path).upper().startswith(XDATCAR_PREFIXES):
+        from p4vasp.SystemPM import XdatcarSystemPM
+        system = XdatcarSystemPM(path)  # XDATCAR_p4vasp etc. (1.x knows only the exact name)
     structure = system.INITIAL_STRUCTURE
     if structure is None or not len(structure):
         raise OpenError('不是可读的结构文件：%s' % path)

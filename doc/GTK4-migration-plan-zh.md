@@ -113,11 +113,11 @@ GTK3 → GTK4 不兼容的写法：
 | 2 | Control（`StructureWindowControlApplet`） | 合并进“显示” | 第 1 批完成：视角、适合窗口（Home）、球大小、晶胞复制、透视、帧；导出按钮见 14 |
 | 3 | Show/hide atoms（`ShowHideControlApplet`） | 合并进“显示” | 第 1 批完成：显示选中 / 隐藏选中 / 只显示 / 只隐藏 / 全部显示 |
 | 4 | 选择（`SelectionApplet` + 视图 Space / Shift 框选 / Esc） | 搬 | 第 1 批完成：每个标签页各自的选择、表达式（从 0 起）、选中摘要 |
-| 5 | Build（`BuilderApplet`、`atom_input`、视图 Delete / 方向键 / Ctrl 拖动 / 撤销） | 搬，作为“编辑” | 待做（第 2 批） |
-| 9 | Multiply cell（`MultiplyCellApplet`） | 合并进“编辑” | 待做（第 2 批） |
-| 10 | Lattice（`LatticeApplet`） | 合并进“编辑”晶格部分 | 待做（第 2 批） |
-| 15 | Save system as | 搬 | 待做（第 2 批） |
-| 13 | Export（`ExportApplet`，POSCAR / 序列） | 合并进“另存为” | 待做（第 2 批） |
+| 5 | Build（`BuilderApplet`、`atom_input`、视图 Delete / 方向键 / Ctrl 拖动 / 撤销） | 搬，作为“编辑” | 第 2 批完成：“编辑”页（原子表格 / POSCAR 文本、选择性动力学、添加 / 删除、整理）、视图 Delete / 方向键 / Shift+方向键 / Ctrl 拖动、撤销重做 5 步 |
+| 9 | Multiply cell（`MultiplyCellApplet`） | 合并进“编辑” | 第 2 批完成：N1×N2×N3 与整数矩阵 |
+| 10 | Lattice（`LatticeApplet`） | 合并进“编辑”晶格部分 | 第 2 批完成：晶系约束、a b c α β γ → 晶格矢量、应用 |
+| 15 | Save system as | 搬 | 第 2 批完成：当前帧另存为 POSCAR（Ctrl+S），标签“●”标记未保存，关标签 / 退出前询问 |
+| 13 | Export（`ExportApplet`，POSCAR / 序列） | 合并进“另存为” | 第 2 批完成：改为导出 XDATCAR（VASP 5，ASE / OVITO / VESTA 可读），不再用 1.x 自定义序列格式 |
 | 6 | Measure（`MeasureApplet`） | 搬，作为“测量” | 待做（第 3 批） |
 | 7 | Rotate atoms（`RotateApplet`） | 搬，作为“旋转” | 待做（第 3 批） |
 | 8 | Move atoms（`MoveApplet`） | 搬，作为“移动” | 待做（第 3 批） |
@@ -130,6 +130,8 @@ GTK3 → GTK4 不兼容的写法：
 | 19 | Structures 列表（`system_list`） | 不要，已由标签页取代 | — |
 
 第 1 批说明：选择的画圈与拾取规则拆到共用模块 `p4vasp/selection_render.py`（1.x `gtk3/structure_view.py` 也用它，行为不变）。原胞（Primitive cell）一帧未搬（1.x 菜单里有，少用）；vasprun.xml 的离子步在 V2 中显示为“离子步”，用合成 XDATCAR 测过轨迹，真实 vasprun.xml 未测。
+
+第 2 批说明：编辑逻辑在不含 GTK 的 `p4vasp/structure_ops.py`（表格、元素、选择性标记、按元素添加原子、晶格参数与晶系约束、扩胞、写 POSCAR / XDATCAR），界面在 `gtk4/edit_panel.py`，撤销用 1.x 的 `StructureHistory`（每个标签 5 步），视图按键与 Ctrl 拖动用 1.x 的 `atom_movement`。同 1.x 只编辑初始结构（显示最终结构或轨迹步时编辑控件关闭，横幅可一键回到初始结构）。与 1.x 的差别：另存为只写 POSCAR，不再在选文件夹时附带写 INCAR / KPOINTS / DESCRIPTION（放到“输入文件”组）；导出轨迹写标准 XDATCAR，V2 打开 `XDATCAR_*` / `XDATCAR.*` 文件也当轨迹读；单斜不再把 b、c 设成 a，三方 R 锁定 α = β = γ；“添加原子”按元素符号加到已有种类或新种类（1.x 分 New atom / New specie，新种类元素名为空）。未验证：真实大结构（上千原子）表格速度、文件对话框实际点选、Mac / Windows。
 
 **建模**
 - [ ] 表面（`gtk3/surface.py`）、体相（`bulk.py`，含 Materials Project 导入）、吸附（`adsorption.py`、`ModelsApplet`、`model_panels`）
@@ -198,4 +200,5 @@ GTK3 → GTK4 不兼容的写法：
 | 2026-12-13 | 加“旧功能不默认全搬”与“替换什么、保留什么”；阶段 0 完成（云端 Linux） | 云端 Linux、系统 Python 3.12：testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过，截图核对；无 GTK4 的 Python 3.13 正确 SKIP；testWelcomeGtk（GTK3）、`p4v.py --version`、依赖目录检查、testDependencySnapshot 通过。Mac/Windows 未验证 |
 | 2026-12-13 | Windows 上 `p4v.py --v2 --check` | 用户报告：MSYS2 UCRT64，worktree `~/p4vasp-gtk4`（gtk4 分支），GTK 4.24.1、libadwaita 1.10.0，输出 OK。未打包 |
 | 2026-12-13 | 阶段 1 完成（云端 Linux） | 云端 Linux、系统 Python 3.12、GTK 4.14.5 / libadwaita 1.5.0：testV2MainWindow、testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过；截图核对欢迎页、结构标签、社区对话框；1.x 回归 testWelcomeGtk、testCommunityGtk、testModernLook、testStructureViewSelection 通过，拖动结果与改动前逐值相同（合成事件对比）；testAIAssistant 通过（2 跳过）。Mac、Windows 未运行阶段 1 |
+| 2026-12-13 | 阶段 2 结构组第 2 批（编辑与保存）完成 | 云端 Linux：testV2Edit（新）、testV2Display、testV2MainWindow、testV2Shell 在 Xvfb 与 gtk4-broadwayd 下通过；`p4v.py --v2 --check` OK；截图核对编辑页、晶格与扩胞、轨迹步横幅、关标签询问。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 结构组：用户按建议定 19 项；第 1 批（显示与选择）完成 | 云端 Linux：testV2Display（新）、testV2MainWindow、testV2Shell 在 Xvfb 与 gtk4-broadwayd 下通过；截图核对选择、帧与面板；1.x Space / 框选 / Esc 与画圈在改动前后结果和渲染像素相同（合成事件对比）；testStructureViewSelection、testWelcomeGtk、testCommunityGtk、testModernLook 通过 |

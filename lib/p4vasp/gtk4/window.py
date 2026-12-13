@@ -5,8 +5,11 @@
   body:        sections (结构 建模 输入文件 分析 AI 助手) | view | section panel
   bottom:      status line
 
-Phase 1 fills 结构 (view buttons, cell/bond switches, structure information);
-the other sections say which phase brings them.
+结构 has two pages: 显示 (view, selection, frames, display options, information)
+and 编辑 (`edit_panel`: atoms, lattice, multiply cell, save / export). Edits go
+through `MainWindow.edit`, which keeps five undo steps per tab and marks the tab
+as changed (● in its title) until the structure is saved.
+The other sections say which phase brings them.
 """
 import os
 import threading
@@ -14,7 +17,9 @@ import threading
 from gi.repository import Pango
 
 from p4vasp.gtk4 import Adw, Gdk, Gio, GLib, Gtk
+from p4vasp import structure_ops
 from p4vasp.gtk4 import community, documents
+from p4vasp.gtk4.edit_panel import EditPanel
 from p4vasp.gtk4.search import CommandSearch
 from p4vasp.gtk4.structure_view import StructureView
 
@@ -116,6 +121,7 @@ class MainWindow(Adw.ApplicationWindow):
         view.add_bottom_bar(self.status)
         self.set_content(view)
 
+        self.connect('close-request', self._close_request)
         drop = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
         drop.connect('drop', self._drop)
         self.add_controller(drop)
@@ -143,6 +149,11 @@ class MainWindow(Adw.ApplicationWindow):
         add('community', lambda: community.community_dialog().present(self))
         add('tutorial', lambda: community.tutorial_dialog().present(self))
         add('about', lambda: community.about_dialog().present(self))
+        add('undo', lambda: self.undo(False))
+        add('redo', lambda: self.undo(True))
+        add('save-as', self.save_as)
+        add('export-trajectory', self.export_trajectory)
+        add('struct-page', self.show_struct_page, 's')
 
     def _commands(self):
         s = self.search
@@ -160,6 +171,16 @@ class MainWindow(Adw.ApplicationWindow):
         for mode, label in (('hide', '隐藏选中'), ('show-only', '只显示选中'), ('all', '全部显示')):
             s.add(label, '结构 · 显示', lambda m=mode: self.show_hide(m), 'hide show 隐藏')
         s.add('播放轨迹', '结构 · 帧', self.toggle_play, 'play xdatcar trajectory 轨迹 帧')
+        s.add('编辑结构', '结构 · 编辑', lambda: self.show_struct_page('edit'), 'edit build 编辑 原子 表格')
+        s.add('撤销', '结构 · 编辑', lambda: self.undo(False), 'undo ctrl+z')
+        s.add('重做', '结构 · 编辑', lambda: self.undo(True), 'redo')
+        s.add('另存为 POSCAR…', '文件', self.save_as, 'save poscar 保存 ctrl+s')
+        s.add('导出轨迹为 XDATCAR…', '文件', self.export_trajectory, 'export xdatcar trajectory 导出 轨迹')
+        s.add('删除选中原子', '结构 · 编辑', lambda: self.edit_panel.delete_selected(), 'delete 删除')
+        s.add('添加原子', '结构 · 编辑', lambda: (self.show_struct_page('edit'), self.edit_panel.element_entry.grab_focus()), 'add atom 添加')
+        s.add('晶格参数', '结构 · 编辑', lambda: (self.show_struct_page('edit'), self.edit_panel.crystal.grab_focus()), 'lattice cell 晶格')
+        s.add('扩胞', '结构 · 编辑', lambda: (self.show_struct_page('edit'), self.edit_panel.multiply_spins[0].grab_focus()), 'multiply supercell 超胞 扩胞')
+        s.add('POSCAR 文本', '结构 · 编辑', lambda: (self.show_struct_page('edit'), self.edit_panel.atom_stack.set_visible_child_name('text')), 'poscar text 文本')
         for name, (title, tools, phase) in PLANNED.items():
             for tool in tools.split('、'):
                 if tool and '（' not in tool:
@@ -306,13 +327,29 @@ class MainWindow(Adw.ApplicationWindow):
         # Information
         heading('结构信息')
         self.info = boxed()
-        hint = Gtk.Label(label='鼠标：左键拖动旋转，Ctrl+左键绕视线转，中键平移，右键拖动或滚轮缩放。编辑、测量、旋转、移动在后续批次搬入。',
+        hint = Gtk.Label(label='鼠标：左键拖动旋转，Ctrl+左键绕视线转，中键平移，右键拖动或滚轮缩放。'
+                               '编辑原子、晶格、扩胞和保存在“编辑”页；测量、旋转、移动在后续批次搬入。',
                          xalign=0, wrap=True)
         hint.add_css_class('dim-label')
         box.append(hint)
-        scroller = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        scroller = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
         scroller.set_child(box)
-        return scroller
+
+        # 显示 | 编辑 pages (测量 / 旋转 / 移动 come in batch 3)
+        self.edit_panel = EditPanel(self)
+        self.struct_stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, vexpand=True)
+        self.struct_stack.add_titled(scroller, 'display', '显示')
+        self.struct_stack.add_titled(self.edit_panel, 'edit', '编辑')
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        switcher = Gtk.StackSwitcher(stack=self.struct_stack, margin_top=8, margin_start=12, margin_end=12,
+                                     halign=Gtk.Align.CENTER)
+        page.append(switcher)
+        page.append(self.struct_stack)
+        return page
+
+    def show_struct_page(self, name):
+        self.select_section('struct')
+        self.struct_stack.set_visible_child_name(name)
 
     def refresh_panel(self):
         """Read the current tab's state into the panel."""
@@ -350,6 +387,7 @@ class MainWindow(Adw.ApplicationWindow):
             self._sync_steps(view)
         finally:
             self._syncing = False
+        self.edit_panel.refresh()
         self.update_selection(view)
 
     def _on_view(self, apply):
@@ -372,6 +410,7 @@ class MainWindow(Adw.ApplicationWindow):
         else:
             text = '未选择原子'
         self.selection_label.set_text(text)
+        self.edit_panel.sync_table_selection(view)
         if not self.selection_entry.has_focus():
             self.selection_entry.set_text(view.selection_text(document['structure']))
         if view is self.current_view() and atoms:
@@ -431,7 +470,10 @@ class MainWindow(Adw.ApplicationWindow):
             self.toast('读不出这一帧：%s' % error)
             return
         view.frame = (key, step)
+        was_editable, view.editable = view.editable, key == 'initial'
         view.show_frame(data)
+        if was_editable != view.editable:
+            self.edit_panel.refresh()
         self._syncing = True
         try:
             self._sync_steps(view)
@@ -570,6 +612,8 @@ class MainWindow(Adw.ApplicationWindow):
         view.document = document
         view.frame = ('initial', 0)
         view.on_selection = self.update_selection
+        view.editable = True
+        view.on_edit = lambda operation, argument, v=view: self.view_edit(v, operation, argument)
         view.show_structure(document['data'])
         page = self.tabs.append(view)
         page.set_title(document['title'])
@@ -593,9 +637,235 @@ class MainWindow(Adw.ApplicationWindow):
 
     # ---- tabs --------------------------------------------------------------------------
     def _close_page(self, view, page):
-        # The welcome tab stays (it is the start page); other tabs close normally.
-        view.close_page_finish(page, page is not self.welcome_page)
+        # The welcome tab stays (it is the start page); a changed structure asks first.
+        document = getattr(page.get_child(), 'document', None)
+        if page is self.welcome_page or not (document and document.get('modified')):
+            view.close_page_finish(page, page is not self.welcome_page)
+            return Gdk.EVENT_STOP
+        dialog = Adw.AlertDialog(heading='关闭前保存修改？',
+                                 body='%s 的初始结构改过，还没有保存。' % document['title'])
+        dialog.add_response('cancel', '取消')
+        dialog.add_response('discard', '不保存')
+        dialog.add_response('save', '另存为…')
+        dialog.set_response_appearance('discard', Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.set_response_appearance('save', Adw.ResponseAppearance.SUGGESTED)
+        dialog.set_default_response('save')
+        dialog.set_close_response('cancel')
+
+        def answered(dialog, response):
+            if getattr(dialog, 'answered', False):
+                return  # one answer per question
+            dialog.answered = True
+            view.close_page_finish(page, response == 'discard')
+            if response == 'save':
+                self.tabs.set_selected_page(page)
+                self.save_as()
+        dialog.connect('response', answered)
+        dialog.present(self)
+        self.close_dialog = dialog
         return Gdk.EVENT_STOP
+
+    def unsaved(self):
+        titles = []
+        for index in range(self.tabs.get_n_pages()):
+            document = getattr(self.tabs.get_nth_page(index).get_child(), 'document', None)
+            if document and document.get('modified'):
+                titles.append(document['title'])
+        return titles
+
+    def confirm_quit(self, then):
+        """Run then() now, or after the user agrees to drop unsaved structure edits."""
+        titles = self.unsaved()
+        if not titles:
+            then()
+            return None
+        dialog = Adw.AlertDialog(heading='退出前放弃修改？',
+                                 body='这些标签的结构改过还没有保存：\n%s' % '\n'.join(titles))
+        dialog.add_response('cancel', '取消')
+        dialog.add_response('discard', '不保存，退出')
+        dialog.set_response_appearance('discard', Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.set_close_response('cancel')
+        dialog.connect('response', lambda d, response: response == 'discard' and then())
+        dialog.present(self)
+        self.close_dialog = dialog
+        return dialog
+
+    def _close_request(self, *_):
+        if getattr(self, 'closing', False) or not self.unsaved():
+            return False
+
+        def close():
+            self.closing = True
+            self.close()
+        self.confirm_quit(close)
+        return True
+
+    # ---- editing -------------------------------------------------------------------------
+    def edit(self, label, change, clear_selection=False, view=None):
+        """Apply change(structure) to the initial structure of a tab, with undo.
+
+        Returns False (and leaves the structure as it was) when the change fails.
+        """
+        from p4vasp.structure_history import StructureHistory
+        view = view or self.current_view()
+        if view is None:
+            return False
+        if not view.editable:
+            self.toast('只能编辑初始结构：在“结构帧”里选回初始结构')
+            return False
+        document = view.document
+        structure = document['structure']
+        history = document.get('history')
+        if history is None:
+            history = document['history'] = StructureHistory(structure, view.selected)
+        before = history.snapshot()
+        try:
+            change(structure)
+            if not len(structure):
+                raise ValueError('不能删掉全部原子')
+        except Exception as error:
+            structure.setStructure(before[0])
+            reason = (str(error).strip().splitlines() or [type(error).__name__])[0]
+            self.toast('%s没有完成：%s' % (label, reason))
+            return False
+        history.record(before)
+        if not history.undo or history.undo[-1] is not before:
+            return True  # nothing changed
+        if clear_selection:
+            view.selected.setSelection([])
+            view.marked_images = {}
+        self.structure_changed(view, '已%s' % label)
+        return True
+
+    def view_edit(self, view, operation, argument):
+        """Delete / arrows / Shift+arrows / Ctrl+drag in the view (1.x Show)."""
+        from p4vasp import atom_movement
+        atoms = view.selected_atoms()
+        if not atoms:
+            self.set_status('先选择原子：Space 选光标下的原子，Shift+拖框')
+            return
+        change, label = {
+            'delete': (lambda s: atom_movement.delete_selected(s, atoms, len(s)), '删除 %d 个原子' % len(atoms)),
+            'move': (lambda s: atom_movement.move_selected(s, atoms, argument), '移动选中原子'),
+            'translate': (lambda s: atom_movement.translate_selected(s, atoms, argument), '平移选中原子'),
+            'rotate': (lambda s: atom_movement.rotate_selected(s, atoms, argument), '旋转选中原子'),
+        }[operation]
+        self.edit(label, change, clear_selection=operation == 'delete', view=view)
+
+    def structure_changed(self, view, message):
+        """Redraw a tab after its initial structure changed (camera, repeats and hidden atoms stay)."""
+        from p4vasp.mode_render import structure_data
+        document = view.document
+        data = structure_data(document['structure'])
+        document['data'] = data
+        document['cache'] = {('initial', 0): data}
+        view.show_frame(data)
+        self.mark_modified(view, True)
+        if view is self.current_view():
+            self.refresh_panel()
+        self.set_status('%s。用“另存为 POSCAR…”（Ctrl+S）保存。' % message)
+
+    def mark_modified(self, view, value):
+        view.document['modified'] = value
+        page = self.tabs.get_page(view)
+        page.set_title(('● ' if value else '')+view.document['title'])
+
+    def undo(self, redo=False):
+        """Ctrl+Z / Ctrl+Shift+Z: text fields keep their own undo, otherwise the structure history."""
+        focus = self.get_focus()
+        if isinstance(focus, Gtk.Text):
+            focus.activate_action('text.redo' if redo else 'text.undo', None)
+            return
+        if isinstance(focus, Gtk.TextView):
+            buffer = focus.get_buffer()
+            buffer.redo() if redo else buffer.undo()
+            return
+        view = self.current_view()
+        if view is None:
+            return
+        history = view.document.get('history')
+        if not view.editable:
+            self.toast('只能编辑初始结构：在“结构帧”里选回初始结构')
+        elif history is not None and history.restore(redo=redo):
+            self.structure_changed(view, '已重做' if redo else '已撤销')
+        else:
+            self.set_status('没有可重做的编辑' if redo else '没有可撤销的编辑')
+
+    # ---- saving --------------------------------------------------------------------------
+    def frame_structure(self, view):
+        """The Structure shown in a tab (initial, final or one trajectory step)."""
+        key, step = view.frame
+        system = view.document['system']
+        if key == 'initial':
+            return view.document['structure']
+        return system.FINAL_STRUCTURE if key == 'final' else system.STRUCTURE_SEQUENCE_L[step]
+
+    def _folder(self, document):
+        path = document['path']
+        return path if os.path.isdir(path) else os.path.dirname(path)
+
+    def _save_dialog(self, title, name, callback):
+        document = self.current_document()
+        dialog = Gtk.FileDialog(title=title, modal=True, initial_name=name)
+        dialog.set_initial_folder(Gio.File.new_for_path(self._folder(document)))
+
+        def done(dialog, result):
+            try:
+                target = dialog.save_finish(result)
+            except GLib.Error:
+                return  # cancelled
+            if target is not None and target.get_path():
+                callback(target.get_path())
+        dialog.save(self, None, done)
+        return dialog
+
+    def save_as(self):
+        if self.current_view() is not None:
+            self._save_dialog('另存为 POSCAR', 'POSCAR', self.save_to)
+
+    def save_to(self, path):
+        """Write the structure shown in the current tab as POSCAR (VASP 5 format)."""
+        view = self.current_view()
+        if view is None:
+            return False
+        try:
+            structure_ops.save_poscar(self.frame_structure(view), path)
+        except Exception as error:
+            self.toast('保存失败：%s' % error)
+            return False
+        if view.frame[0] == 'initial':
+            self.mark_modified(view, False)
+        self.toast('已保存 %s' % path)
+        return True
+
+    def sequence_count(self, document):
+        return dict((key, count) for key, _, count in document['frames']).get('sequence', 0)
+
+    def export_trajectory(self):
+        document = self.current_document()
+        if document is None or not self.sequence_count(document):
+            self.toast('这个文件没有轨迹（离子步或 XDATCAR）可导出')
+            return
+        self._save_dialog('导出轨迹为 XDATCAR', 'XDATCAR_p4vasp', self.export_to)
+
+    def export_to(self, path):
+        document = self.current_document()
+        count = self.sequence_count(document) if document else 0
+        if not count:
+            return False
+        folder = self._folder(document)
+        sources = [document['path']]+[os.path.join(folder, name) for name in ('XDATCAR', 'vasprun.xml', 'OUTCAR')]
+        if any(documents.same_path(path, source) for source in sources if os.path.exists(source)):
+            self.toast('不能覆盖正在读取的计算文件；请换个文件名')
+            return False
+        try:
+            sequence = document['system'].STRUCTURE_SEQUENCE_L
+            written = structure_ops.write_xdatcar((sequence[i] for i in range(count)), path)
+        except Exception as error:
+            self.toast('导出失败：%s' % error)
+            return False
+        self.toast('已导出 %d 帧到 %s' % (written, path))
+        return True
 
     def close_tab(self):
         page = self.tabs.get_selected_page()

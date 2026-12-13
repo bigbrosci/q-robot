@@ -12,7 +12,8 @@ from p4vasp.gtk4.window import TITLE, MainWindow  # noqa: F401  (TITLE re-export
 
 APP_ID = 'io.github.p4vasp.P4vasp'
 ACCELS = {'app.quit': ['<Control>q'], 'win.open': ['<Control>o'], 'win.close-tab': ['<Control>w'],
-          'win.search': ['<Control>k']}
+          'win.search': ['<Control>k'], 'win.undo': ['<Control>z'], 'win.redo': ['<Control><Shift>z'],
+          'win.save-as': ['<Control>s']}
 
 
 def apply_appearance():
@@ -40,10 +41,15 @@ class P4vaspApp(Adw.Application):
         self.window = None
 
     def close_all(self):
-        for window in self.get_windows():
-            window.destroy()
-        self.window = None
-        self.quit()
+        """Ctrl+Q: asks first when a tab has unsaved structure edits."""
+        def destroy():
+            for window in self.get_windows():
+                window.destroy()
+            self.window = None
+            self.quit()
+        if self.window is not None:
+            return self.window.confirm_quit(destroy)
+        destroy()
 
     def do_activate(self):
         if self.window is None:

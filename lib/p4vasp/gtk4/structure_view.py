@@ -4,6 +4,10 @@ Mouse and keys as in 1.x Show: left drag rotates, Ctrl+left spins about the view
 axis, middle drag pans, right drag (or the wheel) zooms; Space toggles the atom
 under the pointer, Shift+left drag toggles the atoms in a box, Esc cancels the
 box or clears the selection. Each tab keeps its own selection (zero-based).
+Editing as in 1.x Show (only while `editable` is true, i.e. the initial structure):
+Delete removes the selected atoms, arrows move them along the screen axes,
+Shift+arrows rotate them, Ctrl+left drag on a selection translates it. The
+edit itself is done by `on_edit(operation, argument)` (the window).
 This is the Cairo fallback; the GLArea view comes in phase 3.
 """
 import math
@@ -35,6 +39,9 @@ class StructureView(SelectionRenderer, ModeRenderer, Gtk.DrawingArea):
         self.box = None
         self.pointer = None
         self.on_selection = None  # callable(view) after the selection changes
+        self.editable = False      # the window sets this while the initial structure is shown
+        self.on_edit = None        # callable(operation, argument) for Delete / arrows / Ctrl+drag
+        self.atom_drag = None      # (atoms, scale, rotation, displacement) during Ctrl+drag
         self.set_hexpand(True)
         self.set_vexpand(True)
         self.set_focusable(True)
@@ -79,11 +86,53 @@ class StructureView(SelectionRenderer, ModeRenderer, Gtk.DrawingArea):
         self.drag = (x, y, button, mode, self.rotation, self.pan, self.zoom)
         return True
 
+    def start_atom_drag(self, x, y, button, state):
+        """Ctrl+left drag on a selection translates the selected atoms (1.x Show)."""
+        if not (self.data and self.editable and self.on_edit and button == 1
+                and state & Gdk.ModifierType.CONTROL_MASK and not state & Gdk.ModifierType.SHIFT_MASK):
+            return False
+        atoms = frozenset(self.selected.getAtoms()).intersection(range(len(self.positions)))
+        if not atoms:
+            return False
+        candidates = [self.project(point) for i, point in zip(self.indices, self.display_positions())
+                      if i in atoms and i not in self.hidden]
+        anchor = min(candidates, key=lambda p: (p[0]-x)**2+(p[1]-y)**2, default=None)
+        scale = self.projection_scale()*(self.depth_scale(anchor[2]) if anchor else 1.)
+        self.atom_drag = [atoms, scale, self.rotation, (0., 0., 0.), self.data]
+        self.drag = None
+        return True
+
+    def atom_drag_update(self, dx, dy):
+        atoms, scale, rotation, _, data = self.atom_drag
+        right, up = rotation[0], rotation[1]
+        self.atom_drag[3] = tuple(dx/scale*r-dy/scale*u for r, u in zip(right, up))
+        self.queue_draw()
+
+    def finish_atom_drag(self, dx, dy):
+        self.atom_drag_update(dx, dy)
+        atoms, _, _, displacement, data = self.atom_drag
+        self.atom_drag = None
+        if data is self.data and atoms == set(self.selected.getAtoms()) and any(displacement):
+            self.on_edit('translate', displacement)
+        self.queue_draw()
+
+    def display_positions(self):
+        points = super().display_positions()
+        drag = self.atom_drag
+        if drag is not None and drag[4] is self.data:
+            for index, point in zip(self.indices, points):
+                if index in drag[0]:
+                    for axis, delta in enumerate(drag[3]):
+                        point[axis] += delta
+        return points
+
     def _begin(self, gesture, x, y):
         self.grab_focus()
         self.pointer = (x, y)
         button, state = gesture.get_current_button(), gesture.get_current_event_state()
-        if self.start_box(x, y, button, state):
+        if self.start_atom_drag(x, y, button, state):
+            gesture.set_state(Gtk.EventSequenceState.CLAIMED)
+        elif self.start_box(x, y, button, state):
             gesture.set_state(Gtk.EventSequenceState.CLAIMED)
         elif self.start_drag(x, y, button, state):
             gesture.set_state(Gtk.EventSequenceState.CLAIMED)
@@ -92,14 +141,18 @@ class StructureView(SelectionRenderer, ModeRenderer, Gtk.DrawingArea):
             gesture.set_state(Gtk.EventSequenceState.DENIED)
 
     def _update(self, gesture, dx, dy):
-        if self.box is not None:
+        if self.atom_drag is not None:
+            self.atom_drag_update(dx, dy)
+        elif self.box is not None:
             self.box[2:4] = [self.box[0]+dx, self.box[1]+dy]
             self.queue_draw()
         elif self.drag is not None:
             self.drag_update(self.drag[0]+dx, self.drag[1]+dy)
 
     def _end(self, gesture, dx, dy):
-        if self.box is not None:
+        if self.atom_drag is not None:
+            self.finish_atom_drag(dx, dy)
+        elif self.box is not None:
             self.box[2:4] = [self.box[0]+dx, self.box[1]+dy]
             self.finish_box()
         elif self.drag is not None:
@@ -109,6 +162,7 @@ class StructureView(SelectionRenderer, ModeRenderer, Gtk.DrawingArea):
 
     def cancel_drag(self):
         self.drag = None
+        self.atom_drag = None
         self.box = None
         self.queue_draw()
 
@@ -136,9 +190,13 @@ class StructureView(SelectionRenderer, ModeRenderer, Gtk.DrawingArea):
         return hit
 
     def _key(self, controller, keyval, keycode, state):
+        name = Gdk.keyval_name(keyval)
+        if self.atom_drag is not None:
+            if name == 'Escape':
+                self.cancel_drag()
+            return True
         if state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.META_MASK):
             return False
-        name = Gdk.keyval_name(keyval)
         if name == 'Escape':
             if self.box is not None:
                 self.cancel_drag()
@@ -147,6 +205,21 @@ class StructureView(SelectionRenderer, ModeRenderer, Gtk.DrawingArea):
             return True
         if name == 'space' and self.data and self.pointer is not None and self.box is None:
             self.toggle_at(*self.pointer)
+            return True
+        return self.edit_key(name, bool(state & Gdk.ModifierType.SHIFT_MASK))
+
+    def edit_key(self, name, shift):
+        """Delete / arrows / Shift+arrows as in 1.x Show; directions follow the screen axes."""
+        if not (self.data and self.editable and self.on_edit) or self.box is not None:
+            return False
+        if name in ('Delete', 'KP_Delete') and not shift:
+            self.on_edit('delete', None)
+            return True
+        if name in ('Left', 'Right', 'Up', 'Down'):
+            horizontal = name in ('Left', 'Right')
+            row = (1 if horizontal else 0) if shift else (0 if horizontal else 1)
+            sign = -1 if name == 'Left' or name == ('Up' if shift else 'Down') else 1
+            self.on_edit('rotate' if shift else 'move', [sign*v for v in self.rotation[row]])
             return True
         return False
 
@@ -226,7 +299,7 @@ class StructureView(SelectionRenderer, ModeRenderer, Gtk.DrawingArea):
         self.queue_draw()
 
     def _scroll(self, controller, dx, dy):
-        if not self.data or not dy or self.box is not None:
+        if not self.data or not dy or self.box is not None or self.atom_drag is not None:
             return False
         self.zoom_by(dy)
         return True
