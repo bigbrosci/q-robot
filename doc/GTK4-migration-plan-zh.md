@@ -176,7 +176,7 @@ GTK3 → GTK4 不兼容的写法：
 
 ### 阶段 3：GLArea 3D 视图
 
-- [ ] 先调研并请用户决定 OpenGL 的调用方式：(a) Python 端用 PyOpenGL + numpy 写现代着色器；(b) 把 `src/` 里 C++ 的绘制代码改成在当前 GL context 中绘制，经 `_cp4vasp` 暴露给 GLArea。决定前不加依赖。
+- [x] OpenGL 调用方式（用户 2026-12-13 接受助手建议）：Python 端用 PyOpenGL + numpy 写核心模式（着色器、缓冲、实例化绘制），不用 FLTK；Cairo 视图保留作后备。理由：`src/Vis*.cpp`（约 5300 行）是 OpenGL 1.x 固定管线（`glBegin`、display list、`gluSphere`、`glLight`，无着色器），GLArea 默认给核心模式（macOS 只有核心模式），C++ 画图部分无论哪条路都要重写；Python 端不需另编译，与 V2 其他代码一致、便于测试。PyOpenGL 已是 1.x 的 gui 依赖（K 点查看器），不新增依赖。读 CHGCAR 等计算继续用 `cp4vasp`（`Chgcar.cpp` 不依赖 GL）；等值面三角形现在由 `VisIsosurfaceDrawer` 边算边 `glVertex`，要么小改 C++ 输出到数组（需重编译），要么用 numpy 重写，届时再定。各平台的 GLArea 上下文未实测。
 - [ ] 原子（实例化球体）、键、晶胞、选择高亮、标签；光照与 1.x 的 Show 效果对比。
 - [ ] 鼠标交互与 Cairo 视图一致（同一套手势控制器）。
 - [ ] GL 不可用（无驱动、远程桌面）时自动退回 Cairo 视图，并在界面上提示。
