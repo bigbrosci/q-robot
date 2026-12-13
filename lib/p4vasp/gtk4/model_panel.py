@@ -22,7 +22,6 @@ PAGES = (('atom', '单原子'), ('molecule', '分子'), ('bulk', '体相'), ('su
          ('adsorption', '吸附'), ('neb', 'NEB'), ('relax', '预优化'))
 # Pages of later batches: (title, what 1.x offers, batch), shown until they are migrated.
 LATER = {
-    'neb': ('NEB', '初态 / 终态插值（线性 / IDPP），写 00…NN 文件夹', '第 4 批'),
     'relax': ('AI 预优化', '用 MACE 等机器学习力场预优化当前结构', '第 5 批'),
 }
 LIBRARY_STATUS = {'Ready': '可用', 'Confirm charge / multiplicity': '请确认电荷和多重度'}
@@ -778,6 +777,9 @@ class ModelPanel(Gtk.Box):
         from p4vasp.gtk4.adsorption_page import AdsorptionPage
         self.adsorption_page = AdsorptionPage(window)
         self.stack.add_named(self.adsorption_page, 'adsorption')
+        from p4vasp.gtk4.neb_page import NebPage
+        self.neb_page = NebPage(window)
+        self.stack.add_named(self.neb_page, 'neb')
         for name, (title, tools, batch) in LATER.items():
             page = Adw.StatusPage(title=title, description='%s\n\n建模组%s搬入 V2；现在请用 1.x 界面（p4v.py）。' % (tools, batch))
             page.add_css_class('compact')
@@ -796,7 +798,7 @@ class ModelPanel(Gtk.Box):
         self.append(self.stack)
         self.show('atom')
         window.connect('unrealize', lambda *_: [page.shutdown() for page in (self.molecule_page, self.bulk_page,
-                                                                             self.surface_page)])  # stop workers
+                                                                             self.surface_page, self.neb_page)])  # stop workers
 
     def show(self, name):
         self.buttons[name].set_active(True)
@@ -814,5 +816,6 @@ class ModelPanel(Gtk.Box):
         search.add('Materials Project 导入', '建模', lambda: go('bulk'), 'materials project mp import 导入 数据库')
         search.add('表面（切表面、slab）', '建模', lambda: go('surface'), 'surface slab miller vacuum 表面 真空 切面')
         search.add('吸附（放置分子）', '建模', lambda: go('adsorption'), 'adsorption adsorbate site 吸附 吸附位 顶位 桥位 空位')
+        search.add('NEB（插值中间像）', '建模', lambda: go('neb'), 'neb idpp interpolation images transition 过渡态 插值 中间像')
         for name, (title, _, batch) in LATER.items():
             search.add('%s（%s）' % (title, batch), '建模', lambda n=name: go(n), name)

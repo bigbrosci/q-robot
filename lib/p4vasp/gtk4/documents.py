@@ -46,6 +46,25 @@ def new_document(structure, title, folder=None):
                 frames=[('initial', '初始结构', 1)], cache={('initial', 0): data}, modified=True)
 
 
+class MemorySystem:
+    """Structures built in V2 that play like a trajectory (NEB images): no file behind them."""
+
+    def __init__(self, structures):
+        self.STRUCTURE_SEQUENCE_L = list(structures)
+        self.INITIAL_STRUCTURE = self.STRUCTURE_SEQUENCE_L[0]
+        self.FINAL_STRUCTURE = self.STRUCTURE_SEQUENCE_L[-1]
+
+
+def new_trajectory(structures, title, label, folder=None, end_labels=('初始结构', '最终结构')):
+    """Unsaved document whose frames are initial, final and the whole sequence (label, n frames)."""
+    system = MemorySystem(structures)
+    document = new_document(system.INITIAL_STRUCTURE, title, folder)
+    document['system'] = system
+    document['frames'] = [('initial', end_labels[0], 1), ('final', end_labels[1], 1),
+                          ('sequence', label, len(system.STRUCTURE_SEQUENCE_L))]
+    return document
+
+
 def frames(system):
     """Structures the file offers, as (key, label, count): initial, final, trajectory.
 

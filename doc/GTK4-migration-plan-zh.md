@@ -148,7 +148,7 @@ GTK3 → GTK4 不兼容的写法：
 | 3 | bulk（`bulk.py`，含 Materials Project） | 搬，两部分都要；MP key 沿用 1.x 保存的 | 第 2 批完成：ASE 原型（按晶体只显示需要的晶格参数）、扩胞；MP 搜索、选晶胞与扩胞导入、key 状态说明；结果开成新标签，保存到新文件夹（POSCAR + 重放脚本 / mp_source.json） |
 | 4 | surface（`surface.py`） | 搬；“用体相结果”改成“用当前标签的结构” | 第 2 批完成：来源 金属预设 / 当前标签（点击时快照）/ 打开文件；Miller 指数、层数、面内重复、真空、固定底层、层容差、居中 / 底部；结果开成新标签，保存到新文件夹（POSCAR、surface.json、重放脚本） |
 | 5 | adsorption（`adsorption.py`） | 合并进标签：基底取标签，分子取分子库 / SMILES / 标签，锚定原子和吸附位用各标签的当前选择；不再嵌两个预览 | 第 3 批完成：基底 / 吸附物各选一个已打开的标签（“显示”切过去选原子），单点 / 双点吸附，“取选择”填序号，吸附位类型（顶位 / 桥位 / 三重 / 四重空位）即时显示，距离，放置结果开成新标签 |
-| 6 | NEB（`neb.py`） | 搬；初态 / 终态取标签或文件，插值结果开成轨迹标签用“显示”页播放；保存文件夹及 INCAR / POTCAR 选项保留 | 第 4 批 |
+| 6 | NEB（`neb.py`） | 搬；初态 / 终态取标签或文件，插值结果开成轨迹标签用“显示”页播放；保存文件夹及 INCAR / POTCAR 选项保留 | 第 4 批完成：初态 / 终态各选一个已打开的标签或文件（计算文件夹取 CONTCAR，否则 POSCAR），中间像数与 IDPP / 线性，插值后开成轨迹标签（初态 / 终态 / NEB 像各帧，“结构帧”播放），保存 00 … NN/POSCAR 及 INCAR / POTCAR |
 | 7 | AI 预优化（1.x 只有命令行 `p4v relax`） | 新加“预优化”页：对当前标签后台跑 `p4v relax`，结果开成轨迹标签 | 第 5 批 |
 | 8 | `ModelsApplet`、`model_panels.py`、`element_table`（设置里的元素编辑器） | 外壳不要，由新布局取代；元素编辑器随“其他 · 设置”搬 | — |
 
@@ -157,6 +157,8 @@ GTK3 → GTK4 不兼容的写法：
 第 2 批说明：界面在 `gtk4/crystal_pages.py`（`BulkPage`、`SurfacePage`，共用 `WorkerPage`：后台任务、取消、缺依赖时的安装命令、结果摘要），ASE / pymatgen 仍在 1.x 的短命 worker 里跑（`ase_bulk`、`ase_surface`、`mp_import`），生成的文件与 1.x 相同。建模新标签改为整个晶胞适合窗口（1 倍，同 1.x 模型预览；打开文件仍为 2 倍）。与 1.x 的差别：没有 3D 预览窗口和右侧结构视图（结果直接开成标签）；Save POSCAR 改为“保存到新文件夹…”（仍写重放脚本 / 来源说明，保存的是建好时的结构，标签里改过的用另存为）；“用体相结果”改为“当前标签”，取点击时显示的那一帧；板的位置是普通设置，改了要重新建（1.x 对已有结果直接平移）；V2 还没有设置页，MP key 读 1.x 保存的或环境变量 MP_API_KEY。云端用临时虚拟环境装 ASE 实测建体相与表面（`P4VASP_TEST_REAL_ASE=1`）；Materials Project 未联网实测（无 key），只用替身 worker 测了界面。未验证：Mac / Windows、文件对话框实际点选。
 
 第 3 批说明：界面在 `gtk4/adsorption_page.py`，几何沿用 1.x 不含 GTK 的 `p4vasp/adsorption.py`，结果与 1.x 相同。取的是各标签当前显示的那一帧；换了标签或标签关闭时，对应的序号清空。与 1.x 的差别：没有四格布局和嵌入的预览（选原子、编辑、撤销都在标签里做，标签本身就有这些功能）；分子不再“Use gas phase”，改为在“分子”页开成标签后选；XYZ 文件请先在“分子”页或用打开文件变成标签；“取选择”一次取全部选中原子（1.x 双点的 Get A1 会同时清空视图选择，V2 不清空）；结果用“另存为 POSCAR…”保存（1.x 是独立的 Save POSCAR，且不覆盖已有文件）。未验证：真实表面 + 分子的大体系、Mac / Windows。
+
+第 4 批说明：界面在 `gtk4/neb_page.py`（`NebPage`，沿用第 2 批的 `WorkerPage`），插值仍在 1.x 的短命 ASE worker 里跑（`ase_neb`），INCAR 合并、POTCAR 规划和写文件夹也沿用 1.x，生成的文件与 1.x 相同。新增内存轨迹文档 `documents.new_trajectory` 与 `window.open_trajectory`：没有文件，帧为初态、终态和全部像，打开时直接显示“NEB 像”第 0 帧；另存为保存当前帧。INCAR 取初态（否则终态）文件夹旁的 INCAR；端点取自标签时，用该标签文件所在的文件夹，新建（未保存）的标签没有文件夹，就用 INCAR 预设。保存位置默认在两端的共同上级文件夹。与 1.x 的差别：没有右侧的独立播放器（结果开成轨迹标签，用“显示”页的“结构帧”逐帧看或播放，标签里也能测量和导出图片）；端点可直接取已打开的标签，此时写的是该标签当前帧（1.x 只能填文件路径，端点按原样复制，V2 取文件时仍按原样复制）；不再拖文件到输入框（用“文件…”）；“Open in p4vasp”改为保存后 Toast 的“打开 01/POSCAR”。云端用临时虚拟环境装 ASE 实测 IDPP 插值（`P4VASP_TEST_REAL_ASE=1`）。未验证：真实反应体系、有 POTCAR 库时写 POTCAR、Mac / Windows、文件对话框实际点选。
 
 **输入文件**
 - [ ] INCAR（`IncarApplet`）、KPOINTS、POTCAR（`potcar.py`）
@@ -231,6 +233,7 @@ GTK3 → GTK4 不兼容的写法：
 | 2026-12-13 | 加“旧功能不默认全搬”与“替换什么、保留什么”；阶段 0 完成（云端 Linux） | 云端 Linux、系统 Python 3.12：testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过，截图核对；无 GTK4 的 Python 3.13 正确 SKIP；testWelcomeGtk（GTK3）、`p4v.py --version`、依赖目录检查、testDependencySnapshot 通过。Mac/Windows 未验证 |
 | 2026-12-13 | Windows 上 `p4v.py --v2 --check` | 用户报告：MSYS2 UCRT64，worktree `~/p4vasp-gtk4`（gtk4 分支），GTK 4.24.1、libadwaita 1.10.0，输出 OK。未打包 |
 | 2026-12-13 | 阶段 1 完成（云端 Linux） | 云端 Linux、系统 Python 3.12、GTK 4.14.5 / libadwaita 1.5.0：testV2MainWindow、testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过；截图核对欢迎页、结构标签、社区对话框；1.x 回归 testWelcomeGtk、testCommunityGtk、testModernLook、testStructureViewSelection 通过，拖动结果与改动前逐值相同（合成事件对比）；testAIAssistant 通过（2 跳过）。Mac、Windows 未运行阶段 1 |
+| 2026-12-13 | 阶段 2 建模组第 4 批（NEB）完成 | 云端 Linux：testV2Neb（新，替身 worker；另用临时 ASE 环境真实 IDPP 跑通）及其余 9 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --v2 --check` OK；截图核对 NEB 页。本机无 POTCAR 库，写 POTCAR 只测了缺库时的提示。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 建模组第 3 批（吸附）完成 | 云端 Linux：testV2Adsorption（新）及其余 V2 测试在 Xvfb 与 gtk4-broadwayd 下通过；`p4v.py --v2 --check` OK；截图核对吸附页。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 建模组第 2 批（体相、表面，含 MP 导入）完成 | 云端 Linux：testV2Crystal（新，替身 worker；另用临时 ASE 环境真实跑通）及其余 V2 测试在 Xvfb 与 gtk4-broadwayd 下通过；testV2Display 在 Broadway 下原本时好时坏（改动前同样），已让测试等视图尺寸稳定，5 次连跑通过；截图核对体相页、表面页。MP 未联网实测。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 建模组：用户按建议定 8 项；第 1 批（单原子、分子）完成 | 云端 Linux：testV2Model（新）及其余 6 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下通过；`p4v.py --v2 --check` OK；临时虚拟环境装 RDKit 实测 SMILES；截图核对单原子页、周期表、分子页。未改 1.x 文件 |

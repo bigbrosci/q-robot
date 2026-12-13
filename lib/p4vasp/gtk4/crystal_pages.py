@@ -42,7 +42,7 @@ class WorkerPage(ModelPage):
         self.result = None
         self.result_view = None
 
-    def result_section(self, save_tip):
+    def result_section(self, save_tip, note='保存的是建好时的结构和重放信息；在标签里改过的结构请用“另存为 POSCAR…”（Ctrl+S）。'):
         """Status, install hint, result summary and 在新标签打开 / 保存到新文件夹 buttons."""
         self.status = Gtk.Label(xalign=0, wrap=True, selectable=True)
         self.status.add_css_class('caption')
@@ -62,7 +62,7 @@ class WorkerPage(ModelPage):
         line.append(self.open_button)
         line.append(self.save_button)
         self.box.append(line)
-        self.box.append(caption('保存的是建好时的结构和重放信息；在标签里改过的结构请用“另存为 POSCAR…”（Ctrl+S）。'))
+        self.box.append(caption(note))
 
     def show_hint(self, visible):
         """Install command for the dependency of the last task (ASE or pymatgen)."""

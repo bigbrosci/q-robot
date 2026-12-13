@@ -675,6 +675,15 @@ class MainWindow(Adw.ApplicationWindow):
                         '在“结构”组里查看、编辑、测量或导出图片。' % (title, len(structure)))
         return view
 
+    def open_trajectory(self, structures, title, label, folder=None, end_labels=('初始结构', '最终结构')):
+        """建模 · NEB: unsaved tab whose frames play on the 显示 page like a trajectory; shows the sequence."""
+        view = self.add_document(documents.new_trajectory(structures, title, label, folder, end_labels))
+        view.default_zoom = view.zoom = 1.
+        self.refresh_panel()
+        self.show_frame('sequence', 0)
+        self.set_status('已在新标签打开 %s（%d 帧，未保存）。在“结构 · 显示”的“结构帧”里逐帧查看或播放。' % (title, len(structures)))
+        return view
+
     def update_recent(self):
         menu = Gio.Menu()
         for path in documents.recent():
