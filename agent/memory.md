@@ -5,7 +5,8 @@ Last updated: 2026-12-13 (1.0.7 released). This is a repository navigation and h
 ## V2 GTK4 迁移（2026-12-13，用户决定）
 
 - 新分支 `gtk4`（从 `p4vasp-py3` 的 9eea80f 之后建）做 V2：全部迁移到 GTK4，将来为 2.0.0。`p4vasp-py3` 上的 1.x 继续只修 bug。分支规则写入 AGENTS.md。
-- 待用户决定：(1) 与 12-08 “新可视化放 qrob_v3”的关系；(2) 3D 窗口：保留 C++ FLTK／改 GTK4 GLArea／扩展 Cairo `gtk3/mode_view.py`；(3) 布局保持原样还是重新设计。决定后先写迁移清单到 `doc/`，再做第一阶段（主窗口、菜单、打开文件、显示结构）。尚未改任何 GTK 代码，无自动开工授权。
+- 用户决定（2026-12-13）：V2 迁移 GTK4 **改变** 12-08 的维护模式决定——1.x（`p4vasp-py3`）仍只修 bug，V2（`gtk4`）可以继续开发界面。用户强调：本项目与 qrob_v3 无关（qrob_v3 是用户自己的项目），规划 p4vasp 时不要以 qrob_v3 为参照或分工依据。
+- 待用户决定：(1) 3D 窗口：保留 C++ FLTK／改 GTK4 GLArea／扩展 Cairo `gtk3/mode_view.py`；(2) 布局保持原样还是重新设计。决定后先写迁移清单到 `doc/`，再做第一阶段（主窗口、菜单、打开文件、显示结构）。尚未改任何 GTK 代码，无自动开工授权。
 - 规模参考（2026-12-13 统计）：Python 约 6.2 万行，81 个文件经 `p4vasp.gtk3`，44 个 applet，106 个 Glade 2 文件，`gtk3/glade.py` 约 550 行；`show_all` 84 处、TreeView 62 处、Toolbar 26 处；C++ FLTK/OpenGL `src/Vis*.cpp` 9 个。
 
 ## 1.0.7（2026-12-13）：Windows 命令行程序改名 p4v.exe
@@ -45,7 +46,7 @@ Last updated: 2026-12-13 (1.0.7 released). This is a repository navigation and h
 - 当前版本 **1.0.4**（2026-12-12：菜单栏 微信群 右侧 使用教程，弹窗链接 www.bigbrosci.com／.cn，`community.open_tutorial`；本机 Broadway 下 testConvergenceGtk 的 QQ群 并排断言在未改动 HEAD 也失败，见 [12-12](update_history/update_2026_12_12.md)）。1.0.3（2026-12-12：菜单栏 QQ群 并排显示两个 QQ 群，均可复制群号；tag `v1.0.3` 需用户在 Mac 上推）。1.0.2（2026-12-12：菜单栏 About 右侧 公众号／QQ群／微信群 直接弹二维码，`community.MENU_SHORTCUTS`）。1.0.1（2026-12-11：Database 菜单分 Databases／Useful tools／Useful links 三页，交流二维码移到 About → Community；用户定为 PATCH，tag `v1.0.1` 需用户在 Mac 上推；未发布的 v1.1.0 已删除）。版本规则（用户 2026-12-11）：整理现有菜单／页面、不增加功能 → PATCH；新增功能 → MINOR。1.0.0 同日发布（tag `v1.0.0` 已在 GitHub，指向 4efe040）。用户要求把 Windows 命令行工具并入 1.0.0（不另出 1.1.0），作为“新起点”：1.0.0 含 Windows EXE 经内置 worker `--vasp-tools` 支持 `p4vasp-console.exe energy/structure/...`（未在 Windows 构建验证）。tag `v1.0.0` 只在云端本地（推 tag 被拒），需用户在 Mac 上对正确提交打并推送。Windows 成品目录／ZIP 名以版本开头（`p4vasp-1.0.0-…`）；打包须在 `p4vasp-py3` 分支上运行 `bash install/update-windows.sh`，不可 checkout 到 tag。2026-12-11 用户报告 1.0.0 Windows 构建完成（未提供路径／SHA256，未核验）；构建只能在 MSYS2 UCRT64 的 `/home/lqlhz/p4vasp-checkout`，WSL 的 `/home/lqlhz/opt/p4vasp` 不能产出 EXE。此后每次发布更新按语义化版本升级（修复与整理 PATCH、新功能 MINOR），CHANGELOG 顶部加一节并打 annotated tag（规则见 `AGENTS.md`、`CHANGELOG.md`）。1.0.0 的 Windows EXE 需在用户 Windows 电脑构建（流程 `doc/windows-update-workflow-zh.md`），截至发布时未构建。版本号唯一来源 `lib/p4vasp/version.py`，About、`p4v --version`、Windows `VERSION.txt` 显示它。
 - 云端会话推 tag 被代理拒绝（git 与 GitHub API 均 403），只能推分支；发布时 tag 由用户在 Mac 上推。12-10 的本地 tag 未推送且已删除，当时给用户的推 tag 命令作废。详见 [12-11](update_history/update_2026_12_11.md)。
 
-## 维护模式（2026-12-08，用户决定）
+## 维护模式（2026-12-08，用户决定；2026-12-13 起只适用于 1.x，见上方 V2 节）
 
 - p4vasp 只修 bug，不再增加 GUI 功能；新的可视化工作放到 qrob_v3。例外（用户当日明确要求）：Models › bulk 的 Materials Project 导入。qrob_v3 的同类功能由用户在 qrob_v3 专用对话中做，本仓库对话不改 qrob_v3。
 - Materials Project 导入：`lib/p4vasp/mp_import.py`（科学 worker；REST `api.materialsproject.org/materials/summary/`，头 `X-API-KEY`，urllib＋pymatgen，无新依赖）、`lib/p4vasp/mp_key.py`（key 存 `~/.p4vasp/mp_api_key` 0600，不进 resources／备份；回退 `MP_API_KEY`／`PMG_MAPI_KEY`）、`gtk3/bulk.py` 折叠区、`gtk3/general_settings.py` key 输入；Windows worker `--mp`（spec 加 hiddenimports，未打包验证）。测试 `testMpImport`（science）、`testMpBulkGtk`（可 Broadway，用 `test/mp_fake_worker.py`）。未用真实 key 联网验证。
