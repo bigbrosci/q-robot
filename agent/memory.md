@@ -4,6 +4,8 @@ Last updated: 2026-12-12 (1.0.6 released). This is a repository navigation and h
 
 ## 1.0.6（2026-12-12）：迁入 GitHub 组织 p4vasp
 
+- 2026-12-13：网站首版已推到 `p4vasp/p4vasp.github.io`（单页中英，真实截图），见 [12-13](update_history/update_2026_12_13.md)。Pages 需用户启用（main／root）；`p4vasp/p4vasp` 待用户镜像推送。
+
 - **源码仓库：`https://github.com/p4vasp/p4vasp.git`，分支 `p4vasp-py3`**（全新独立仓库，非 fork；由用户从 bigbrosci/p4vasp 镜像推送，旧仓库只读）。网站 https://p4vasp.github.io 在单独仓库 `p4vasp/p4vasp.github.io`（介绍功能，根域名，不能用 /p4vasp 子路径）。About：Homepage＝网站，Source code＝p4vasp/p4vasp。Windows 打包 `REMOTE` 已改，旧 checkout 先 `git remote set-url origin https://github.com/p4vasp/p4vasp.git`。云端会话需选择 p4vasp/p4vasp 作为仓库（不能与 bigbrosci/p4vasp 同会话）。
 
 ## 接手检查点：1.0.4 已发布（2026-12-12 结束于本机 WSL2）
