@@ -6,7 +6,8 @@ Last updated: 2026-12-13 (1.0.7 released). This is a repository navigation and h
 
 - 新分支 `gtk4`（从 `p4vasp-py3` 的 9eea80f 之后建）做 V2：全部迁移到 GTK4，将来为 2.0.0。`p4vasp-py3` 上的 1.x 继续只修 bug。分支规则写入 AGENTS.md。
 - 用户决定（2026-12-13）：V2 迁移 GTK4 **改变** 12-08 的维护模式决定——1.x（`p4vasp-py3`）仍只修 bug，V2（`gtk4`）可以继续开发界面。用户强调：本项目与 qrob_v3 无关（qrob_v3 是用户自己的项目），规划 p4vasp 时不要以 qrob_v3 为参照或分工依据。
-- 待用户决定：(1) 3D 窗口：保留 C++ FLTK／改 GTK4 GLArea／扩展 Cairo `gtk3/mode_view.py`；(2) 布局保持原样还是重新设计。决定后先写迁移清单到 `doc/`，再做第一阶段（主窗口、菜单、打开文件、显示结构）。尚未改任何 GTK 代码，无自动开工授权。
+- 用户决定（2026-12-13）：界面重新设计，采用 **libadwaita**。助手提出的布局方向（单窗口、3D 居中、左侧 结构／建模／输入文件／分析、右侧上下文面板、文件标签页、Ctrl+K 功能搜索、欢迎页、状态栏；保留全部键鼠习惯、`p4v` 命令与文件格式）用户未逐项确认，开工前先出草图确认。依赖：libadwaita（MSYS2 `mingw-w64-ucrt-x86_64-libadwaita`、Homebrew `libadwaita`）尚未加入 `doc/dependencies`，各平台未核验。
+- 待用户决定：(1) 3D 窗口：保留 C++ FLTK／改 GTK4 GLArea／扩展 Cairo `gtk3/mode_view.py`。助手建议 GLArea（现代 OpenGL 着色器）为主、Cairo 视图作后备、最终去掉 FLTK，用户尚未确认。决定后先写迁移清单到 `doc/`，再做第一阶段（主窗口、菜单、打开文件、显示结构）。尚未改任何 GTK 代码，无自动开工授权。
 - 规模参考（2026-12-13 统计）：Python 约 6.2 万行，81 个文件经 `p4vasp.gtk3`，44 个 applet，106 个 Glade 2 文件，`gtk3/glade.py` 约 550 行；`show_all` 84 处、TreeView 62 处、Toolbar 26 处；C++ FLTK/OpenGL `src/Vis*.cpp` 9 个。
 
 ## 1.0.7（2026-12-13）：Windows 命令行程序改名 p4v.exe
