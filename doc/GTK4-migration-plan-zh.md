@@ -137,11 +137,22 @@ GTK3 → GTK4 不兼容的写法：
 
 第 4 批说明：1.x 从 FLTK 窗口取相机（`export_image.snapshot`），V2 从 Cairo 视图取（新增不含 GTK 的 `p4vasp/view_export.py`），渲染、预设和重放沿用 1.x 的 `render_cli`、`render_studio`、`render_recipe`，文件格式不变，`p4v 结构 -o 图.png --preset 图.png.view.json` 照旧可用。相机按视图的旋转、中心、缩放、平移和透视换算，PNG 里原子位置与视图逐点一致（测试误差 < 1e-6 像素）；重放场景用 1.x 约定（原子折回晶胞、复制的晶胞以原胞为中心），相机中心随之平移。对话框在 `gtk4/export_dialog.py`。球模型的大小与视图相同，只是 H：视图把 H 放大 1.5 倍，导出图不放大（同 1.x）。未验证：Windows 上重放脚本（.ps1）、Mac、文件对话框实际点选。
 
-**建模**
-- [ ] 表面（`gtk3/surface.py`）、体相（`bulk.py`，含 Materials Project 导入）、吸附（`adsorption.py`、`ModelsApplet`、`model_panels`）
-- [ ] 气相分子（`gas_phase.py`）、单原子（`single_atom.py`、`periodic_grid`、`element_table`）
-- [ ] NEB（`neb.py`）
-- [ ] AI 预优化按钮（MACE 等，走现有 model worker）
+**建模**（用户 2026-12-13 决定：全部按助手建议；顺序 单原子与分子 → 体相与表面 → 吸附 → NEB → AI 预优化）
+
+整组做法：建好的结构开成新文档标签（● 未保存），用结构组的显示、编辑、测量、导出图片和另存为，各页不再有自己的 3D 预览和 Save POSCAR；页面切换用两排按钮（单原子 / 分子 / 体相 / 表面 / 吸附 / NEB / 预优化）；计算仍在单独进程里跑，可取消，缺依赖时显示安装命令。
+
+| # | 旧面板 | 决定 | 状态 |
+|---|---|---|---|
+| 1 | single atom（`single_atom.py`、`atom_input.py`、`periodic_grid`） | 搬 | 第 1 批完成：元素符号或周期表对话框、NIST 参考、电荷 / ISPIN / MAGMOM（用原子 2S）/ NUPDOWN / ZVAL / 盒子、INCAR 预览、在新标签打开、生成计算文件夹 |
+| 2 | gas phase（`gas_phase.py`） | 搬，作为“分子” | 第 1 批完成：XYZ 分子库（刷新、打开库文件夹）、SMILES（RDKit，可取消，失败时显示安装命令）、电荷 / 多重度 / 盒子、INCAR 预览、在新标签打开、生成计算文件夹 |
+| 3 | bulk（`bulk.py`，含 Materials Project） | 搬，两部分都要；MP key 沿用 1.x 保存的 | 第 2 批 |
+| 4 | surface（`surface.py`） | 搬；“用体相结果”改成“用当前标签的结构” | 第 2 批 |
+| 5 | adsorption（`adsorption.py`） | 合并进标签：基底取标签，分子取分子库 / SMILES / 标签，锚定原子和吸附位用各标签的当前选择；不再嵌两个预览 | 第 3 批 |
+| 6 | NEB（`neb.py`） | 搬；初态 / 终态取标签或文件，插值结果开成轨迹标签用“显示”页播放；保存文件夹及 INCAR / POTCAR 选项保留 | 第 4 批 |
+| 7 | AI 预优化（1.x 只有命令行 `p4v relax`） | 新加“预优化”页：对当前标签后台跑 `p4v relax`，结果开成轨迹标签 | 第 5 批 |
+| 8 | `ModelsApplet`、`model_panels.py`、`element_table`（设置里的元素编辑器） | 外壳不要，由新布局取代；元素编辑器随“其他 · 设置”搬 | — |
+
+第 1 批说明：界面在 `gtk4/model_panel.py`（`ModelPanel`、`SingleAtomPage`、`MoleculePage`、`InputFolderDialog`、`PeriodicDialog`），INCAR / POSCAR、分子库和 SMILES worker 用 1.x 不含 GTK 的 `single_atom_inputs`、`gas_phase_inputs`、`smiles_builder`，生成的文件与 1.x 相同。新建结构的文档没有路径（`documents.new_document`），另存为后变成该文件的标签并记入最近打开；关闭未保存的新结构会询问。生成文件夹后 Toast 带“打开 POSCAR”。与 1.x 的差别：单原子设置不再另开对话框，直接在页面上；元素也可直接输入符号；SMILES 结果的电荷取 SMILES 的形式电荷、多重度默认 1（有自由基时留空要用户填），1.x 沿用生成前输入框里的值；RDKit 安装提示只在 SMILES 失败像是缺依赖时显示。云端用临时虚拟环境装 RDKit 实测过乙酸（8 个原子）。未验证：Mac / Windows、文件夹对话框实际点选、“打开库文件夹”实际启动文件管理器。
 
 **输入文件**
 - [ ] INCAR（`IncarApplet`）、KPOINTS、POTCAR（`potcar.py`）
@@ -204,6 +215,7 @@ GTK3 → GTK4 不兼容的写法：
 | 2026-12-13 | 加“旧功能不默认全搬”与“替换什么、保留什么”；阶段 0 完成（云端 Linux） | 云端 Linux、系统 Python 3.12：testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过，截图核对；无 GTK4 的 Python 3.13 正确 SKIP；testWelcomeGtk（GTK3）、`p4v.py --version`、依赖目录检查、testDependencySnapshot 通过。Mac/Windows 未验证 |
 | 2026-12-13 | Windows 上 `p4v.py --v2 --check` | 用户报告：MSYS2 UCRT64，worktree `~/p4vasp-gtk4`（gtk4 分支），GTK 4.24.1、libadwaita 1.10.0，输出 OK。未打包 |
 | 2026-12-13 | 阶段 1 完成（云端 Linux） | 云端 Linux、系统 Python 3.12、GTK 4.14.5 / libadwaita 1.5.0：testV2MainWindow、testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过；截图核对欢迎页、结构标签、社区对话框；1.x 回归 testWelcomeGtk、testCommunityGtk、testModernLook、testStructureViewSelection 通过，拖动结果与改动前逐值相同（合成事件对比）；testAIAssistant 通过（2 跳过）。Mac、Windows 未运行阶段 1 |
+| 2026-12-13 | 阶段 2 建模组：用户按建议定 8 项；第 1 批（单原子、分子）完成 | 云端 Linux：testV2Model（新）及其余 6 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下通过；`p4v.py --v2 --check` OK；临时虚拟环境装 RDKit 实测 SMILES；截图核对单原子页、周期表、分子页。未改 1.x 文件 |
 | 2026-12-13 | 1.0.9 修 1.x 二面角；阶段 2 结构组第 4 批（导出 PNG + 脚本）完成，结构组全部完成 | 云端 Linux：testV2Export（新）及其余 5 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下通过；导出 PNG 与用 view.json 重放（进程内和真实 `command_for_*.sh`）逐字节相同；截图核对对话框和视图对比。1.0.9：testDihedral（新）、testMeasureGtk 通过 |
 | 2026-12-13 | 阶段 2 结构组第 3 批（测量 / 旋转 / 移动）完成 | 云端 Linux：testV2Tools（新）、testV2Edit、testV2Display、testV2MainWindow、testV2Shell 在 Xvfb 与 gtk4-broadwayd 下通过；`p4v.py --v2 --check` OK；截图核对测量页、移动页。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 结构组第 2 批（编辑与保存）完成 | 云端 Linux：testV2Edit（新）、testV2Display、testV2MainWindow、testV2Shell 在 Xvfb 与 gtk4-broadwayd 下通过；`p4v.py --v2 --check` OK；截图核对编辑页、晶格与扩胞、轨迹步横幅、关标签询问。未改 1.x 文件 |

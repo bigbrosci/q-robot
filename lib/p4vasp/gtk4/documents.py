@@ -35,6 +35,17 @@ def load(path):
                 data=data, frames=frames(system), cache={('initial', 0): data})
 
 
+def new_document(structure, title, folder=None):
+    """A structure built in V2 (建模) that has no file yet: unsaved (●) until 另存为.
+
+    path is None; folder is where 另存为 starts. Only the initial frame exists.
+    """
+    from p4vasp.mode_render import structure_data
+    data = structure_data(structure)
+    return dict(path=None, title=title, folder=folder, system=None, structure=structure, data=data,
+                frames=[('initial', '初始结构', 1)], cache={('initial', 0): data}, modified=True)
+
+
 def frames(system):
     """Structures the file offers, as (key, label, count): initial, final, trajectory.
 

@@ -10,7 +10,8 @@
 移动 (`tool_pages`). Edits go
 through `MainWindow.edit`, which keeps five undo steps per tab and marks the tab
 as changed (● in its title) until the structure is saved.
-The other sections say which phase brings them.
+建模 (`model_panel`) builds structures that open as new unsaved tabs (no file
+until 另存为). The other sections say which phase brings them.
 """
 import os
 import threading
@@ -21,6 +22,7 @@ from p4vasp.gtk4 import Adw, Gdk, Gio, GLib, Gtk
 from p4vasp import structure_ops
 from p4vasp.gtk4 import community, documents
 from p4vasp.gtk4.edit_panel import EditPanel
+from p4vasp.gtk4.model_panel import ModelPanel
 from p4vasp.gtk4.tool_pages import MeasurePage, MovePage, RotatePage
 from p4vasp.gtk4.search import CommandSearch
 from p4vasp.gtk4.structure_view import StructureView
@@ -36,7 +38,6 @@ SECTIONS = (
 )
 # Not yet migrated: (title, tools as in the mockup, phase that brings them).
 PLANNED = {
-    'model': ('建模', '表面、体相、吸附、气相、NEB、AI 预优化', '阶段 2'),
     'input': ('输入文件', 'INCAR、KPOINTS、POTCAR', '阶段 2'),
     'analysis': ('分析', 'DOS、能带、收敛、振动、STM', '阶段 2'),
     'ai': ('AI 助手', '云端（Claude）与本地（Ollama）模型，改文件前先确认', '阶段 4'),
@@ -102,6 +103,8 @@ class MainWindow(Adw.ApplicationWindow):
         self.sections.connect('row-selected', lambda box, row: row and self.panel.set_visible_child_name(row.section))
         self.panel = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, width_request=300)
         self.panel.add_named(self._structure_panel(), 'struct')
+        self.model_panel = ModelPanel(self)
+        self.panel.add_named(self.model_panel, 'model')
         for name, (title, tools, phase) in PLANNED.items():
             page = Adw.StatusPage(title=title, description='%s\n\n%s 搬入 V2；现在请用 1.x 界面（p4v.py）。' % (tools, phase))
             page.add_css_class('compact')
@@ -190,6 +193,7 @@ class MainWindow(Adw.ApplicationWindow):
         s.add('旋转原子', '结构 · 旋转', lambda: self.show_struct_page('rotate'), 'rotate atoms 旋转')
         s.add('移动 / 复制原子', '结构 · 移动', lambda: self.show_struct_page('move'), 'move copy translate 移动 复制 平移')
         s.add('POSCAR 文本', '结构 · 编辑', lambda: (self.show_struct_page('edit'), self.edit_panel.atom_stack.set_visible_child_name('text')), 'poscar text 文本')
+        self.model_panel.register(s)
         for name, (title, tools, phase) in PLANNED.items():
             for tool in tools.split('、'):
                 if tool and '（' not in tool:
@@ -376,7 +380,7 @@ class MainWindow(Adw.ApplicationWindow):
             self.info.remove(row)
         document = self.current_document()
         view = self.current_view()
-        rows = [('文件', document['path'])] + documents.summary(document['structure'], document['data']) if document else \
+        rows = [('文件', document['path'] or '新建结构，还没有保存')] + documents.summary(document['structure'], document['data']) if document else \
             [('未打开结构', '点“打开”或把文件拖进窗口')]
         for label, value in rows:
             row = Adw.ActionRow(title=label, subtitle=value, subtitle_selectable=True)
@@ -551,9 +555,17 @@ class MainWindow(Adw.ApplicationWindow):
     def set_status(self, text):
         self.status.set_text(text)
 
-    def toast(self, text):
-        self.toasts.add_toast(Adw.Toast(title=GLib.markup_escape_text(text), timeout=6))
+    def toast(self, text, button=None, action=None, target=None):
+        """Short message; optionally with a button running a window action (e.g. 打开)."""
+        toast = Adw.Toast(title=GLib.markup_escape_text(text), timeout=6)
+        if button:
+            toast.set_button_label(button)
+            toast.set_action_name(action)
+            if target is not None:
+                toast.set_action_target_value(GLib.Variant('s', target))
+        self.toasts.add_toast(toast)
         self.set_status(text)
+        return toast
 
     def select_section(self, name):
         self.sections.select_row(self.section_rows[name])
@@ -607,7 +619,7 @@ class MainWindow(Adw.ApplicationWindow):
         for index in range(self.tabs.get_n_pages()):
             page = self.tabs.get_nth_page(index)
             document = getattr(page.get_child(), 'document', None)
-            if document and documents.same_path(document['path'], path):
+            if document and document['path'] and documents.same_path(document['path'], path):
                 return page
         return None
 
@@ -632,6 +644,15 @@ class MainWindow(Adw.ApplicationWindow):
         if error is not None:
             self.toast('打不开 %s：%s' % (os.path.basename(path), error))
             return GLib.SOURCE_REMOVE
+        self.add_document(document)
+        self.select_section('struct')
+        documents.remember(path)
+        self.update_recent()
+        self.set_status('已打开 %s（%d 个原子）' % (document['path'], len(document['data']['symbols'])))
+        return GLib.SOURCE_REMOVE
+
+    def add_document(self, document):
+        """Show a document in a new tab and select it; returns the view."""
         view = StructureView()
         view.document = document
         view.frame = ('initial', 0)
@@ -640,14 +661,17 @@ class MainWindow(Adw.ApplicationWindow):
         view.on_edit = lambda operation, argument, v=view: self.view_edit(v, operation, argument)
         view.show_structure(document['data'])
         page = self.tabs.append(view)
-        page.set_title(document['title'])
-        page.set_tooltip(GLib.markup_escape_text(document['path']))
+        page.set_title(('● ' if document.get('modified') else '')+document['title'])
+        page.set_tooltip(GLib.markup_escape_text(document['path'] or '新建结构，还没有保存（Ctrl+S 另存为 POSCAR）'))
         self.tabs.set_selected_page(page)
-        self.select_section('struct')
-        documents.remember(path)
-        self.update_recent()
-        self.set_status('已打开 %s（%d 个原子）' % (document['path'], len(document['data']['symbols'])))
-        return GLib.SOURCE_REMOVE
+        return view
+
+    def open_structure(self, structure, title, folder=None):
+        """建模: show a structure that has no file yet in a new tab, marked unsaved (●)."""
+        view = self.add_document(documents.new_document(structure, title, folder))
+        self.set_status('已在新标签打开 %s（%d 个原子，未保存）。用“另存为 POSCAR…”（Ctrl+S）保存，'
+                        '在“结构”组里查看、编辑、测量或导出图片。' % (title, len(structure)))
+        return view
 
     def update_recent(self):
         menu = Gio.Menu()
@@ -666,8 +690,8 @@ class MainWindow(Adw.ApplicationWindow):
         if page is self.welcome_page or not (document and document.get('modified')):
             view.close_page_finish(page, page is not self.welcome_page)
             return Gdk.EVENT_STOP
-        dialog = Adw.AlertDialog(heading='关闭前保存修改？',
-                                 body='%s 的初始结构改过，还没有保存。' % document['title'])
+        body = '%s 是新建的结构，还没有保存。' if document['path'] is None else '%s 的初始结构改过，还没有保存。'
+        dialog = Adw.AlertDialog(heading='关闭前保存修改？', body=body % document['title'])
         dialog.add_response('cancel', '取消')
         dialog.add_response('discard', '不保存')
         dialog.add_response('save', '另存为…')
@@ -826,6 +850,8 @@ class MainWindow(Adw.ApplicationWindow):
 
     def _folder(self, document):
         path = document['path']
+        if path is None:
+            return document.get('folder') or os.path.expanduser('~')
         return path if os.path.isdir(path) else os.path.dirname(path)
 
     def _save_dialog(self, title, name, callback):
@@ -857,8 +883,17 @@ class MainWindow(Adw.ApplicationWindow):
         except Exception as error:
             self.toast('保存失败：%s' % error)
             return False
+        document = view.document
+        if document['path'] is None:  # a new structure now has its file
+            document['path'] = os.path.abspath(path)
+            document['title'] = documents.title_for(document['path'])
+            self.tabs.get_page(view).set_tooltip(GLib.markup_escape_text(document['path']))
+            documents.remember(document['path'])
+            self.update_recent()
         if view.frame[0] == 'initial':
             self.mark_modified(view, False)
+        if view is self.current_view():
+            self.refresh_panel()
         self.toast('已保存 %s' % path)
         return True
 
@@ -889,7 +924,7 @@ class MainWindow(Adw.ApplicationWindow):
         if not count:
             return False
         folder = self._folder(document)
-        sources = [document['path']]+[os.path.join(folder, name) for name in ('XDATCAR', 'vasprun.xml', 'OUTCAR')]
+        sources = [document['path'] or '']+[os.path.join(folder, name) for name in ('XDATCAR', 'vasprun.xml', 'OUTCAR')]
         if any(documents.same_path(path, source) for source in sources if os.path.exists(source)):
             self.toast('不能覆盖正在读取的计算文件；请换个文件名')
             return False
