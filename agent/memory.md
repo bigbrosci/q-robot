@@ -18,7 +18,7 @@ Last updated: 2026-12-13 (1.0.7 released). This is a repository navigation and h
 
 - Windows 命令行 EXE 为 `p4v.exe`（spec `name='p4v'`；原 `p4vasp-console.exe`），图形界面 `p4vasp.exe` 不变；README 有可选 PATH 步骤；网站已同步。tag `v1.0.7`（→ `8ef72fa`）由用户在本机推送，已核对远程与本机一致。
 - 2026-12-13：`p4vasp/p4vasp` 只保留分支 `p4vasp-py3`。用户删除了镜像带来的 `master`、`python3` 和会话分支 `claude/epic-gauss-jk3ozd`（删前核对：python3 与 bigbrosci 一致，master 包含在 bigbrosci master 中；用户本机另有 `refs/backup/*`）。云端会话推送只推 `p4vasp-py3`，避免重建会话分支。
-- 2026-12-13：用户决定删除标签 `checkpoint/2026-11-14-before-legacy-interface-fixes`（用户在本机删除，云端已核实远程只剩 v1.0.0–v1.0.7），`doc/dependencies/README.md` 改为引用提交 `49ff6cd`（在 `p4vasp-py3` 历史中）。该文档改动已并入 1.0.8 的 CHANGELOG。用户 12-13 说 exe 已构建（“done”），具体 SUCCESS 输出、`p4v.exe --version`、PATH 步骤结果未提供，记为未核验；v1.0.7 Release 及 ZIP 上传待用户完成。下一步等用户指令。详见 [12-13](update_history/update_2026_12_13.md)。
+- 2026-12-13：用户决定删除标签 `checkpoint/2026-11-14-before-legacy-interface-fixes`（用户在本机删除，云端已核实远程只剩 v1.0.0–v1.0.7），`doc/dependencies/README.md` 改为引用提交 `49ff6cd`（在 `p4vasp-py3` 历史中）。该文档改动已并入 1.0.8 的 CHANGELOG。用户 12-13 说 exe 已构建（“done”），具体 SUCCESS 输出、`p4v.exe --version`、PATH 步骤结果未提供，记为未核验；v1.0.7 Release 及 ZIP 上传待用户完成。1.0.8 tag 已推（用户 12-13 的 git pull 显示 `[new tag] v1.0.8`）；用户本机 Broadway 跑 testConvergenceGtk，三群卡片与复制断言通过，仅第 263 行老的并排问题失败。下一步等用户指令。详见 [12-13](update_history/update_2026_12_13.md)。
 
 ## 1.0.6（2026-12-12）：迁入 GitHub 组织 p4vasp
 
