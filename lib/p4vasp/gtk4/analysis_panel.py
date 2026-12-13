@@ -21,7 +21,7 @@ ENTRIES = (
                  ('dband', 'd 带中心', ('vasprun.xml', 'DOSCAR'), None, 'd-band center width filling pymatgen d带 带中心'))),
     ('结构优化', (('convergence', '能量与力收敛', ('vasprun.xml',), None,
                   'convergence energy forces relax 收敛 能量 力 离子步'),)),
-    ('振动', (('vibrations', '振动模式与热化学', ('vasprun.xml',), '批次 3',
+    ('振动', (('vibrations', '振动模式与热化学', ('OUTCAR',), None,
               'vibrations frequency thermochemistry zpe 振动 频率 热化学 零点能'),)),
     ('势与介电', (('locpot', '局域势（平面平均）', ('LOCPOT',), '批次 4', 'local potential locpot work function 局域势 功函数'),
                  ('dielectric', '介电函数', ('vasprun.xml',), '批次 4', 'dielectric optics 介电 光学'))),
@@ -275,7 +275,10 @@ class AnalysisPanel(Gtk.Box):
         self.stack.add_named(self.dos_page, 'dos')
         self.dband_page = DbandPage(window, self)
         self.stack.add_named(self.dband_page, 'dband')
-        window.connect('unrealize', lambda *_: self.dband_page.shutdown())  # stop the pymatgen worker
+        from p4vasp.gtk4.vibration_page import VibrationPage
+        self.vibration_page = VibrationPage(window, self)
+        self.stack.add_named(self.vibration_page, 'vibrations')
+        window.connect('unrealize', lambda *_: (self.dband_page.shutdown(), self.vibration_page.shutdown()))  # stop workers
         self.append(self.stack)
         self.list_page.connect('map', lambda *_: self.refresh())
 

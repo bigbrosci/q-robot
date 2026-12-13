@@ -569,7 +569,9 @@ class MainWindow(Adw.ApplicationWindow):
         """Document of the current tab for 分析: a structure tab's or a plot tab's source."""
         page = self.tabs.get_selected_page()
         child = page.get_child() if page else None
-        return getattr(child, 'document', None) or getattr(child, 'source', None)
+        document = getattr(child, 'document', None) or getattr(child, 'source', None)
+        # tabs made by an analysis (vibration animation, displaced structure) belong to their calculation
+        return document.get('analysis_source', document) if document else None
 
     def structure_view_of(self, document):
         for index in range(self.tabs.get_n_pages()):
