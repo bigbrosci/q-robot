@@ -149,7 +149,7 @@ GTK3 → GTK4 不兼容的写法：
 | 4 | surface（`surface.py`） | 搬；“用体相结果”改成“用当前标签的结构” | 第 2 批完成：来源 金属预设 / 当前标签（点击时快照）/ 打开文件；Miller 指数、层数、面内重复、真空、固定底层、层容差、居中 / 底部；结果开成新标签，保存到新文件夹（POSCAR、surface.json、重放脚本） |
 | 5 | adsorption（`adsorption.py`） | 合并进标签：基底取标签，分子取分子库 / SMILES / 标签，锚定原子和吸附位用各标签的当前选择；不再嵌两个预览 | 第 3 批完成：基底 / 吸附物各选一个已打开的标签（“显示”切过去选原子），单点 / 双点吸附，“取选择”填序号，吸附位类型（顶位 / 桥位 / 三重 / 四重空位）即时显示，距离，放置结果开成新标签 |
 | 6 | NEB（`neb.py`） | 搬；初态 / 终态取标签或文件，插值结果开成轨迹标签用“显示”页播放；保存文件夹及 INCAR / POTCAR 选项保留 | 第 4 批完成：初态 / 终态各选一个已打开的标签或文件（计算文件夹取 CONTCAR，否则 POSCAR），中间像数与 IDPP / 线性，插值后开成轨迹标签（初态 / 终态 / NEB 像各帧，“结构帧”播放），保存 00 … NN/POSCAR 及 INCAR / POTCAR |
-| 7 | AI 预优化（1.x 只有命令行 `p4v relax`） | 新加“预优化”页：对当前标签后台跑 `p4v relax`，结果开成轨迹标签 | 第 5 批 |
+| 7 | AI 预优化（1.x 只有命令行 `p4v relax`） | 新加“预优化”页：对当前标签后台跑 `p4v relax`，结果开成轨迹标签 | 第 5 批完成：选一个结构标签（默认当前标签）、模型（MACE-MP 各版本 / UMA+task / EMT 测试势）、设备、fmax、步数、优化器、同时优化晶胞、只算单点；后台运行可取消并显示已用时间；优化步开成轨迹标签（优化前 / 优化后 / 优化步）；保存到新文件夹。建模组 8 项全部处理完 |
 | 8 | `ModelsApplet`、`model_panels.py`、`element_table`（设置里的元素编辑器） | 外壳不要，由新布局取代；元素编辑器随“其他 · 设置”搬 | — |
 
 第 1 批说明：界面在 `gtk4/model_panel.py`（`ModelPanel`、`SingleAtomPage`、`MoleculePage`、`InputFolderDialog`、`PeriodicDialog`），INCAR / POSCAR、分子库和 SMILES worker 用 1.x 不含 GTK 的 `single_atom_inputs`、`gas_phase_inputs`、`smiles_builder`，生成的文件与 1.x 相同。新建结构的文档没有路径（`documents.new_document`），另存为后变成该文件的标签并记入最近打开；关闭未保存的新结构会询问。生成文件夹后 Toast 带“打开 POSCAR”。与 1.x 的差别：单原子设置不再另开对话框，直接在页面上；元素也可直接输入符号；SMILES 结果的电荷取 SMILES 的形式电荷、多重度默认 1（有自由基时留空要用户填），1.x 沿用生成前输入框里的值；RDKit 安装提示只在 SMILES 失败像是缺依赖时显示。云端用临时虚拟环境装 RDKit 实测过乙酸（8 个原子）。未验证：Mac / Windows、文件夹对话框实际点选、“打开库文件夹”实际启动文件管理器。
@@ -159,6 +159,8 @@ GTK3 → GTK4 不兼容的写法：
 第 3 批说明：界面在 `gtk4/adsorption_page.py`，几何沿用 1.x 不含 GTK 的 `p4vasp/adsorption.py`，结果与 1.x 相同。取的是各标签当前显示的那一帧；换了标签或标签关闭时，对应的序号清空。与 1.x 的差别：没有四格布局和嵌入的预览（选原子、编辑、撤销都在标签里做，标签本身就有这些功能）；分子不再“Use gas phase”，改为在“分子”页开成标签后选；XYZ 文件请先在“分子”页或用打开文件变成标签；“取选择”一次取全部选中原子（1.x 双点的 Get A1 会同时清空视图选择，V2 不清空）；结果用“另存为 POSCAR…”保存（1.x 是独立的 Save POSCAR，且不覆盖已有文件）。未验证：真实表面 + 分子的大体系、Mac / Windows。
 
 第 4 批说明：界面在 `gtk4/neb_page.py`（`NebPage`，沿用第 2 批的 `WorkerPage`），插值仍在 1.x 的短命 ASE worker 里跑（`ase_neb`），INCAR 合并、POTCAR 规划和写文件夹也沿用 1.x，生成的文件与 1.x 相同。新增内存轨迹文档 `documents.new_trajectory` 与 `window.open_trajectory`：没有文件，帧为初态、终态和全部像，打开时直接显示“NEB 像”第 0 帧；另存为保存当前帧。INCAR 取初态（否则终态）文件夹旁的 INCAR；端点取自标签时，用该标签文件所在的文件夹，新建（未保存）的标签没有文件夹，就用 INCAR 预设。保存位置默认在两端的共同上级文件夹。与 1.x 的差别：没有右侧的独立播放器（结果开成轨迹标签，用“显示”页的“结构帧”逐帧看或播放，标签里也能测量和导出图片）；端点可直接取已打开的标签，此时写的是该标签当前帧（1.x 只能填文件路径，端点按原样复制，V2 取文件时仍按原样复制）；不再拖文件到输入框（用“文件…”）；“Open in p4vasp”改为保存后 Toast 的“打开 01/POSCAR”。云端用临时虚拟环境装 ASE 实测 IDPP 插值（`P4VASP_TEST_REAL_ASE=1`）。未验证：真实反应体系、有 POTCAR 库时写 POTCAR、Mac / Windows、文件对话框实际点选。
+
+第 5 批说明：界面在 `gtk4/relax_page.py`（`RelaxPage`），后台任务在不含 GTK 的 `p4vasp/mlip_task.py`：把标签当前帧写成临时文件夹里的 POSCAR，用模型自己环境的 Python（`mlip_launcher.find_python`）隔离（`-I`）运行 1.x 的 `bin/mlip_relax.py --json`，再用同一个 Python 把 ASE 轨迹转成 POSCAR 文本（超过 300 帧均匀取帧，含首末帧），GUI 进程不需要 ASE；结果与命令行 `p4v relax` 相同。取消即终止进程，没有时间上限。保存到新文件夹写 POSCAR（优化后，可直接给 VASP）、POSCAR_initial、relax_mlip.traj、relax_mlip.json（命令行默认写在输入旁边，叫 POSCAR_mlip）；临时文件夹在结果作废或关窗时删除。缺模型环境时显示 `install-mlip.sh mace --cpu`（UMA 为 fairchem）。所有建模页都已搬入，“第 N 批”占位页已删除。云端用临时 ASE 环境以 EMT 测试势实测（`P4VASP_TEST_REAL_ASE=1`）。未验证：真实 MACE / UMA 模型（云端没有装 PyTorch 环境）、GPU、长时间优化、Mac / Windows。
 
 **输入文件**
 - [ ] INCAR（`IncarApplet`）、KPOINTS、POTCAR（`potcar.py`）
@@ -233,6 +235,7 @@ GTK3 → GTK4 不兼容的写法：
 | 2026-12-13 | 加“旧功能不默认全搬”与“替换什么、保留什么”；阶段 0 完成（云端 Linux） | 云端 Linux、系统 Python 3.12：testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过，截图核对；无 GTK4 的 Python 3.13 正确 SKIP；testWelcomeGtk（GTK3）、`p4v.py --version`、依赖目录检查、testDependencySnapshot 通过。Mac/Windows 未验证 |
 | 2026-12-13 | Windows 上 `p4v.py --v2 --check` | 用户报告：MSYS2 UCRT64，worktree `~/p4vasp-gtk4`（gtk4 分支），GTK 4.24.1、libadwaita 1.10.0，输出 OK。未打包 |
 | 2026-12-13 | 阶段 1 完成（云端 Linux） | 云端 Linux、系统 Python 3.12、GTK 4.14.5 / libadwaita 1.5.0：testV2MainWindow、testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过；截图核对欢迎页、结构标签、社区对话框；1.x 回归 testWelcomeGtk、testCommunityGtk、testModernLook、testStructureViewSelection 通过，拖动结果与改动前逐值相同（合成事件对比）；testAIAssistant 通过（2 跳过）。Mac、Windows 未运行阶段 1 |
+| 2026-12-13 | 阶段 2 建模组第 5 批（AI 预优化）完成，建模组 8 项处理完 | 云端 Linux：testV2Relax（新，替身脚本；另用临时 ASE 环境以 EMT 真实跑通 `bin/mlip_relax.py`）及其余 10 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --v2 --check` OK；1.x testMlipRelax OK；截图核对预优化页。MACE / UMA 未实测。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 建模组第 4 批（NEB）完成 | 云端 Linux：testV2Neb（新，替身 worker；另用临时 ASE 环境真实 IDPP 跑通）及其余 9 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --v2 --check` OK；截图核对 NEB 页。本机无 POTCAR 库，写 POTCAR 只测了缺库时的提示。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 建模组第 3 批（吸附）完成 | 云端 Linux：testV2Adsorption（新）及其余 V2 测试在 Xvfb 与 gtk4-broadwayd 下通过；`p4v.py --v2 --check` OK；截图核对吸附页。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 建模组第 2 批（体相、表面，含 MP 导入）完成 | 云端 Linux：testV2Crystal（新，替身 worker；另用临时 ASE 环境真实跑通）及其余 V2 测试在 Xvfb 与 gtk4-broadwayd 下通过；testV2Display 在 Broadway 下原本时好时坏（改动前同样），已让测试等视图尺寸稳定，5 次连跑通过；截图核对体相页、表面页。MP 未联网实测。未改 1.x 文件 |

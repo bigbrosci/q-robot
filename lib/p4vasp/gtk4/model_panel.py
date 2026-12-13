@@ -1,4 +1,4 @@
-"""建模 (1.x Models applet): 单原子, 分子 here, 体相 and 表面 in `crystal_pages`, 吸附 in `adsorption_page`; NEB / 预优化 follow.
+"""建模 (1.x Models applet): 单原子, 分子 here, 体相 and 表面 in `crystal_pages`, 吸附 in `adsorption_page`, NEB in `neb_page`, 预优化 (new) in `relax_page`.
 
 Decisions of 2026-12-13 (user: 按建议): a built structure opens in a new
 document tab marked unsaved (●), so the 结构 group views, edits, measures,
@@ -20,10 +20,6 @@ from p4vasp.element_data import NUMBERS, PERIODS, SYMBOLS
 
 PAGES = (('atom', '单原子'), ('molecule', '分子'), ('bulk', '体相'), ('surface', '表面'),
          ('adsorption', '吸附'), ('neb', 'NEB'), ('relax', '预优化'))
-# Pages of later batches: (title, what 1.x offers, batch), shown until they are migrated.
-LATER = {
-    'relax': ('AI 预优化', '用 MACE 等机器学习力场预优化当前结构', '第 5 批'),
-}
 LIBRARY_STATUS = {'Ready': '可用', 'Confirm charge / multiplicity': '请确认电荷和多重度'}
 
 
@@ -54,7 +50,7 @@ def short_error(error):
 class InstallHint(Gtk.Box):
     """Copyable install command for an optional dependency (never run here; 1.x InstallHint)."""
 
-    def __init__(self, dependency, script):
+    def __init__(self, dependency, script, args=''):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         from p4vasp.model_worker import bundled_worker
         import p4vasp
@@ -63,7 +59,7 @@ class InstallHint(Gtk.Box):
         if bundled_worker() is not None:
             text = '%s 已随程序附带，不需要另装。' % dependency
         elif sys.platform != 'win32' and not getattr(sys, 'frozen', False) and path.is_file():
-            self.command = 'bash '+shlex.quote(str(path))
+            self.command = 'bash '+shlex.quote(str(path))+(' '+args if args else '')
             text = '缺少 %s？在终端运行这条命令安装，然后重试：' % dependency
         else:
             text = '缺少 %s；这个版本没有附带安装脚本，请按安装说明安装。' % dependency
@@ -780,10 +776,9 @@ class ModelPanel(Gtk.Box):
         from p4vasp.gtk4.neb_page import NebPage
         self.neb_page = NebPage(window)
         self.stack.add_named(self.neb_page, 'neb')
-        for name, (title, tools, batch) in LATER.items():
-            page = Adw.StatusPage(title=title, description='%s\n\n建模组%s搬入 V2；现在请用 1.x 界面（p4v.py）。' % (tools, batch))
-            page.add_css_class('compact')
-            self.stack.add_named(page, name)
+        from p4vasp.gtk4.relax_page import RelaxPage
+        self.relax_page = RelaxPage(window)
+        self.stack.add_named(self.relax_page, 'relax')
         switcher = Gtk.Grid(column_spacing=4, row_spacing=4, column_homogeneous=True, margin_top=8,
                             margin_start=12, margin_end=12)
         self.buttons = {}
@@ -798,7 +793,8 @@ class ModelPanel(Gtk.Box):
         self.append(self.stack)
         self.show('atom')
         window.connect('unrealize', lambda *_: [page.shutdown() for page in (self.molecule_page, self.bulk_page,
-                                                                             self.surface_page, self.neb_page)])  # stop workers
+                                                                             self.surface_page, self.neb_page,
+                                                                             self.relax_page)])  # stop workers
 
     def show(self, name):
         self.buttons[name].set_active(True)
@@ -816,6 +812,5 @@ class ModelPanel(Gtk.Box):
         search.add('Materials Project 导入', '建模', lambda: go('bulk'), 'materials project mp import 导入 数据库')
         search.add('表面（切表面、slab）', '建模', lambda: go('surface'), 'surface slab miller vacuum 表面 真空 切面')
         search.add('吸附（放置分子）', '建模', lambda: go('adsorption'), 'adsorption adsorbate site 吸附 吸附位 顶位 桥位 空位')
+        search.add('AI 预优化（机器学习力场）', '建模', lambda: go('relax'), 'relax mlip mace uma machine learning force field 预优化 力场')
         search.add('NEB（插值中间像）', '建模', lambda: go('neb'), 'neb idpp interpolation images transition 过渡态 插值 中间像')
-        for name, (title, _, batch) in LATER.items():
-            search.add('%s（%s）' % (title, batch), '建模', lambda n=name: go(n), name)

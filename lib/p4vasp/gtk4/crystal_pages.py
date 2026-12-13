@@ -35,6 +35,8 @@ def safe_name(text):
 class WorkerPage(ModelPage):
     """A page whose result comes from a short-lived science worker (one at a time)."""
     dependency = 'ASE'
+    install_script, install_args = 'install-science.sh', ''
+    missing = MISSING  # error text that means the dependency is not installed
 
     def __init__(self, window):
         super().__init__(window)
@@ -70,7 +72,7 @@ class WorkerPage(ModelPage):
             hint.set_visible(False)
         if visible:
             if self.dependency not in self.hints:
-                self.hints[self.dependency] = InstallHint(self.dependency, 'install-science.sh')
+                self.hints[self.dependency] = InstallHint(self.dependency, self.install_script, self.install_args)
                 self.hint_box.append(self.hints[self.dependency])
             self.hints[self.dependency].set_visible(True)
 
@@ -97,7 +99,7 @@ class WorkerPage(ModelPage):
         if task.cancelled.is_set():
             error = '已取消。'
         if error:
-            self.show_hint(bool(MISSING.search(error)))
+            self.show_hint(bool(self.missing.search(error)))
             self.set_status(error, error=True)
         else:
             done(result)
