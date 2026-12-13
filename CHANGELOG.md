@@ -30,6 +30,13 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.0.8] - 2026-12-13
+
+- Startup screen: under the daily quote, three QR codes side by side — QQ群 (p4vasp, 1131610080), 公众号 and 大师兄科研群 (VI, 1140206432), each labelled; click one to enlarge it. The QR background stays white in dark mode.
+  启动界面：每日一句下方并排显示 QQ群（p4vasp，1131610080）、公众号、大师兄科研群（VI，1140206432）三个二维码，标注名称和群号，点击可放大；深色模式下二维码底色保持白色。
+- New group 大师兄科研群-VI (1140206432): also in the menu-bar QQ群 window (before 大师兄科研群-V) and About → Community. 新增大师兄科研群-VI，菜单栏 QQ群 与 About → Community 同步显示。
+- Docs: `doc/dependencies/README.md` names commit 49ff6cd instead of the deleted checkpoint tag. 文档：改为引用提交 49ff6cd（检查点 tag 已删除）。
+
 ## [1.0.7] - 2026-12-13
 
 - Windows: the command-line program is now **`p4v.exe`** (was `p4vasp-console.exe`); the window program stays `p4vasp.exe`. Packaging spec, build/self-check script, frozen self-checks, model worker, replay scripts, Help page, docs and tests use the new name. Scripts or replay files exported by older builds that call `p4vasp-console.exe` must be changed to `p4v.exe` (or re-exported).

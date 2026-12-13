@@ -10,11 +10,15 @@ Last updated: 2026-12-13 (1.0.7 released). This is a repository navigation and h
 - 待用户决定：(1) 3D 窗口：保留 C++ FLTK／改 GTK4 GLArea／扩展 Cairo `gtk3/mode_view.py`。助手建议 GLArea（现代 OpenGL 着色器）为主、Cairo 视图作后备、最终去掉 FLTK，用户尚未确认。决定后先写迁移清单到 `doc/`，再做第一阶段（主窗口、菜单、打开文件、显示结构）。尚未改任何 GTK 代码，无自动开工授权。
 - 规模参考（2026-12-13 统计）：Python 约 6.2 万行，81 个文件经 `p4vasp.gtk3`，44 个 applet，106 个 Glade 2 文件，`gtk3/glade.py` 约 550 行；`show_all` 84 处、TreeView 62 处、Toolbar 26 处；C++ FLTK/OpenGL `src/Vis*.cpp` 9 个。
 
+## 1.0.8（2026-12-13）：启动界面二维码
+
+- 启动界面每日一句下方三个二维码（QQ群、公众号、大师兄科研群-VI 1140206432），`gtk3/welcome.py` 绘制，`community.WELCOME_CONTACTS`／`welcome_qr_codes()`，点击由 `StructurePreviewApplet.welcome_press` 打开放大窗口。新图 `figures/QQgroup_VI.jpg`（裁剪 125,565,605,605），菜单栏 QQ群 显示 p4vasp／VI／V 三群。详见 [12-13](update_history/update_2026_12_13.md)。
+
 ## 1.0.7（2026-12-13）：Windows 命令行程序改名 p4v.exe
 
 - Windows 命令行 EXE 为 `p4v.exe`（spec `name='p4v'`；原 `p4vasp-console.exe`），图形界面 `p4vasp.exe` 不变；README 有可选 PATH 步骤；网站已同步。tag `v1.0.7`（→ `8ef72fa`）由用户在本机推送，已核对远程与本机一致。
 - 2026-12-13：`p4vasp/p4vasp` 只保留分支 `p4vasp-py3`。用户删除了镜像带来的 `master`、`python3` 和会话分支 `claude/epic-gauss-jk3ozd`（删前核对：python3 与 bigbrosci 一致，master 包含在 bigbrosci master 中；用户本机另有 `refs/backup/*`）。云端会话推送只推 `p4vasp-py3`，避免重建会话分支。
-- 2026-12-13：用户决定删除标签 `checkpoint/2026-11-14-before-legacy-interface-fixes`（用户在本机删除，云端已核实远程只剩 v1.0.0–v1.0.7），`doc/dependencies/README.md` 改为引用提交 `49ff6cd`（在 `p4vasp-py3` 历史中）。该文档改动未升版本；用户决定并入下个版本，届时 CHANGELOG 写一句“doc/dependencies 改为引用提交 49ff6cd（检查点 tag 已删）”。用户 12-13 说 exe 已构建（“done”），具体 SUCCESS 输出、`p4v.exe --version`、PATH 步骤结果未提供，记为未核验；v1.0.7 Release 及 ZIP 上传待用户完成。下一步等用户指令。详见 [12-13](update_history/update_2026_12_13.md)。
+- 2026-12-13：用户决定删除标签 `checkpoint/2026-11-14-before-legacy-interface-fixes`（用户在本机删除，云端已核实远程只剩 v1.0.0–v1.0.7），`doc/dependencies/README.md` 改为引用提交 `49ff6cd`（在 `p4vasp-py3` 历史中）。该文档改动已并入 1.0.8 的 CHANGELOG。用户 12-13 说 exe 已构建（“done”），具体 SUCCESS 输出、`p4v.exe --version`、PATH 步骤结果未提供，记为未核验；v1.0.7 Release 及 ZIP 上传待用户完成。下一步等用户指令。详见 [12-13](update_history/update_2026_12_13.md)。
 
 ## 1.0.6（2026-12-12）：迁入 GitHub 组织 p4vasp
 

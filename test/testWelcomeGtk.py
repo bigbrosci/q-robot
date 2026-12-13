@@ -70,6 +70,27 @@ assert footer.get_text() == '' and not daily.in_footer, footer.get_text()
 assert applet.summary.get_text() == ''
 assert ink(applet.view) > .02, 'welcome screen not drawn'
 
+# Community QR codes under the quote (2026-12-13): QQ群, 公众号, 大师兄科研群, in that order.
+boxes = applet.view.welcome_qr_boxes
+assert [qr['title'] for qr in applet._qr_codes] == ['QQ群', '微信公众号', 'QQ群 VI'], applet._qr_codes
+assert len(boxes) == 3, boxes
+vw, vh = applet.view.get_allocated_width(), applet.view.get_allocated_height()
+for x, y, w, h, index in boxes:
+    assert 0 <= x and x+w <= vw and 0 <= y and y+h <= vh and w >= 60, (boxes, vw, vh)
+assert boxes[0][1] == boxes[1][1] == boxes[2][1] and boxes[0][0] < boxes[1][0] < boxes[2][0]
+# Below the quote: the QR row starts under the vertical centre of the text block.
+assert boxes[0][1] > vh*.45, boxes
+# Clicking a code opens its enlarged viewer; clicking elsewhere does nothing.
+from p4vasp.gtk3 import community  # noqa: E402
+opened = []
+real_open, community.open_contact = community.open_contact, lambda parent, title: opened.append(title)
+def click(x, y):
+    return applet.welcome_press(applet.view, SimpleNamespace(button=1, x=x, y=y))
+x, y, w, h, _ = boxes[2]
+assert click(x+w/2, y+h/2) and opened == ['QQ群 VI'], opened
+assert not click(2, 2) and opened == ['QQ群 VI']
+community.open_contact = real_open
+
 # Task text still uses the footer while the welcome is shown; OK brings back the empty footer.
 daily.status('Parsing synthetic file'); assert footer.get_text() == 'Parsing synthetic file'
 daily.status('OK'); assert footer.get_text() == ''
