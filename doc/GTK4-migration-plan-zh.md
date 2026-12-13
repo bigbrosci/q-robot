@@ -180,13 +180,27 @@ GTK3 → GTK4 不兼容的写法：
 
 第 2 批说明：KPOINTS 逻辑在不含 GTK 的 `p4vasp/kpoints_mesh.py`（N_i = max(1, ⌈|b_i| / 间距⌉)，|b_i| 含 2π，同 VASP KSPACING；网格上限 100），界面 `KpointsPage` 在 `gtk4/input_panel.py`：总是 Gamma 中心、不平移（用户 2026-12-13：不用 Monkhorst-Pack，页上没有该选项），按间距（默认 0.25 1/Å）或手填（切到手填时预填刚才算出的网格），表面开关使 N3 = 1，显示 k 点总数（未计对称约化）与实际间距，预览、复制、保存。生成计算文件夹：组底部勾选 INCAR / KPOINTS / POTCAR，POSCAR 总是写（当前标签当前帧），其余按各页当前设置（POTCAR 用页上的选择，切换标签后仍保留各元素的手动选择）；文件夹名默认“标签名_vasp”，位置默认在标签文件旁；不覆盖已有文件夹，不允许写进 POTCAR 库，不写 DESCRIPTION；出错时提示该改哪一页。输入文件组 7 项全部处理完。未验证：真实赝势库、Mac / Windows、对话框实际点选。
 
-**分析**（图形用 Cairo 的 `GraphCanvas`/`piddle`，改 draw 接口）
-- [ ] 收敛：能量、力、选定原子力（`EnergyConvergenceApplet`、`ForcesConvergenceApplet`、`SelForcesConvergenceApplet`）
-- [ ] DOS / 能带 / d-band（`ElectronicApplet`、`ElectronicControlApplet`、`dos_analysis.py`）
-- [ ] 振动、声子、色散、VAC、介电（`VibrationsApplet`、`vibrations.py`、`PhononApplet`、`PhononDispersionApplet`、`VACApplet`、`DielectricApplet`）
-- [ ] 局域势、STM（`LocalPotentialApplet`、`STMWindowApplet`、`STMWindowControlApplet`、`stm_view.py`）
-- [ ] 热化学结果（`thermo_result.py`）、分析总览（`AnalysisApplet`、`analysis_hub.py`）
-- [ ] K 点查看（`KpointsViewerApplet`；现为独立 GLUT 程序，阶段 3 决定是否并入 GLArea）
+**分析**（用户 2026-12-13：“按建议”，13 项与两项总体决定全按助手建议；分 6 批：画图组件 + 入口列表 + 收敛 → DOS / 能带 / d 带 → 振动 + 热化学 → 局域势 + 介电 → STM 二维 → 声子色散 + VAC）
+
+总体决定：A. 画图用 V2 自己的 Cairo 组件（`p4vasp/plot_model.py` 画图与导出，`gtk4/plot_view.py` 控件），不再用 piddle / `graph.py`，不加 matplotlib；导出 PNG / SVG / PDF 与 CSV，不再有 PS / EPS / FIG。B. 图开成中间的新“图标签”，设置留在右侧面板；每个（文件，分析）一个图标签，改设置时刷新该标签。
+
+| # | 1.x | 决定 | 状态 |
+|---|---|---|---|
+| 1 | 分析总览（`AnalysisApplet`、`analysis_hub.py`） | 合并为右侧“分析”入口列表，按当前标签的文件夹提示所需文件在不在 | 第 1 批完成 |
+| 2 | DOS / 能带（`ElectronicApplet`、`ElectronicControlApplet`、`dos_analysis.py`） | 搬；2a IPR 不搬 | 第 2 批 |
+| 3 | 局域 DOS（选原子 / 轨道） | 合并进 DOS 曲线列表，原子取自结构标签的选择 | 第 2 批 |
+| 4 | d 带中心 | 搬 | 第 2 批 |
+| 5 | 收敛：能量、力、选定力（`EnergyConvergenceApplet`、`ForcesConvergenceApplet`、`SelForcesConvergenceApplet`） | 合并为一页，曲线可选能量 / 力 / 可动自由度 / 选中原子 | 第 1 批完成 |
+| 6 | 局域势（`LocalPotentialApplet`） | 搬 | 第 4 批 |
+| 7 | 介电函数（`DielectricApplet`） | 搬 | 第 4 批 |
+| 8 | 振动（`VibrationsApplet`、`vibrations.py`）与热化学（`thermo_result.py`） | 搬：动画在结构标签里放，位移结构开新标签，热化学在后台算 | 第 3 批 |
+| 9 | 声子色散（`PhononDispersionApplet`） | 搬，路径用表格编辑；GLUT 路径窗口不搬；动手前先查 1.x 路径来源 | 第 6 批 |
+| 10 | VAC（`VACApplet`） | 搬，放最后一批 | 第 6 批 |
+| 11 | STM（`STMWindowApplet`、`STMWindowControlApplet`、`stm_view.py`） | 先做二维图；三维放阶段 3 | 第 5 批 |
+| 12 | K 点查看器（独立 GLUT 程序） | 放阶段 3 | 阶段 3 |
+| 13 | 命令行分析工具 | 不变 | — |
+
+第 1 批说明：画图组件 `p4vasp/plot_model.py`（不含 GTK）：`Series` / `Plot`、整齐刻度、`draw()` 画到任意 Cairo 上下文（白底、网格、曲线裁在图框内、坐标轴、标题、注释、两条以上时显示图例，文字用 PangoCairo 以显示中文），`export()` 按扩展名写 PNG（2 倍像素）/ SVG / PDF / CSV。`gtk4/plot_view.py`：`PlotView`（滚轮缩放，Shift 只缩横轴、Ctrl 只缩纵轴；拖动平移；双击适合全部；指针下的数据点显示在标签底部）与 `PlotTab`（适合全部、导出图片…、导出 CSV…；属性 `source` 而不是 `document`，窗口不把它当结构标签）。`window.open_plot / plot_tab / analysis_document / structure_view_of`。入口列表与收敛页在 `gtk4/analysis_panel.py`，收敛数据在不含 GTK 的 `p4vasp/convergence_data.py`（后台线程读）。收敛数据只在 vasprun.xml 里：打开同一文件夹的 POSCAR / CONTCAR 时读旁边的 vasprun.xml。曲线定义与 1.x 相同：能量为每个离子步的 TOTEN（`FREE_ENERGY_SEQUENCE`）；“力（全部原子）”为每个原子合力 |F| 的平均和最大（1.x Forces convergence）；“可动自由度的力分量”为选择性动力学未固定坐标上 |Fx|、|Fy|、|Fz| 的平均和最大，没有选择性动力学时用全部坐标——这就是 1.x 的 Selected forces convergence，它与选中原子无关（助手 2026-12-13 读源码发现，名称易误解）；新增“选中原子的力”，原子取自该文件结构标签的选择。“重新读取”读计算中最新的离子步。未验证：真实大体系 vasprun.xml 的读取速度、Mac / Windows、导出对话框实际点选。
 
 **其他**
 - [ ] 设置（`general_settings.py`，含元素数据、MP key）
@@ -249,6 +263,7 @@ GTK3 → GTK4 不兼容的写法：
 | 2026-12-13 | 加“旧功能不默认全搬”与“替换什么、保留什么”；阶段 0 完成（云端 Linux） | 云端 Linux、系统 Python 3.12：testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过，截图核对；无 GTK4 的 Python 3.13 正确 SKIP；testWelcomeGtk（GTK3）、`p4v.py --version`、依赖目录检查、testDependencySnapshot 通过。Mac/Windows 未验证 |
 | 2026-12-13 | Windows 上 `p4v.py --v2 --check` | 用户报告：MSYS2 UCRT64，worktree `~/p4vasp-gtk4`（gtk4 分支），GTK 4.24.1、libadwaita 1.10.0，输出 OK。未打包 |
 | 2026-12-13 | 阶段 1 完成（云端 Linux） | 云端 Linux、系统 Python 3.12、GTK 4.14.5 / libadwaita 1.5.0：testV2MainWindow、testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过；截图核对欢迎页、结构标签、社区对话框；1.x 回归 testWelcomeGtk、testCommunityGtk、testModernLook、testStructureViewSelection 通过，拖动结果与改动前逐值相同（合成事件对比）；testAIAssistant 通过（2 跳过）。Mac、Windows 未运行阶段 1 |
+| 2026-12-13 | 阶段 2 分析组：用户按建议定 13 项与画图 / 图标签两项总体决定；第 1 批（画图组件、入口列表、收敛）完成 | 云端 Linux：testV2Analysis（新）及其余 12 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --v2 --check` OK；截图核对入口列表、能量与可动自由度曲线。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 输入文件组第 2 批（KPOINTS、生成计算文件夹）完成，输入文件组处理完 | 云端 Linux：testV2Input（扩充）及其余 11 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --v2 --check` OK；截图核对 KPOINTS 页。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 输入文件组：用户定 7 项；第 1 批（INCAR、POTCAR）完成 | 云端 Linux：testV2Input（新，合成赝势库与临时设置）及其余 11 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；1.x testPotcar、testIncarGenerator OK；`p4v.py --v2 --check` OK；截图核对 INCAR、POTCAR 页。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 建模组第 5 批（AI 预优化）完成，建模组 8 项处理完 | 云端 Linux：testV2Relax（新，替身脚本；另用临时 ASE 环境以 EMT 真实跑通 `bin/mlip_relax.py`）及其余 10 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --v2 --check` OK；1.x testMlipRelax OK；截图核对预优化页。MACE / UMA 未实测。未改 1.x 文件 |

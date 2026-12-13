@@ -11,7 +11,9 @@
 through `MainWindow.edit`, which keeps five undo steps per tab and marks the tab
 as changed (● in its title) until the structure is saved.
 建模 (`model_panel`) builds structures that open as new unsaved tabs (no file
-until 另存为). 输入文件 (`input_panel`) writes INCAR and POTCAR for the current tab.
+until 另存为). 输入文件 (`input_panel`) writes INCAR, KPOINTS and POTCAR for the current tab.
+分析 (`analysis_panel`) lists the analyses with file hints; plots open as plot
+tabs (`plot_view.PlotTab`, attribute `source` instead of `document`).
 The other sections say which phase brings them.
 """
 import os
@@ -25,6 +27,8 @@ from p4vasp.gtk4 import community, documents
 from p4vasp.gtk4.edit_panel import EditPanel
 from p4vasp.gtk4.model_panel import ModelPanel
 from p4vasp.gtk4.input_panel import InputPanel
+from p4vasp.gtk4.analysis_panel import AnalysisPanel
+from p4vasp.gtk4.plot_view import PlotTab
 from p4vasp.gtk4.tool_pages import MeasurePage, MovePage, RotatePage
 from p4vasp.gtk4.search import CommandSearch
 from p4vasp.gtk4.structure_view import StructureView
@@ -40,7 +44,6 @@ SECTIONS = (
 )
 # Not yet migrated: (title, tools as in the mockup, phase that brings them).
 PLANNED = {
-    'analysis': ('分析', 'DOS、能带、收敛、振动、STM', '阶段 2'),
     'ai': ('AI 助手', '云端（Claude）与本地（Ollama）模型，改文件前先确认', '阶段 4'),
 }
 VIEW_BUTTONS = (('top', '俯视'), ('side', '侧视'), ('front', '正视'))
@@ -108,6 +111,8 @@ class MainWindow(Adw.ApplicationWindow):
         self.panel.add_named(self.model_panel, 'model')
         self.input_panel = InputPanel(self)
         self.panel.add_named(self.input_panel, 'input')
+        self.analysis_panel = AnalysisPanel(self)
+        self.panel.add_named(self.analysis_panel, 'analysis')
         for name, (title, tools, phase) in PLANNED.items():
             page = Adw.StatusPage(title=title, description='%s\n\n%s 搬入 V2；现在请用 1.x 界面（p4v.py）。' % (tools, phase))
             page.add_css_class('compact')
@@ -198,6 +203,7 @@ class MainWindow(Adw.ApplicationWindow):
         s.add('POSCAR 文本', '结构 · 编辑', lambda: (self.show_struct_page('edit'), self.edit_panel.atom_stack.set_visible_child_name('text')), 'poscar text 文本')
         self.model_panel.register(s)
         self.input_panel.register(s)
+        self.analysis_panel.register(s)
         for name, (title, tools, phase) in PLANNED.items():
             for tool in tools.split('、'):
                 if tool and '（' not in tool:
@@ -418,6 +424,7 @@ class MainWindow(Adw.ApplicationWindow):
             page.refresh()
         self.update_selection(view)
         self.input_panel.refresh()
+        self.analysis_panel.refresh()
 
     def _on_view(self, apply):
         """Apply a panel change to the current tab (not while the panel is being synced)."""
@@ -557,6 +564,42 @@ class MainWindow(Adw.ApplicationWindow):
         page = self.tabs.get_selected_page()
         child = page.get_child() if page else None
         return child if isinstance(child, StructureView) else None
+
+    def analysis_document(self):
+        """Document of the current tab for 分析: a structure tab's or a plot tab's source."""
+        page = self.tabs.get_selected_page()
+        child = page.get_child() if page else None
+        return getattr(child, 'document', None) or getattr(child, 'source', None)
+
+    def structure_view_of(self, document):
+        for index in range(self.tabs.get_n_pages()):
+            child = self.tabs.get_nth_page(index).get_child()
+            if isinstance(child, StructureView) and child.document is document:
+                return child
+        return None
+
+    def plot_tab(self, source, key):
+        for index in range(self.tabs.get_n_pages()):
+            child = self.tabs.get_nth_page(index).get_child()
+            if isinstance(child, PlotTab) and child.source is source and child.plot_key == key:
+                return child
+        return None
+
+    def open_plot(self, source, key, plot, title, select=True):
+        """分析: show plot in the (source, key) plot tab, creating it; returns the PlotTab."""
+        tab = self.plot_tab(source, key)
+        if tab is None:
+            tab = PlotTab(self, source, key, plot, title.replace(' · ', '_').replace(' ', '_'))
+            page = self.tabs.append(tab)
+            page.set_title(title)
+            page.set_icon(Gio.ThemedIcon.new('x-office-spreadsheet-symbolic'))
+            page.set_tooltip(GLib.markup_escape_text(source.get('path') or source['title']))
+        else:
+            tab.set_plot(plot)
+        if select:
+            self.tabs.set_selected_page(self.tabs.get_page(tab))
+        self.set_status('%s：%s' % (title, plot.title))
+        return tab
 
     def set_status(self, text):
         self.status.set_text(text)
