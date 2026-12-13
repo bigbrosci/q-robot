@@ -1,0 +1,165 @@
+# V2：GTK4 迁移清单
+
+2026-12-13 用户确认：V2（将来 2.0.0）全部迁移到 GTK4，在分支 `gtk4` 上开发；1.x 在 `p4vasp-py3` 上只修 bug（规则见 `AGENTS.md`）。本文是迁移计划和逐项清单，每完成一项就在这里打勾，并在 `agent/update_history/` 的更新记录里写验证证据。
+
+已定的设计决定（用户 2026-12-13）：
+
+- 界面用 **libadwaita**（`Adw.Application`、`Adw.ApplicationWindow`、`Adw.HeaderBar`、`Adw.TabView`、`Adw.NavigationSplitView`），布局以界面草图为准（https://claude.ai/artifact/4YcURvGjthFH6PWEy6McB3，用户 12-13 确认）。
+- 3D 结构窗口用 **Gtk.GLArea** 做主视图，**Cairo 视图**做后备；最终去掉 FLTK。
+- 主窗口加入 **AI 助手**（云端 Claude 和本地 Ollama），接口已写好：`lib/p4vasp/ai/`，说明见 `doc/ai-assistant-zh.md`。
+- 本项目与 qrob_v3 无关。
+
+## 1. 现状普查（2026-12-13，`gtk4` 分支 662bacb，助手只读检查）
+
+数字是在 `lib/` 和 `p4v.py` 的 Python 文件里用 `rg` 统计的，只用来估计工作量，不是精确清单。
+
+| 项目 | 数量 |
+|---|---|
+| Python 总行数（`lib/`） | 约 61,000 |
+| `lib/p4vasp/gtk3/` | 41 个模块，约 8,300 行 |
+| `lib/p4vasp/applet/` | 45 个文件，约 12,300 行 |
+| Glade 2 布局 `data/glade2/*.glade` | 46 个，经 `gtk3/glade.py`（自写的 libglade 兼容加载器，554 行）载入 |
+| GUI 测试（文件名含 Gtk） | 41 个（`test/` 共 126 个文件） |
+
+GTK3 → GTK4 不兼容的写法：
+
+| GTK3 写法 | GTK4 替代 | 文件数 / 处数 |
+|---|---|---|
+| `pack_start` / `pack_end` | `Gtk.Box.append` / `prepend`，用 `hexpand`/`vexpand` 代替 expand/fill | 46 / 319 |
+| `container.add(...)` | `set_child` / `append` / 各容器自己的方法 | 57 / 289 |
+| `show_all()` | 删掉（GTK4 控件默认可见） | 39 / 83 |
+| `set_border_width` | `set_margin_*` 或 CSS | 26 / 43 |
+| Glade 2 + 自写加载器 | 在 Python 中直接建控件（与 `gtk3/` 新模块的写法一致） | 40 / 122 |
+| `dialog.run()`（阻塞） | 异步：`Adw.AlertDialog` / `Gtk.FileDialog` + 回调 | 18 / 37 |
+| `Gtk.Dialog` / `MessageDialog` | `Adw.AlertDialog`、`Adw.Dialog` | 12 / 23 |
+| `Gtk.FileChooser*` | `Gtk.FileDialog`（GTK ≥ 4.10） | 4 / 8 |
+| `Gtk.TreeView` / `ListStore` / `TreeStore` | `Gtk.ColumnView` / `Gtk.ListView` + `Gio.ListStore`（TreeView 自 4.10 起弃用，但还能用） | 10 / 36 |
+| `Gtk.ComboBox*` | `Gtk.DropDown` | 11 / 20 |
+| `Gtk.Menu*` / `MenuBar` | `Gio.Menu` + `Gtk.PopoverMenu` + `Gio.SimpleAction` | 3 / 12 |
+| `Gtk.Toolbar` / `ToolButton` | 普通 `Gtk.Box` + `Gtk.Button`（工具栏类已删除） | 5 / 23 |
+| `connect('draw', ...)` | `Gtk.DrawingArea.set_draw_func` | 4 / 4 |
+| `button-press-event` 等事件信号 | `Gtk.GestureClick`、`GestureDrag`、`EventControllerMotion`、`EventControllerKey`、`EventControllerScroll` | 7 / 12 |
+| `Gtk.Clipboard` | `Gdk.Display.get_clipboard()`（异步读取） | 8 / 8 |
+| `get_window()`、`Gdk.pixbuf_get_from_window` | `Gtk.WidgetPaintable` / `Gtk.Snapshot` 渲染成图片；测试截图改用 `Gsk` 渲染 | 8 / 15、2 / 2 |
+| `Gtk.main()` / `main_quit` | `Adw.Application.run()`、`app.quit()` | 2 / 3 |
+| `Gtk.HBox` / `VBox` / `Table` / `Alignment` | `Gtk.Box` / `Gtk.Grid` / 对齐属性 | 1 / 5 |
+| `gi.require_version('Gtk', '3.0')` | `'4.0'`，加 `'Adw', '1'` | 7 / 13 |
+
+不用改的部分：科学计算和文件读写（`Structure`、`ODPdom`、`SystemPM`、`dos_analysis`、`mp_import`、AI 接口等）不依赖 GTK，两边共用。Cairo 绘图代码（`gtk3/mode_view.py`、`structure_view.py`、`GraphCanvas`、`piddleGTK3`、`welcome.py`）大多可以原样搬进 `set_draw_func`，只改取得 Cairo context 的那一层。
+
+## 2. 总体做法
+
+1. **新代码放新包**：`lib/p4vasp/gtk4/`（界面模块）。GTK3 和 GTK4 不能在同一个进程里加载，所以 GTK4 代码不得 import `p4vasp.gtk3`、`p4vasp.applet` 或任何 `gi.require_version('Gtk', '3.0')` 的模块。需要共用的非 GTK 逻辑先从 `gtk3/` 拆到不依赖 GTK 的模块里（例如 `community.py` 的二维码数据、`welcome.py` 的名言、`help_page.py` 的条目表）。
+2. **两套界面并存到功能对齐为止**：`gtk4` 分支上 `p4v.py` 默认仍启动 GTK3 界面；`p4v.py --v2`（或环境变量 `P4V_UI=gtk4`）启动新界面。不新增顶层脚本（`AGENTS.md`）。全部功能搬完、用户确认后，再把默认改成 V2，删除 `gtk3/`、`applet/`、`data/glade2/` 和 FLTK。
+3. **不再用 Glade**：新界面在 Python 中直接建控件。旧 `.glade` 只作为布局参考，每搬一个面板就核对它原来有哪些控件和初始状态。
+4. **一个面板一个提交**：每搬完一个面板，加对应的 GTK4 测试，在本文打勾，更新记录写清楚在哪台设备、用什么显示后端验证。
+5. **测试不打扰桌面**：GTK4 可用 Broadway（`gtk4-broadwayd :7`，`GDK_BACKEND=broadway BROADWAY_DISPLAY=:7`）或 Xvfb；GLArea 在 Xvfb + Mesa llvmpipe 下可以渲染。macOS 上没有无头后端时，先征得用户同意或给命令让用户在方便时运行。
+
+## 3. 依赖
+
+| 平台 | GTK4 / libadwaita | 备注 |
+|---|---|---|
+| Linux（Ubuntu 24.04） | `gir1.2-gtk-4.0`（4.14）、`gir1.2-adw-1`（1.5） | 云端容器 apt 可装，尚未安装验证 |
+| macOS（Homebrew） | `gtk4`、`libadwaita`、`pygobject3` | 未核验 |
+| Windows（MSYS2 UCRT64） | `mingw-w64-ucrt-x86_64-gtk4`、`-libadwaita`、`-python-gobject` | 未核验；PyInstaller spec 要加 GTK4/Adw typelib |
+
+最低版本暂定 GTK 4.14、libadwaita 1.5（用到 `Gtk.FileDialog`、`Adw.AlertDialog`、`Adw.NavigationSplitView`）。确定后写入 `doc/dependencies/catalog.json` 和 `doc/dependencies/README.md`，按 `AGENTS.md` 的依赖规则运行 `test/testDependencySnapshot.py`。GLArea 的 OpenGL 调用方式见第 4 节阶段 3，选定后再加依赖。
+
+## 4. 分阶段清单
+
+### 阶段 0：环境与骨架
+
+- [ ] 在云端 Linux 安装 GTK4 + libadwaita，确认 `gi.require_version('Gtk','4.0')`、`('Adw','1')` 可用，记录版本。
+- [ ] 依赖目录加 GTK4 / libadwaita 条目（`gui` 角色，仅 V2）。
+- [ ] 建 `lib/p4vasp/gtk4/__init__.py`（统一 `require_version`）和 `lib/p4vasp/gtk4/app.py`（`Adw.Application`，应用 ID 待定，如 `io.github.p4vasp.P4vasp`）。
+- [ ] `p4v.py --v2` 启动空主窗口；GTK3 默认启动不受影响。
+- [ ] GTK4 测试辅助：`test/gtk4_harness.py`（无头启动、事件泵、用 `Gtk.WidgetPaintable` 截图）。
+- [ ] 测试：`test/testV2Shell.py`（窗口能打开、标题、关闭后进程退出）。
+
+### 阶段 1：主窗口、菜单、打开文件、显示结构
+
+- [ ] 主窗口框架按草图：`Adw.HeaderBar`（打开、Ctrl+K 搜索框、主菜单）、文档标签 `Adw.TabView`、左侧五组导航（结构 / 建模 / 输入文件 / 分析 / AI 助手）、中间视图、右侧面板。
+- [ ] 主菜单（`Gio.Menu`）：设置、帮助与社区、使用教程、关于；快捷键用 `Gio.SimpleAction` + `set_accels_for_action`。
+- [ ] 打开文件：`Gtk.FileDialog`、拖放（`Gtk.DropTarget`，对应旧 `gtk3/file_drop.py`）、最近打开列表；支持 POSCAR、CONTCAR、vasprun.xml、OUTCAR、XDATCAR（与 1.x 一致）。
+- [ ] 欢迎页：名言、三个二维码（QQ群、公众号、大师兄科研群），点击放大（共用 `community` 数据）。
+- [ ] 结构显示（Cairo 后备视图先做）：把 `gtk3/structure_view.py` / `mode_view.py` 的绘图搬到 `set_draw_func`；旋转、缩放、平移用手势控制器；俯视 / 侧视 / 正视按钮。
+- [ ] 结构信息面板（原子数、晶格、元素）。
+- [ ] Ctrl+K 功能搜索（草图中的搜索框）：搜索所有面板和命令，回车跳转。
+- [ ] 测试：打开示例 POSCAR 后标签页、导航、视图都显示结构；拖放；Ctrl+K 跳转；欢迎页二维码点击。
+
+### 阶段 2：逐组搬面板
+
+每项对应旧 applet 或 `gtk3/` 模块；括号里是旧文件名。搬时核对旧控件的初始状态和相邻控件。
+
+**结构**
+- [ ] 显示 / 显示隐藏控制（`StructureApplet`、`ShowHideControlApplet`、`StructureWindowControlApplet`、`structure_shortcuts`）
+- [ ] 编辑：原子列表、拖放排序、撤销 / 保存（`BuilderApplet`、`atom_input`、`structure_window`）
+- [ ] 测量（`MeasureApplet`）、选择（`SelectionApplet`）
+- [ ] 旋转、移动、扩胞（`RotateApplet`、`MoveApplet`、`MultiplyCellApplet`）
+- [ ] 晶格、子 Z 矩阵（`LatticeApplet`、`EditSubZMatApplet`）
+- [ ] 导出图片 / 重放（`ExportApplet`、`export_image`、`render_recipe`）
+
+**建模**
+- [ ] 表面（`gtk3/surface.py`）、体相（`bulk.py`，含 Materials Project 导入）、吸附（`adsorption.py`、`ModelsApplet`、`model_panels`）
+- [ ] 气相分子（`gas_phase.py`）、单原子（`single_atom.py`、`periodic_grid`、`element_table`）
+- [ ] NEB（`neb.py`）
+- [ ] AI 预优化按钮（MACE 等，走现有 model worker）
+
+**输入文件**
+- [ ] INCAR（`IncarApplet`）、KPOINTS、POTCAR（`potcar.py`）
+- [ ] 新建计算（`NewApplet`，保持与已删除的左侧工具栏 New 快捷方式区分，见 `deprecated/README`）
+
+**分析**（图形用 Cairo 的 `GraphCanvas`/`piddle`，改 draw 接口）
+- [ ] 收敛：能量、力、选定原子力（`EnergyConvergenceApplet`、`ForcesConvergenceApplet`、`SelForcesConvergenceApplet`）
+- [ ] DOS / 能带 / d-band（`ElectronicApplet`、`ElectronicControlApplet`、`dos_analysis.py`）
+- [ ] 振动、声子、色散、VAC、介电（`VibrationsApplet`、`vibrations.py`、`PhononApplet`、`PhononDispersionApplet`、`VACApplet`、`DielectricApplet`）
+- [ ] 局域势、STM（`LocalPotentialApplet`、`STMWindowApplet`、`STMWindowControlApplet`、`stm_view.py`）
+- [ ] 热化学结果（`thermo_result.py`）、分析总览（`AnalysisApplet`、`analysis_hub.py`）
+- [ ] K 点查看（`KpointsViewerApplet`；现为独立 GLUT 程序，阶段 3 决定是否并入 GLArea）
+
+**其他**
+- [ ] 设置（`general_settings.py`，含元素数据、MP key）
+- [ ] 帮助、使用教程、社区、致谢（`HelpApplet`、`help_page`、`community`、`acknowledgment`）
+- [ ] 数据库与资源（`DBApplet`、`ResourceHubApplet`）
+- [ ] 信息、提交、系统列表、每日状态（`InfoApplet`、`CommitApplet`、`system_list`、`daily_status`）
+- [ ] 聊天上下文复制（`ChatContextApplet`、`chat_context.py`）——与 AI 助手面板合并还是保留，届时问用户
+- [ ] macOS 专门处理（`gtk3/macos.py`）在 GTK4 下逐条复查，多数可删
+
+### 阶段 3：GLArea 3D 视图
+
+- [ ] 先调研并请用户决定 OpenGL 的调用方式：(a) Python 端用 PyOpenGL + numpy 写现代着色器；(b) 把 `src/` 里 C++ 的绘制代码改成在当前 GL context 中绘制，经 `_cp4vasp` 暴露给 GLArea。决定前不加依赖。
+- [ ] 原子（实例化球体）、键、晶胞、选择高亮、标签；光照与 1.x 的 Show 效果对比。
+- [ ] 鼠标交互与 Cairo 视图一致（同一套手势控制器）。
+- [ ] GL 不可用（无驱动、远程桌面）时自动退回 Cairo 视图，并在界面上提示。
+- [ ] 振动动画、XDATCAR 轨迹播放、等值面（`ChgcarSmear` 等）。
+- [ ] 去掉 FLTK 窗口和 GLUT K 点程序的路径（只在 V2 默认化之后删除）。
+
+### 阶段 4：AI 助手面板
+
+- [ ] 侧栏 AI 助手页：云端 / 本地切换、对话、发送；后台线程调用 `Assistant.ask`，用 `GLib.idle_add` 回到界面。
+- [ ] “待确认的修改”卡片实现 `confirm(tool, arguments)`：显示要改的内容和理由，确认 / 忽略。
+- [ ] 设置页：模型、effort、Ollama 地址；API key 走 `~/.p4vasp/anthropic_api_key` 或环境变量，界面不显示 key。
+- [ ] 默认关闭；未安装 `anthropic` 时云端选项给出安装提示。
+- [ ] 测试用假 provider（`test/testAIAssistant.py` 已有）；真实 API / Ollama 由用户在自己电脑上验证。
+
+### 阶段 5：打包、文档、发布 2.0.0
+
+- [ ] Windows：PyInstaller spec 改 GTK4 / Adw typelib 与 DLL，`p4vasp.exe`（界面）和 `p4v.exe`（命令行）保持；按 `doc/windows-update-workflow-zh.md` 在用户 Windows 电脑构建验证。
+- [ ] macOS / Linux 安装说明（`install/install.md`、`install/install.sh`）加 GTK4 依赖。
+- [ ] 用户界面指南（`doc/interface-guide-zh.md`）改为 V2 版本；`doc/GTK3-migration.md` 标为 1.x 历史。
+- [ ] 默认启动改为 V2，删除 GTK3 / Glade / FLTK 代码（需用户确认）。
+- [ ] 2.0.0：版本号、CHANGELOG、tag；何时合并到 `p4vasp-py3` 或另设发布分支，由用户决定（`AGENTS.md` 禁止未经指示合并 `gtk4` 或打 2.x tag）。
+
+## 5. 风险与待定
+
+- **GLArea 的 OpenGL 绑定**（阶段 3）：PyOpenGL 增加依赖但纯 Python 易维护；复用 C++ 代码保留现有画法但要改动原生扩展，并在每台设备重编译。
+- **TreeView 弃用**：GTK 4.10 起弃用但仍可用；先求能用，阶段 2 中逐个换成 ColumnView。
+- **Windows / macOS 的 GTK4 包体积和 GL 驱动**：未核验，阶段 0 之后尽早在用户设备上试一个最小窗口。
+- **测试截图**：GTK4 没有 `get_window()` 截图，测试辅助需要改成 `WidgetPaintable` 渲染。
+- **1.x 修复同步**：bug 修复先进 `p4vasp-py3` 再合并进 `gtk4`；合并时若改到已搬走的 GTK3 模块，要同时检查 V2 对应面板是否需要同样的修复。
+
+## 6. 进度记录
+
+| 日期 | 内容 | 证据 |
+|---|---|---|
+| 2026-12-13 | 写本清单；用户确认草图布局 | 助手只读普查（第 1 节）；未改任何 GTK 代码 |
