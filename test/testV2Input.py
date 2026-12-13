@@ -1,10 +1,12 @@
-"""V2 (GTK4) phase 2, 输入文件 group batch 1: INCAR and POTCAR pages.
+"""V2 (GTK4) phase 2, 输入文件 group: INCAR, POTCAR (batch 1), KPOINTS and 生成计算文件夹 (batch 2).
 
 INCAR: presets with the 1.x exclusive groups, standard sections, custom tags
 (errors in Chinese), MAGMOM / DFT+U from the current tab's species, save,
 reset, no tab. POTCAR: library, per-species choice (saved default, else the
 official recommendation), totals, 设为默认, 写到结构旁 (identical file left
 alone, a different one asks), refusal inside the library, save, unsaved tab.
+KPOINTS: VASP KSPACING rule, slab, manual mesh, Gamma / MP. Folder: POSCAR of
+the current frame plus the ticked files, no DESCRIPTION, never overwrites.
 
 Settings and the POTCAR library are synthetic (temporary folder), never the
 user's. Under Broadway or Xvfb only (see gtk4_harness.py). Optional argv[1]:
@@ -133,10 +135,64 @@ shot(window, 'v2-input-potcar.png')
 print('PASS POTCAR: recommendation, choice per species, totals, saved default, write beside (same / replace asks), '
       'refused inside the library, save')
 
+# ---- KPOINTS (new in V2) ------------------------------------------------------------------------
+from p4vasp import kpoints_mesh  # noqa: E402
+assert kpoints_mesh.mesh_from_spacing([[4.27, 0, 0], [0, 4.27, 0], [0, 0, 4.27]], 0.25) == [6, 6, 6]
+assert kpoints_mesh.mesh_from_spacing([[3, 0, 0], [0, 3, 0], [0, 0, 30]], 0.25, slab=True) == [9, 9, 1]
+panel.show('kpoints'); pump(.4)
+kp = panel.kpoints_page
+kt = lambda: input_panel.text_of(kp.preview)  # noqa: E731
+assert kt().splitlines()[2:4] == ['Gamma', '  6 6 6'], kt()  # |b| = 2π/4.27 = 1.471, / 0.25 → 6
+assert '216 个 k 点' in kp.info.get_text()
+kp.spacing.set_text('0.5')
+assert '  3 3 3' in kt()
+kp.slab.set_active(True)
+assert '  3 3 1' in kt()
+kp.spacing.set_text('0')
+assert kt() == '' and kp.status.has_css_class('error') and not kp.save_button.get_sensitive()
+kp.spacing.set_text('0.5')
+kp.by_spacing['manual'].set_active(True); pump(.1)
+assert [e.get_text() for e in kp.mesh] == ['3', '3', '1'] and kp.mesh_row.get_visible() and not kp.spacing_row.get_visible()
+kp.mesh[0].set_text('5'); kp.mesh[2].set_text('4')
+assert '  5 3 1' in kt()  # slab keeps N3 = 1
+kp.slab.set_active(False)
+kp.gamma['Monkhorst-Pack'].set_active(True); pump(.1)
+assert kt().splitlines()[2:4] == ['Monkhorst-Pack', '  5 3 4'], kt()
+kp.mesh[1].set_text('x')
+assert kp.status.has_css_class('error')
+kp.mesh[1].set_text('3')
+assert kp.save_to(str(work/'cuo'/'KPOINTS')) and (work/'cuo'/'KPOINTS').read_text() == kt()
+shot(window, 'v2-input-kpoints.png')
+print('PASS KPOINTS: spacing rule (VASP KSPACING), slab N3 = 1, manual mesh prefilled, Gamma / MP, errors, save')
+
+# ---- 生成计算文件夹 ------------------------------------------------------------------------------
+(work/'runs').mkdir()
+dialog = panel.generate(); pump(.2)
+assert dialog.name.get_text() == 'cuo_vasp' and Path(dialog.folder.get_text()) == source.parent
+dialog.folder.set_text(str(library))
+assert dialog.create() is None and dialog.error.get_visible()  # never inside the POTCAR library
+dialog.folder.set_text(str(work/'runs'))
+target = dialog.create(); pump(.2)
+assert sorted(p.name for p in target.iterdir()) == ['INCAR', 'KPOINTS', 'POSCAR', 'POTCAR']
+assert (target/'KPOINTS').read_text() == kt() and (target/'POTCAR').read_bytes().startswith(
+    (library/'Cu_pv'/'POTCAR').read_bytes())  # the choice made on the POTCAR page
+assert (target/'INCAR').read_text().startswith('SYSTEM = Cu2O test')
+assert structure_ops.parse_poscar((target/'POSCAR').read_text()).info.atomspertype == [2, 1]
+panel.include['POTCAR'].set_active(False); panel.include['INCAR'].set_active(False)
+dialog = panel.generate(); pump(.2)
+dialog.folder.set_text(str(work/'runs'))
+assert dialog.create() is None and dialog.error.get_visible()  # cuo_vasp exists: never overwritten
+dialog.name.set_text('cuo_k')
+target = dialog.create(); pump(.2)
+assert sorted(p.name for p in target.iterdir()) == ['KPOINTS', 'POSCAR'] and 'DESCRIPTION' not in str(list(target.iterdir()))
+panel.include['POTCAR'].set_active(True); panel.include['INCAR'].set_active(True)
+print('PASS generate folder: POSCAR of the current frame + INCAR / KPOINTS / POTCAR as on the pages, no DESCRIPTION, '
+      'never overwrites, refused inside the library')
+
 # Unsaved structure: no folder to write beside; following the current tab.
 window.open_structure(structure_ops.parse_poscar('O2\n1.0\n10 0 0\n0 10 0\n0 0 10\nO\n2\nCartesian\n5 5 5\n5 5 6.2\n'),
                       'O2 气相')
-window.select_section('input'); pump(.4)
+window.select_section('input'); panel.show('potcar'); pump(.4)
 assert page.species == ['O'] and not page.beside_button.get_sensitive() and page.save_button.get_sensitive()
 window.tabs.set_selected_page(window.tabs.get_page(view)); pump(.3)
 assert page.species == ['Cu', 'O']
@@ -153,4 +209,4 @@ b['DFT+U'].set_active(True)
 assert incar.status.has_css_class('error') and 'LDAUL' in incar.status.get_text(), incar.status.get_text()
 assert any(c.label == 'POTCAR 生成' for c in window.search.commands)
 print('PASS input pages follow the current tab; unsaved tab cannot write beside; no tab explains DFT+U')
-print('V2 input files INCAR and POTCAR: OK')
+print('V2 input files INCAR, POTCAR, KPOINTS and folder: OK')

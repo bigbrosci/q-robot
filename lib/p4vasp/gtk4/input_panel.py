@@ -1,9 +1,10 @@
-"""输入文件 (1.x INCAR generator and Generate POTCAR): pages that follow the current tab.
+"""输入文件 (1.x INCAR generator and Generate POTCAR, new KPOINTS): pages that follow the current tab.
 
 Decisions of 2026-12-13 (user): INCAR and POTCAR are migrated as pages (the
 1.x POTCAR dialog and the one-click POTCAR button of the structure window are
-one page); KPOINTS (new, batch 2) and 生成计算文件夹 (POSCAR + INCAR + KPOINTS +
-POTCAR, no DESCRIPTION; batch 2) follow; the 1.x New applet is not migrated.
+one page); KPOINTS is new (Gamma / Monkhorst-Pack, typed or from a k-point
+spacing); 生成计算文件夹 writes POSCAR + the ticked INCAR / KPOINTS / POTCAR (no
+DESCRIPTION) into a new folder; the 1.x New applet is not migrated.
 The species and the INCAR system name come from the frame shown in the current
 tab. Logic: the 1.x GTK-free `incar_generator` and `potcar` modules, so the
 files are the same as in 1.x.
@@ -228,6 +229,8 @@ class PotcarPage(InputPage):
         self.store = resource_store()
         self.combos, self.names = [], []
         self.species = []
+        self.picked = {}  # element: potential the user chose here (kept while switching tabs)
+        self._building = False
         self.box.append(caption('按当前标签的元素顺序拼 POTCAR。每个元素默认用你保存过的势，否则用 VASP 官方推荐；'
                                 '可逐个换，“设为默认”记住选择。'))
         self.box.append(self.source)
@@ -353,12 +356,18 @@ class PotcarPage(InputPage):
             names = [name for name in available if check_name(name) == element]
             combo = Gtk.DropDown.new_from_strings(names or ['（库里没有）'])
             default = symbol if symbol != element else (preferred(config, library, element) if library else '')
+            default = self.picked.get(element) if self.picked.get(element) in names else default
             combo.set_selected(names.index(default) if default in names else Gtk.INVALID_LIST_POSITION)
             combo.set_sensitive(bool(names))
-            combo.connect('notify::selected', lambda *_: self.update())
+            combo.connect('notify::selected', lambda c, _pspec, e=element, n=names: self.picked_changed(c, e, n))
             row = self.row(self.group, element, combo)
             self.combos.append(combo)
             self.names.append((names, row))
+        self.update()
+
+    def picked_changed(self, combo, element, names):
+        if combo.get_selected() < len(names):
+            self.picked[element] = names[combo.get_selected()]
         self.update()
 
     def choices(self):
@@ -493,6 +502,145 @@ def chinese_potcar(error):
     return text
 
 
+class KpointsPage(InputPage):
+    """KPOINTS (new in V2): Gamma / Monkhorst-Pack mesh, typed or from a k-point spacing and the tab's cell."""
+    title = 'KPOINTS'
+
+    def __init__(self, window):
+        super().__init__(window)
+        self._updating = False
+        self.box.append(caption('自动网格 KPOINTS。按 k 点间距时由当前标签的晶胞算 N_i = ⌈|b_i| / 间距⌉'
+                                '（|b_i| 含 2π，同 VASP 的 KSPACING），间距越小越密。'))
+        self.box.append(self.source)
+        self.heading('网格类型')
+        self.gamma = self.toggles((('Gamma', 'Gamma 中心（推荐）'), ('Monkhorst-Pack', 'Monkhorst-Pack')))
+        self.heading('网格')
+        self.by_spacing = self.toggles((('spacing', '按 k 点间距'), ('manual', '手填 N1 N2 N3')))
+        group = self.boxed()
+        self.spacing = self.entry('0.25', 6)
+        self.spacing_row = self.row(group, 'k 点间距 (1/Å)', self.spacing,
+                                    subtitle='VASP KSPACING 默认 0.5（较粗）；收敛请自己测试')
+        self.mesh = [self.entry('1', 3) for _ in range(3)]
+        self.mesh_row = self.row(group, 'N1 N2 N3', *self.mesh)
+        self.slab = Gtk.Switch()
+        self.row(group, '表面（N3 = 1）', self.slab, subtitle='第三个晶格矢量方向是真空时打开')
+        for widget in [self.spacing]+self.mesh:
+            widget.connect('changed', lambda *_: self.refresh())
+        self.slab.connect('notify::active', lambda *_: self.refresh())
+        self.info = caption('')
+        self.box.append(self.info)
+        self.heading('预览')
+        self.preview, scroller = text_view(False, 120)
+        self.box.append(scroller)
+        self.status = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        self.status.add_css_class('caption')
+        self.box.append(self.status)
+        line = Gtk.Box(spacing=6, homogeneous=True)
+        self.copy_button = Gtk.Button(label='复制')
+        self.copy_button.connect('clicked', lambda *_: self.copy(text_of(self.preview), 'KPOINTS'))
+        self.save_button = Gtk.Button(label='保存 KPOINTS…')
+        self.save_button.add_css_class('suggested-action')
+        self.save_button.connect('clicked', lambda *_: self.save())
+        line.append(self.copy_button)
+        line.append(self.save_button)
+        self.box.append(line)
+        self.mode_changed()
+
+    def toggles(self, items):
+        box = Gtk.Box(homogeneous=True)
+        box.add_css_class('linked')
+        buttons, group = {}, None
+        for key, label in items:
+            button = Gtk.ToggleButton(label=label, group=group, active=group is None)
+            group = group or button
+            button.connect('toggled', lambda b: b.get_active() and self.mode_changed())
+            buttons[key] = button
+            box.append(button)
+        self.box.append(box)
+        return buttons
+
+    def mode(self):
+        return 'Gamma' if self.gamma['Gamma'].get_active() else 'Monkhorst-Pack'
+
+    def spacing_mode(self):
+        return self.by_spacing['spacing'].get_active()
+
+    def mode_changed(self):
+        spacing = self.spacing_mode()
+        if not spacing and hasattr(self, 'last_mesh'):  # start typing from the mesh just shown
+            self._updating = True
+            try:
+                for entry, n in zip(self.mesh, self.last_mesh):
+                    entry.set_text(str(n))
+            finally:
+                self._updating = False
+        self.spacing_row.set_visible(spacing)
+        self.mesh_row.set_visible(not spacing)
+        if self.get_mapped():
+            self.refresh()
+
+    def text(self):
+        """KPOINTS text for the current tab; raises ValueError (in Chinese)."""
+        from p4vasp import kpoints_mesh
+        from p4vasp.mode_render import structure_data
+        view, structure = self.current()
+        cell = structure_data(structure)['cell'] if structure is not None else None
+        if self.spacing_mode():
+            if cell is None:
+                raise ValueError('按 k 点间距要有晶胞：先打开或建一个结构标签，或改成手填。')
+            mesh = kpoints_mesh.mesh_from_spacing(cell, self.spacing.get_text(), self.slab.get_active())
+            comment = 'k-spacing %s 1/A (p4vasp)' % self.spacing.get_text().strip()
+        else:
+            mesh = kpoints_mesh.parse_mesh([entry.get_text() for entry in self.mesh], self.slab.get_active())
+            comment = 'Automatic mesh (p4vasp)'
+        self.last_mesh = mesh
+        info = '网格 %d×%d×%d，共 %d 个 k 点（未计对称约化）' % (*mesh, mesh[0]*mesh[1]*mesh[2])
+        if cell is not None:
+            actual = kpoints_mesh.spacings(cell, mesh)
+            info += '；实际间距 %s 1/Å' % ' '.join('%.3f' % x for x in (actual[:2] if self.slab.get_active() else actual))
+        self.info.set_text(info)
+        return kpoints_mesh.kpoints_text(self.mode(), mesh, comment)
+
+    def refresh(self):
+        if self._updating or not hasattr(self, 'preview'):
+            return None
+        view, _ = self.current()
+        self.source.set_text('结构：%s' % view.document['title'] if view else '没有打开结构：只能手填网格。')
+        try:
+            text = self.text()
+        except ValueError as error:
+            self.preview.get_buffer().set_text('')
+            self.info.set_text('')
+            self.set_status(str(error), error=True)
+            for button in (self.copy_button, self.save_button):
+                button.set_sensitive(False)
+            return None
+        self.preview.get_buffer().set_text(text)
+        self.set_status('可以保存。')
+        for button in (self.copy_button, self.save_button):
+            button.set_sensitive(True)
+        return text
+
+    def save(self):
+        if self.refresh() is None:
+            return None
+        return self.save_dialog('保存 KPOINTS', 'KPOINTS', self.save_to)
+
+    def save_to(self, path):
+        text = self.refresh()
+        if text is None:
+            return False
+        try:
+            Path(path).write_text(text, encoding='utf-8')
+        except OSError as error:
+            self.set_status('保存失败：%s' % short_error(error), error=True)
+            return False
+        self.directory = Path(path).parent
+        self.set_status('已保存 %s' % path)
+        self.window.toast('已保存 %s' % path)
+        return True
+
+
 class InputPanel(Gtk.Box):
     """输入文件 section: INCAR / KPOINTS / POTCAR buttons over the pages."""
 
@@ -504,10 +652,8 @@ class InputPanel(Gtk.Box):
         self.potcar_page = PotcarPage(window)
         self.stack.add_named(self.incar_page, 'incar')
         self.stack.add_named(self.potcar_page, 'potcar')
-        later = Adw.StatusPage(title='KPOINTS', description='Gamma / Monkhorst-Pack 网格（手填或按 k 点间距由晶胞算）和'
-                                                          '“生成计算文件夹”在输入文件组第 2 批搬入。')
-        later.add_css_class('compact')
-        self.stack.add_named(later, 'kpoints')
+        self.kpoints_page = KpointsPage(window)
+        self.stack.add_named(self.kpoints_page, 'kpoints')
         switcher = Gtk.Box(homogeneous=True, margin_top=8, margin_start=12, margin_end=12)
         switcher.add_css_class('linked')
         self.buttons = {}
@@ -520,6 +666,18 @@ class InputPanel(Gtk.Box):
             self.buttons[name] = button
         self.append(switcher)
         self.append(self.stack)
+        self.append(Gtk.Separator())
+        bar = Gtk.Box(spacing=6, margin_top=6, margin_bottom=8, margin_start=12, margin_end=12)
+        self.include = {}
+        for name in ('INCAR', 'KPOINTS', 'POTCAR'):
+            self.include[name] = Gtk.CheckButton(label=name, active=True, tooltip_text='写进计算文件夹（按该页当前设置）')
+            bar.append(self.include[name])
+        self.folder_button = Gtk.Button(label='生成计算文件夹…', hexpand=True,
+                                        tooltip_text='新建文件夹：当前标签当前帧的 POSCAR，加上勾选的 INCAR、KPOINTS、POTCAR')
+        self.folder_button.add_css_class('suggested-action')
+        self.folder_button.connect('clicked', lambda *_: self.generate())
+        bar.append(self.folder_button)
+        self.append(bar)
         self.show('incar')
 
     def show(self, name):
@@ -532,10 +690,72 @@ class InputPanel(Gtk.Box):
         if isinstance(page, InputPage) and page.get_mapped():
             page.refresh()
 
+    def contents(self):
+        """Files of the folder; raises ValueError naming the page to fix."""
+        from io import StringIO
+        view = self.window.current_view()
+        if view is None or getattr(view, 'document', None) is None:
+            raise ValueError('先打开或建一个结构标签。')
+        stream = StringIO()
+        self.window.frame_structure(view).write(stream, newformat=1)
+        contents = {'POSCAR': stream.getvalue()}
+        if self.include['INCAR'].get_active():
+            text = self.incar_page.refresh()
+            if text is None:
+                raise ValueError('INCAR：%s' % self.incar_page.status.get_text())
+            contents['INCAR'] = text
+        if self.include['KPOINTS'].get_active():
+            try:
+                contents['KPOINTS'] = self.kpoints_page.text()
+            except ValueError as error:
+                raise ValueError('KPOINTS：%s' % error) from None
+        self.library = None
+        if self.include['POTCAR'].get_active():
+            page = self.potcar_page
+            page.refresh()
+            try:
+                contents['POTCAR'] = b''.join(record['data'] for record in page.records())
+            except (OSError, ValueError) as error:
+                raise ValueError('POTCAR：%s 或取消勾选 POTCAR。' % chinese_potcar(error)) from None
+            self.library = page.library()
+        return contents
+
+    def generate(self):
+        """生成计算文件夹: a new folder with POSCAR (current frame) and the ticked files; never overwrites."""
+        from p4vasp.ase_neb import write_folders
+        from p4vasp.gtk4.crystal_pages import safe_name
+        from p4vasp.gtk4.model_panel import InputFolderDialog
+        try:
+            contents = self.contents()
+        except ValueError as error:
+            self.window.toast(str(error))
+            return None
+        library = self.library
+        view = self.window.current_view()
+        document = view.document
+        parent = Path(self.window._folder(document)) if document['path'] else Path(document.get('folder') or Path.home())
+        name = safe_name(document['title'].split('/')[0].strip() or 'calc')+'_vasp'
+        files = '、'.join(contents)
+
+        def writer(folder, name):
+            if library is not None and Path(folder).expanduser().resolve().is_relative_to(library.resolve()):
+                raise ValueError('请选 POTCAR 库以外的文件夹。')
+            return write_folders(contents, folder, name)
+
+        def done(target):
+            self.window.toast('已在 %s 生成 %s' % (target, files), '打开 POSCAR', 'win.open-recent', str(target/'POSCAR'))
+        self.dialog = InputFolderDialog(self.window, '生成计算文件夹', name, parent,
+                                        '新建文件夹，写入 %s（POSCAR 是标签 %s 当前显示的那一帧；其余按各页当前设置）。' % (
+                                            files, document['title']), writer, done)
+        self.dialog.present(self.window)
+        return self.dialog
+
     def register(self, search):
         def go(name):
             self.window.select_section('input')
             self.show(name)
         search.add('INCAR 生成', '输入文件', lambda: go('incar'), 'incar preset 预设 参数 functional 泛函')
         search.add('POTCAR 生成', '输入文件', lambda: go('potcar'), 'potcar pseudopotential paw 赝势 势')
-        search.add('KPOINTS（第 2 批）', '输入文件', lambda: go('kpoints'), 'kpoints k 点 网格 monkhorst gamma')
+        search.add('KPOINTS 生成', '输入文件', lambda: go('kpoints'), 'kpoints k 点 网格 monkhorst gamma kspacing 间距')
+        search.add('生成计算文件夹（POSCAR + INCAR + KPOINTS + POTCAR）', '输入文件',
+                   lambda: (self.window.select_section('input'), self.generate()), 'folder calculation 文件夹 计算 输入')

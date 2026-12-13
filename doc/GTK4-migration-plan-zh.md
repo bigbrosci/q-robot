@@ -171,12 +171,14 @@ GTK3 → GTK4 不兼容的写法：
 | 1 | INCAR 生成器（`IncarApplet`，Edit › INCAR generator 与工具栏） | 搬，作为“INCAR”页：预设按钮（互斥组同 1.x）、标准段落、自定义参数、预览、复制、保存；逻辑沿用 `incar_generator` | 第 1 批完成 |
 | 2 | POTCAR 对话框（`gtk3/potcar.py` `PotcarDialog`） | 搬，作为“POTCAR”页：库（列表 + 浏览）、每个元素选势（显示 ZVAL / ENMAX）、设为默认、保存；库路径设置仍归“其他 · 设置” | 第 1 批完成 |
 | 3 | 结构窗口一键 POTCAR（`generate_from_view` + `PotcarSummary`） | 合并进 POTCAR 页：“写到结构旁”，相同不重写、不同先问，报告显示在页上 | 第 1 批完成 |
-| 4 | KPOINTS（1.x 没有生成器） | 新加“KPOINTS”页：Gamma / Monkhorst-Pack，手填 N1 N2 N3 或按 k 点间距由晶胞算，表面 k3 = 1，预览、保存 | 第 2 批 |
-| 5 | 旧“另存为文件夹”（POSCAR + INCAR + KPOINTS + DESCRIPTION） | 合并：组底部“生成计算文件夹…”写当前帧 POSCAR 和三页的结果（可勾选，不覆盖已有文件夹）；不要 DESCRIPTION | 第 2 批 |
+| 4 | KPOINTS（1.x 没有生成器） | 新加“KPOINTS”页：Gamma / Monkhorst-Pack，手填 N1 N2 N3 或按 k 点间距由晶胞算，表面 k3 = 1，预览、保存 | 第 2 批完成：按 k 点间距（同 VASP KSPACING，含 2π）或手填，表面 N3 = 1，显示 k 点总数和实际间距 |
+| 5 | 旧“另存为文件夹”（POSCAR + INCAR + KPOINTS + DESCRIPTION） | 合并：组底部“生成计算文件夹…”写当前帧 POSCAR 和三页的结果（可勾选，不覆盖已有文件夹）；不要 DESCRIPTION | 第 2 批完成：输入文件组底部勾选 INCAR / KPOINTS / POTCAR 再点“生成计算文件夹…” |
 | 6 | New（`NewApplet`，Edit › New） | 不要：选帧用“显示”页，名字即 INCAR 的 SYSTEM，写文件夹由第 5 项完成；1.x 菜单项不动，与已删除的左侧工具栏 New 的区分见 `deprecated/README` | — |
 | 7 | Info（Edit › Info） | 归“其他”组 | — |
 
 第 1 批说明：界面在 `gtk4/input_panel.py`（`InputPanel`、`IncarPage`、`PotcarPage`），逻辑用 1.x 不含 GTK 的 `incar_generator`、`potcar`，生成的 INCAR / POTCAR 与 1.x 相同。与 1.x 的差别：元素和 SYSTEM 取当前标签当前显示的那一帧（1.x 取打开计算的初始结构）；POTCAR 不再“打开另一个 POSCAR 取元素”（先把它开成标签），输出路径改为保存对话框，“写到结构旁”取代结构窗口的一键按钮且用页上当前的选择（初始即默认）；新建未保存的结构没有文件夹，只能用“保存 POTCAR…”。云端用合成赝势库测试。未验证：真实赝势库、Mac / Windows、保存对话框实际点选。
+
+第 2 批说明：KPOINTS 逻辑在不含 GTK 的 `p4vasp/kpoints_mesh.py`（N_i = max(1, ⌈|b_i| / 间距⌉)，|b_i| 含 2π，同 VASP KSPACING；网格上限 100），界面 `KpointsPage` 在 `gtk4/input_panel.py`：Gamma（默认）/ Monkhorst-Pack，按间距（默认 0.25 1/Å）或手填（切到手填时预填刚才算出的网格），表面开关使 N3 = 1，显示 k 点总数（未计对称约化）与实际间距，预览、复制、保存。生成计算文件夹：组底部勾选 INCAR / KPOINTS / POTCAR，POSCAR 总是写（当前标签当前帧），其余按各页当前设置（POTCAR 用页上的选择，切换标签后仍保留各元素的手动选择）；文件夹名默认“标签名_vasp”，位置默认在标签文件旁；不覆盖已有文件夹，不允许写进 POTCAR 库，不写 DESCRIPTION；出错时提示该改哪一页。输入文件组 7 项全部处理完。未验证：真实赝势库、Mac / Windows、对话框实际点选。
 
 **分析**（图形用 Cairo 的 `GraphCanvas`/`piddle`，改 draw 接口）
 - [ ] 收敛：能量、力、选定原子力（`EnergyConvergenceApplet`、`ForcesConvergenceApplet`、`SelForcesConvergenceApplet`）
@@ -247,6 +249,7 @@ GTK3 → GTK4 不兼容的写法：
 | 2026-12-13 | 加“旧功能不默认全搬”与“替换什么、保留什么”；阶段 0 完成（云端 Linux） | 云端 Linux、系统 Python 3.12：testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过，截图核对；无 GTK4 的 Python 3.13 正确 SKIP；testWelcomeGtk（GTK3）、`p4v.py --version`、依赖目录检查、testDependencySnapshot 通过。Mac/Windows 未验证 |
 | 2026-12-13 | Windows 上 `p4v.py --v2 --check` | 用户报告：MSYS2 UCRT64，worktree `~/p4vasp-gtk4`（gtk4 分支），GTK 4.24.1、libadwaita 1.10.0，输出 OK。未打包 |
 | 2026-12-13 | 阶段 1 完成（云端 Linux） | 云端 Linux、系统 Python 3.12、GTK 4.14.5 / libadwaita 1.5.0：testV2MainWindow、testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过；截图核对欢迎页、结构标签、社区对话框；1.x 回归 testWelcomeGtk、testCommunityGtk、testModernLook、testStructureViewSelection 通过，拖动结果与改动前逐值相同（合成事件对比）；testAIAssistant 通过（2 跳过）。Mac、Windows 未运行阶段 1 |
+| 2026-12-13 | 阶段 2 输入文件组第 2 批（KPOINTS、生成计算文件夹）完成，输入文件组处理完 | 云端 Linux：testV2Input（扩充）及其余 11 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --v2 --check` OK；截图核对 KPOINTS 页。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 输入文件组：用户定 7 项；第 1 批（INCAR、POTCAR）完成 | 云端 Linux：testV2Input（新，合成赝势库与临时设置）及其余 11 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；1.x testPotcar、testIncarGenerator OK；`p4v.py --v2 --check` OK；截图核对 INCAR、POTCAR 页。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 建模组第 5 批（AI 预优化）完成，建模组 8 项处理完 | 云端 Linux：testV2Relax（新，替身脚本；另用临时 ASE 环境以 EMT 真实跑通 `bin/mlip_relax.py`）及其余 10 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --v2 --check` OK；1.x testMlipRelax OK；截图核对预优化页。MACE / UMA 未实测。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 建模组第 4 批（NEB）完成 | 云端 Linux：testV2Neb（新，替身 worker；另用临时 ASE 环境真实 IDPP 跑通）及其余 9 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --v2 --check` OK；截图核对 NEB 页。本机无 POTCAR 库，写 POTCAR 只测了缺库时的提示。未改 1.x 文件 |
