@@ -50,10 +50,18 @@ GTK3 → GTK4 不兼容的写法：
 ## 2. 总体做法
 
 1. **新代码放新包**：`lib/p4vasp/gtk4/`（界面模块）。GTK3 和 GTK4 不能在同一个进程里加载，所以 GTK4 代码不得 import `p4vasp.gtk3`、`p4vasp.applet` 或任何 `gi.require_version('Gtk', '3.0')` 的模块。需要共用的非 GTK 逻辑先从 `gtk3/` 拆到不依赖 GTK 的模块里（例如 `community.py` 的二维码数据、`welcome.py` 的名言、`help_page.py` 的条目表）。
-2. **两套界面并存到功能对齐为止**：`gtk4` 分支上 `p4v.py` 默认仍启动 GTK3 界面；`p4v.py --v2`（或环境变量 `P4V_UI=gtk4`）启动新界面。不新增顶层脚本（`AGENTS.md`）。全部功能搬完、用户确认后，再把默认改成 V2，删除 `gtk3/`、`applet/`、`data/glade2/` 和 FLTK。
+2. **两套界面并存到功能对齐为止**：`gtk4` 分支上 `p4v.py` 默认仍启动 GTK3 界面；`p4v.py --v2` 启动新界面（在加载任何 GTK3 模块之前分流）。不新增顶层脚本（`AGENTS.md`）。全部功能搬完、用户确认后，再把默认改成 V2，删除 `gtk3/`、`applet/`、`data/glade2/` 和 FLTK。
 3. **不再用 Glade**：新界面在 Python 中直接建控件。旧 `.glade` 只作为布局参考，每搬一个面板就核对它原来有哪些控件和初始状态。
 4. **一个面板一个提交**：每搬完一个面板，加对应的 GTK4 测试，在本文打勾，更新记录写清楚在哪台设备、用什么显示后端验证。
-5. **测试不打扰桌面**：GTK4 可用 Broadway（`gtk4-broadwayd :7`，`GDK_BACKEND=broadway BROADWAY_DISPLAY=:7`）或 Xvfb；GLArea 在 Xvfb + Mesa llvmpipe 下可以渲染。macOS 上没有无头后端时，先征得用户同意或给命令让用户在方便时运行。
+5. **旧功能不默认全搬**（用户 2026-12-13 同意）：阶段 2 每搬一组之前，先列出这组的旧面板，由用户逐个决定“搬 / 合并 / 不要”。可能已无人使用的候选：旧 SQL 数据库导入（`DBApplet`、`SQLSystemPM`）、子 Z 矩阵编辑（`EditSubZMatApplet`）、提交（`CommitApplet`）。决定写进本文第 4 节对应条目。
+6. **测试不打扰桌面**：GTK4 可用 Broadway（`gtk4-broadwayd :7`，`GDK_BACKEND=broadway BROADWAY_DISPLAY=:7`）或 Xvfb；GLArea 在 Xvfb + Mesa llvmpipe 下可以渲染。macOS 上没有无头后端时，先征得用户同意或给命令让用户在方便时运行。
+
+## 2.1 替换什么、保留什么
+
+替换的是界面层，V1 的计算和功能保留，两个版本共用。
+
+- **替换 / 最终删除**：`lib/p4vasp/gtk3/`、`lib/p4vasp/applet/`、`data/glade2/` 与 `gtk3/glade.py`；兼容壳 `lib/gtk/`、`lib/pygtk.py`、`lib/gobject.py`、`lib/pango.py`；`piddle/piddleGTK3/`、`GraphCanvas_gtk1.py`、`AppletTree_old.py`；C++ 中的 FLTK 窗口部分（`VisFLWindow`、`VisWindow` 等）和 GLUT K 点程序；V2 定型后的 `deprecated/`。
+- **保留共用**：VASP 文件与结构读写（`Structure`、`ODPdom`、`SystemPM`、`cmatrix`、`_cp4vasp` 中与 FLTK 无关的部分），DOS / d-band / 振动 / 热化学 / 建模逻辑，Materials Project 导入，model worker，命令行 `p4v`（`p4v.exe`），`render_recipe`，元素数据、名言、二维码图片，AI 接口 `lib/p4vasp/ai/`。
 
 ## 3. 依赖
 
@@ -69,12 +77,13 @@ GTK3 → GTK4 不兼容的写法：
 
 ### 阶段 0：环境与骨架
 
-- [ ] 在云端 Linux 安装 GTK4 + libadwaita，确认 `gi.require_version('Gtk','4.0')`、`('Adw','1')` 可用，记录版本。
-- [ ] 依赖目录加 GTK4 / libadwaita 条目（`gui` 角色，仅 V2）。
-- [ ] 建 `lib/p4vasp/gtk4/__init__.py`（统一 `require_version`）和 `lib/p4vasp/gtk4/app.py`（`Adw.Application`，应用 ID 待定，如 `io.github.p4vasp.P4vasp`）。
-- [ ] `p4v.py --v2` 启动空主窗口；GTK3 默认启动不受影响。
-- [ ] GTK4 测试辅助：`test/gtk4_harness.py`（无头启动、事件泵、用 `Gtk.WidgetPaintable` 截图）。
-- [ ] 测试：`test/testV2Shell.py`（窗口能打开、标题、关闭后进程退出）。
+- [x] 在云端 Linux 安装 GTK4 + libadwaita，确认 `gi.require_version('Gtk','4.0')`、`('Adw','1')` 可用，记录版本（GTK 4.14.5、libadwaita 1.5.0，PyGObject 3.48.2，Python 3.12）。
+- [x] 依赖目录加 GTK4 / libadwaita 条目（`native` 中 `gtk4-libadwaita`，仅 V2）。
+- [x] 建 `lib/p4vasp/gtk4/__init__.py`（统一 `require_version`、最低版本检查）和 `lib/p4vasp/gtk4/app.py`（`Adw.Application`，应用 ID `io.github.p4vasp.P4vasp`，暂用 NON_UNIQUE，测试不需要 D-Bus）。
+- [x] `p4v.py --v2` 启动空主窗口；`p4v.py --v2 --check` 打开窗口、报告版本后退出（可在其他电脑上自检）；GTK3 默认启动不受影响。
+- [x] GTK4 测试辅助：`test/gtk4_harness.py`（无 GTK4 时 SKIP、事件泵、不阻塞地启动应用、用 `Gtk.WidgetPaintable` 截图）。
+- [x] 测试：`test/testV2Shell.py`（窗口、标题、主菜单、Ctrl+Q/Ctrl+W、退出关闭窗口、`--v2 --check` 子进程不加载 GTK3）。
+- [ ] 用户在 Mac（Homebrew）和 Windows（MSYS2）上运行 `p4v.py --v2 --check`，确认 GTK4 能装能开。
 
 ### 阶段 1：主窗口、菜单、打开文件、显示结构
 
@@ -88,6 +97,8 @@ GTK3 → GTK4 不兼容的写法：
 - [ ] 测试：打开示例 POSCAR 后标签页、导航、视图都显示结构；拖放；Ctrl+K 跳转；欢迎页二维码点击。
 
 ### 阶段 2：逐组搬面板
+
+每组开始前先列出旧面板，请用户逐个决定“搬 / 合并 / 不要”（第 2 节第 5 条）。
 
 每项对应旧 applet 或 `gtk3/` 模块；括号里是旧文件名。搬时核对旧控件的初始状态和相邻控件。
 
@@ -163,3 +174,4 @@ GTK3 → GTK4 不兼容的写法：
 | 日期 | 内容 | 证据 |
 |---|---|---|
 | 2026-12-13 | 写本清单；用户确认草图布局 | 助手只读普查（第 1 节）；未改任何 GTK 代码 |
+| 2026-12-13 | 加“旧功能不默认全搬”与“替换什么、保留什么”；阶段 0 完成（云端 Linux） | 云端 Linux、系统 Python 3.12：testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过，截图核对；无 GTK4 的 Python 3.13 正确 SKIP；testWelcomeGtk（GTK3）、`p4v.py --version`、依赖目录检查、testDependencySnapshot 通过。Mac/Windows 未验证 |

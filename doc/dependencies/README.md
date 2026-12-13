@@ -38,6 +38,8 @@ GUI不导入这三套科学库；DOS分析界面通过独立进程调用pymatgen
 
 profile只是记录者对该解释器角色的说明。选错profile不会替你切换Python，也不会安装所缺组件。清单中feature表示对应功能需要，并不代表任意启动方式都需要；transitive表示间接依赖，未直接import不能作为删除依据。
 
+V2（`gtk4`分支）另需GTK 4（≥4.14）和libadwaita（≥1.5），见catalog中`gtk4-libadwaita`；只在`p4v.py --v2`时加载，1.x不需要。2026-12-13在云端Linux用apt装`gir1.2-gtk-4.0`（4.14.5）、`gir1.2-adw-1`（1.5.0）、`libgtk-4-bin`验证；macOS／Windows未核验。系统包变化未另采快照（云端容器非基线设备）。
+
 GLUT尚有干净设备/平台声明待核验项，已经在catalog注明“pending”，没有编造包名或悄悄改变安装器。不要把“系统库能定位”写成“图形功能验收通过”。
 
 ## 日常使用
