@@ -162,9 +162,21 @@ GTK3 → GTK4 不兼容的写法：
 
 第 5 批说明：界面在 `gtk4/relax_page.py`（`RelaxPage`），后台任务在不含 GTK 的 `p4vasp/mlip_task.py`：把标签当前帧写成临时文件夹里的 POSCAR，用模型自己环境的 Python（`mlip_launcher.find_python`）隔离（`-I`）运行 1.x 的 `bin/mlip_relax.py --json`，再用同一个 Python 把 ASE 轨迹转成 POSCAR 文本（超过 300 帧均匀取帧，含首末帧），GUI 进程不需要 ASE；结果与命令行 `p4v relax` 相同。取消即终止进程，没有时间上限。保存到新文件夹写 POSCAR（优化后，可直接给 VASP）、POSCAR_initial、relax_mlip.traj、relax_mlip.json（命令行默认写在输入旁边，叫 POSCAR_mlip）；临时文件夹在结果作废或关窗时删除。缺模型环境时显示 `install-mlip.sh mace --cpu`（UMA 为 fairchem）。所有建模页都已搬入，“第 N 批”占位页已删除。云端用临时 ASE 环境以 EMT 测试势实测（`P4VASP_TEST_REAL_ASE=1`）。未验证：真实 MACE / UMA 模型（云端没有装 PyTorch 环境）、GPU、长时间优化、Mac / Windows。
 
-**输入文件**
-- [ ] INCAR（`IncarApplet`）、KPOINTS、POTCAR（`potcar.py`）
-- [ ] 新建计算（`NewApplet`，保持与已删除的左侧工具栏 New 快捷方式区分，见 `deprecated/README`）
+**输入文件**（用户 2026-12-13 决定：第 4 项 KPOINTS 新加，第 5 项去掉 DESCRIPTION，其余按助手建议；分两批：INCAR 与 POTCAR → KPOINTS 与生成计算文件夹）
+
+整组做法：三页（INCAR / KPOINTS / POTCAR）用切换按钮，都跟随当前标签的当前帧（元素、晶胞、名称）；保存单个文件用系统保存对话框（替换已有文件前询问），默认在标签文件旁。
+
+| # | 1.x | 决定 | 状态 |
+|---|---|---|---|
+| 1 | INCAR 生成器（`IncarApplet`，Edit › INCAR generator 与工具栏） | 搬，作为“INCAR”页：预设按钮（互斥组同 1.x）、标准段落、自定义参数、预览、复制、保存；逻辑沿用 `incar_generator` | 第 1 批完成 |
+| 2 | POTCAR 对话框（`gtk3/potcar.py` `PotcarDialog`） | 搬，作为“POTCAR”页：库（列表 + 浏览）、每个元素选势（显示 ZVAL / ENMAX）、设为默认、保存；库路径设置仍归“其他 · 设置” | 第 1 批完成 |
+| 3 | 结构窗口一键 POTCAR（`generate_from_view` + `PotcarSummary`） | 合并进 POTCAR 页：“写到结构旁”，相同不重写、不同先问，报告显示在页上 | 第 1 批完成 |
+| 4 | KPOINTS（1.x 没有生成器） | 新加“KPOINTS”页：Gamma / Monkhorst-Pack，手填 N1 N2 N3 或按 k 点间距由晶胞算，表面 k3 = 1，预览、保存 | 第 2 批 |
+| 5 | 旧“另存为文件夹”（POSCAR + INCAR + KPOINTS + DESCRIPTION） | 合并：组底部“生成计算文件夹…”写当前帧 POSCAR 和三页的结果（可勾选，不覆盖已有文件夹）；不要 DESCRIPTION | 第 2 批 |
+| 6 | New（`NewApplet`，Edit › New） | 不要：选帧用“显示”页，名字即 INCAR 的 SYSTEM，写文件夹由第 5 项完成；1.x 菜单项不动，与已删除的左侧工具栏 New 的区分见 `deprecated/README` | — |
+| 7 | Info（Edit › Info） | 归“其他”组 | — |
+
+第 1 批说明：界面在 `gtk4/input_panel.py`（`InputPanel`、`IncarPage`、`PotcarPage`），逻辑用 1.x 不含 GTK 的 `incar_generator`、`potcar`，生成的 INCAR / POTCAR 与 1.x 相同。与 1.x 的差别：元素和 SYSTEM 取当前标签当前显示的那一帧（1.x 取打开计算的初始结构）；POTCAR 不再“打开另一个 POSCAR 取元素”（先把它开成标签），输出路径改为保存对话框，“写到结构旁”取代结构窗口的一键按钮且用页上当前的选择（初始即默认）；新建未保存的结构没有文件夹，只能用“保存 POTCAR…”。云端用合成赝势库测试。未验证：真实赝势库、Mac / Windows、保存对话框实际点选。
 
 **分析**（图形用 Cairo 的 `GraphCanvas`/`piddle`，改 draw 接口）
 - [ ] 收敛：能量、力、选定原子力（`EnergyConvergenceApplet`、`ForcesConvergenceApplet`、`SelForcesConvergenceApplet`）
@@ -235,6 +247,7 @@ GTK3 → GTK4 不兼容的写法：
 | 2026-12-13 | 加“旧功能不默认全搬”与“替换什么、保留什么”；阶段 0 完成（云端 Linux） | 云端 Linux、系统 Python 3.12：testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过，截图核对；无 GTK4 的 Python 3.13 正确 SKIP；testWelcomeGtk（GTK3）、`p4v.py --version`、依赖目录检查、testDependencySnapshot 通过。Mac/Windows 未验证 |
 | 2026-12-13 | Windows 上 `p4v.py --v2 --check` | 用户报告：MSYS2 UCRT64，worktree `~/p4vasp-gtk4`（gtk4 分支），GTK 4.24.1、libadwaita 1.10.0，输出 OK。未打包 |
 | 2026-12-13 | 阶段 1 完成（云端 Linux） | 云端 Linux、系统 Python 3.12、GTK 4.14.5 / libadwaita 1.5.0：testV2MainWindow、testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过；截图核对欢迎页、结构标签、社区对话框；1.x 回归 testWelcomeGtk、testCommunityGtk、testModernLook、testStructureViewSelection 通过，拖动结果与改动前逐值相同（合成事件对比）；testAIAssistant 通过（2 跳过）。Mac、Windows 未运行阶段 1 |
+| 2026-12-13 | 阶段 2 输入文件组：用户定 7 项；第 1 批（INCAR、POTCAR）完成 | 云端 Linux：testV2Input（新，合成赝势库与临时设置）及其余 11 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；1.x testPotcar、testIncarGenerator OK；`p4v.py --v2 --check` OK；截图核对 INCAR、POTCAR 页。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 建模组第 5 批（AI 预优化）完成，建模组 8 项处理完 | 云端 Linux：testV2Relax（新，替身脚本；另用临时 ASE 环境以 EMT 真实跑通 `bin/mlip_relax.py`）及其余 10 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --v2 --check` OK；1.x testMlipRelax OK；截图核对预优化页。MACE / UMA 未实测。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 建模组第 4 批（NEB）完成 | 云端 Linux：testV2Neb（新，替身 worker；另用临时 ASE 环境真实 IDPP 跑通）及其余 9 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --v2 --check` OK；截图核对 NEB 页。本机无 POTCAR 库，写 POTCAR 只测了缺库时的提示。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 建模组第 3 批（吸附）完成 | 云端 Linux：testV2Adsorption（新）及其余 V2 测试在 Xvfb 与 gtk4-broadwayd 下通过；`p4v.py --v2 --check` OK；截图核对吸附页。未改 1.x 文件 |

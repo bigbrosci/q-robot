@@ -11,7 +11,8 @@
 through `MainWindow.edit`, which keeps five undo steps per tab and marks the tab
 as changed (● in its title) until the structure is saved.
 建模 (`model_panel`) builds structures that open as new unsaved tabs (no file
-until 另存为). The other sections say which phase brings them.
+until 另存为). 输入文件 (`input_panel`) writes INCAR and POTCAR for the current tab.
+The other sections say which phase brings them.
 """
 import os
 import threading
@@ -23,6 +24,7 @@ from p4vasp import structure_ops
 from p4vasp.gtk4 import community, documents
 from p4vasp.gtk4.edit_panel import EditPanel
 from p4vasp.gtk4.model_panel import ModelPanel
+from p4vasp.gtk4.input_panel import InputPanel
 from p4vasp.gtk4.tool_pages import MeasurePage, MovePage, RotatePage
 from p4vasp.gtk4.search import CommandSearch
 from p4vasp.gtk4.structure_view import StructureView
@@ -38,7 +40,6 @@ SECTIONS = (
 )
 # Not yet migrated: (title, tools as in the mockup, phase that brings them).
 PLANNED = {
-    'input': ('输入文件', 'INCAR、KPOINTS、POTCAR', '阶段 2'),
     'analysis': ('分析', 'DOS、能带、收敛、振动、STM', '阶段 2'),
     'ai': ('AI 助手', '云端（Claude）与本地（Ollama）模型，改文件前先确认', '阶段 4'),
 }
@@ -105,6 +106,8 @@ class MainWindow(Adw.ApplicationWindow):
         self.panel.add_named(self._structure_panel(), 'struct')
         self.model_panel = ModelPanel(self)
         self.panel.add_named(self.model_panel, 'model')
+        self.input_panel = InputPanel(self)
+        self.panel.add_named(self.input_panel, 'input')
         for name, (title, tools, phase) in PLANNED.items():
             page = Adw.StatusPage(title=title, description='%s\n\n%s 搬入 V2；现在请用 1.x 界面（p4v.py）。' % (tools, phase))
             page.add_css_class('compact')
@@ -194,6 +197,7 @@ class MainWindow(Adw.ApplicationWindow):
         s.add('移动 / 复制原子', '结构 · 移动', lambda: self.show_struct_page('move'), 'move copy translate 移动 复制 平移')
         s.add('POSCAR 文本', '结构 · 编辑', lambda: (self.show_struct_page('edit'), self.edit_panel.atom_stack.set_visible_child_name('text')), 'poscar text 文本')
         self.model_panel.register(s)
+        self.input_panel.register(s)
         for name, (title, tools, phase) in PLANNED.items():
             for tool in tools.split('、'):
                 if tool and '（' not in tool:
@@ -413,6 +417,7 @@ class MainWindow(Adw.ApplicationWindow):
         for page in (self.rotate_page, self.move_page):
             page.refresh()
         self.update_selection(view)
+        self.input_panel.refresh()
 
     def _on_view(self, apply):
         """Apply a panel change to the current tab (not while the panel is being synced)."""
@@ -507,6 +512,7 @@ class MainWindow(Adw.ApplicationWindow):
             self._sync_steps(view)
         finally:
             self._syncing = False
+        self.input_panel.refresh()
 
     def toggle_play(self):
         if self.play_source is not None:
