@@ -1,5 +1,5 @@
-"""V2 (GTK4) phase 0: the empty main window opens, has the header bar and main
-menu, Ctrl+Q quits, and `p4v.py --v2 --check` starts without loading GTK3.
+"""V2 (GTK4): the main window opens with the header bar and main menu, shortcuts
+are set, Ctrl+Q quits, and `p4v.py --v2 --check` starts without loading GTK3.
 
 Under Broadway or Xvfb only (see gtk4_harness.py). Optional argv[1]: screenshot path.
 """
@@ -21,13 +21,15 @@ window = app.window
 assert isinstance(window, Adw.ApplicationWindow) and window.get_mapped()
 assert window.get_title() == TITLE
 assert isinstance(window.header, Adw.HeaderBar)
-assert window.header.get_title_widget().get_title() == TITLE
-labels = [window.menu_button.get_menu_model().get_item_attribute_value(i, 'label').unpack()
-          for i in range(window.menu_button.get_menu_model().get_n_items())]
-assert labels == ['关闭窗口', '退出'], labels
-assert window.status.get_title() == '欢迎使用 p4vasp 2'
+model = window.menu_button.get_menu_model()
+labels = [model.get_item_link(i, 'section').get_item_attribute_value(j, 'label').unpack()
+          for i in range(model.get_n_items())
+          for j in range(model.get_item_link(i, 'section').get_n_items())]
+assert labels == ['打开文件…', '关闭标签', '帮助与社区', '使用教程', '关于 p4vasp', '退出'], labels
 assert app.get_accels_for_action('app.quit') == ['<Control>q']
-assert app.get_accels_for_action('window.close') == ['<Control>w']
+assert app.get_accels_for_action('win.close-tab') == ['<Control>w']
+assert app.get_accels_for_action('win.open') == ['<Control>o']
+assert app.get_accels_for_action('win.search') == ['<Control>k']
 
 if len(sys.argv) > 1:
     pump(.5)

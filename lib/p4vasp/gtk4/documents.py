@@ -1,0 +1,81 @@
+"""Opening calculation files for V2 (no GTK): structure, display data and recent files.
+
+The same readers as 1.x (`p4vasp.SystemPM.getSystem`); like the 1.x startup
+preview, the initial structure of each file is shown.
+"""
+import json
+import os
+from pathlib import Path
+
+from p4vasp.dropped_paths import resolve, same_path  # noqa: F401  (used by the window)
+
+RECENT_LIMIT = 8
+
+
+class OpenError(Exception):
+    """A file that cannot be shown as a structure."""
+
+
+def load(path):
+    """Read path; returns dict(path, title, system, structure, data). Runs in a worker thread."""
+    from p4vasp.SystemPM import getSystem
+    from p4vasp.mode_render import structure_data
+
+    path = os.path.abspath(os.fspath(path))
+    system = getSystem(path)
+    structure = system.INITIAL_STRUCTURE
+    if structure is None or not len(structure):
+        raise OpenError('不是可读的结构文件：%s' % path)
+    return dict(path=path, title=title_for(path), system=system, structure=structure,
+                data=structure_data(structure))
+
+
+def title_for(path):
+    """Tab title: folder/file, as in the mockup (Cu111_CO/POSCAR); a calculation folder is 'name/'."""
+    path = Path(path)
+    if path.is_dir():
+        return path.name+'/'
+    return '%s/%s' % (path.parent.name, path.name) if path.parent.name else path.name
+
+
+def summary(structure, data):
+    """Rows (label, value) for the structure information panel."""
+    symbols = data['symbols']
+    counts = {}
+    for symbol in symbols:
+        counts[symbol] = counts.get(symbol, 0)+1
+    cell = data['cell']
+    lengths = [sum(x*x for x in vector)**.5 for vector in cell]
+    a, b, c = cell
+    volume = abs(a[0]*(b[1]*c[2]-b[2]*c[1])-a[1]*(b[0]*c[2]-b[2]*c[0])+a[2]*(b[0]*c[1]-b[1]*c[0]))
+    rows = [('原子数', str(len(symbols))),
+            ('元素', ' '.join('%s%d' % item for item in counts.items())),
+            ('晶格 a, b, c (Å)', ', '.join('%.3f' % x for x in lengths)),
+            ('体积 (Å³)', '%.2f' % volume)]
+    if data.get('constrained'):
+        rows.append(('固定原子', str(len(data['constrained']))))
+    return rows
+
+
+def recent_file():
+    return Path.home()/'.p4vasp'/'v2_recent.json'
+
+
+def recent():
+    """Recently opened paths, newest first, that still exist."""
+    try:
+        paths = json.loads(recent_file().read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return []
+    return [p for p in paths if isinstance(p, str) and os.path.exists(p)][:RECENT_LIMIT]
+
+
+def remember(path):
+    paths = [os.path.abspath(path)]+[p for p in recent() if not same_path(p, path)]
+    target = recent_file()
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(paths[:RECENT_LIMIT], ensure_ascii=False, indent=1), encoding='utf-8')
+    except OSError:
+        pass  # the list is a convenience; opening the file already succeeded
+    return paths[:RECENT_LIMIT]

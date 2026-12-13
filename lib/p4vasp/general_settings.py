@@ -44,6 +44,10 @@ def dark_mode_active():
     """True when p4vasp draws in dark mode (Appearance dark, or system and the platform is dark)."""
     value = appearance()
     if value == 'system':
+        import sys
+        if 'p4vasp.gtk4' in sys.modules:  # V2: never load GTK3 into a GTK4 process
+            from p4vasp.gtk4 import Adw
+            return Adw.StyleManager.get_default().get_dark()
         from p4vasp.gtk3.theme import system_prefers_dark
         return system_prefers_dark()
     return value == 'dark'

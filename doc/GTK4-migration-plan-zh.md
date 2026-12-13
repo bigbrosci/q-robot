@@ -87,14 +87,17 @@ GTK3 → GTK4 不兼容的写法：
 
 ### 阶段 1：主窗口、菜单、打开文件、显示结构
 
-- [ ] 主窗口框架按草图：`Adw.HeaderBar`（打开、Ctrl+K 搜索框、主菜单）、文档标签 `Adw.TabView`、左侧五组导航（结构 / 建模 / 输入文件 / 分析 / AI 助手）、中间视图、右侧面板。
-- [ ] 主菜单（`Gio.Menu`）：设置、帮助与社区、使用教程、关于；快捷键用 `Gio.SimpleAction` + `set_accels_for_action`。
-- [ ] 打开文件：`Gtk.FileDialog`、拖放（`Gtk.DropTarget`，对应旧 `gtk3/file_drop.py`）、最近打开列表；支持 POSCAR、CONTCAR、vasprun.xml、OUTCAR、XDATCAR（与 1.x 一致）。
-- [ ] 欢迎页：名言、三个二维码（QQ群、公众号、大师兄科研群），点击放大（共用 `community` 数据）。
-- [ ] 结构显示（Cairo 后备视图先做）：把 `gtk3/structure_view.py` / `mode_view.py` 的绘图搬到 `set_draw_func`；旋转、缩放、平移用手势控制器；俯视 / 侧视 / 正视按钮。
-- [ ] 结构信息面板（原子数、晶格、元素）。
-- [ ] Ctrl+K 功能搜索（草图中的搜索框）：搜索所有面板和命令，回车跳转。
-- [ ] 测试：打开示例 POSCAR 后标签页、导航、视图都显示结构；拖放；Ctrl+K 跳转；欢迎页二维码点击。
+- [x] 主窗口框架按草图：`Adw.HeaderBar`（打开＋最近打开、Ctrl+K 搜索框、主菜单）、文档标签 `Adw.TabView`（欢迎页固定为图标标签，不能关）、左侧五组导航（结构 / 建模 / 输入文件 / 分析 / AI 助手）、中间视图、右侧面板、底部状态行、出错用 Toast。未搬的组显示“阶段 N 搬入，现在请用 1.x”。
+- [x] 主菜单（`Gio.Menu`）：打开、关闭标签、帮助与社区、使用教程、关于、退出；快捷键 Ctrl+O / Ctrl+W（关标签）/ Ctrl+K / Ctrl+Q。“设置”放到阶段 2（随 `general_settings` 一起搬）；外观（浅色 / 深色 / 跟随系统）已按 1.x 设置应用到 `Adw.StyleManager`。
+- [x] 打开文件：`Gtk.FileDialog`（多选）、拖放（`Gtk.DropTarget` + `Gdk.FileList`）、最近打开（`~/.p4vasp/v2_recent.json`，最多 8 个）；读取在后台线程，用与 1.x 相同的 `getSystem` 与文件夹规则（`dropped_paths.resolve`），显示初始结构（同 1.x 启动预览）。`p4v.py --v2 文件或文件夹…` 启动时打开。已打开的文件再打开只切换标签。
+- [x] 欢迎页：名言、三个二维码（QQ群、公众号、大师兄科研群），点击放大，QQ 群可复制群号；画法与 1.x 共用（`p4vasp/welcome_art.py`）。
+- [x] 结构显示（Cairo 后备视图）：1.x 绘图拆到 `p4vasp/mode_render.py`（`ModeRenderer`，1.x `gtk3/mode_view.py` 继承它），V2 `gtk4/structure_view.py` 用 `set_draw_func` + `GestureDrag` / `EventControllerScroll`；俯视 / 侧视 / 正视 / 适合窗口；显示晶胞、显示化学键开关。
+- [x] 结构信息面板（文件、原子数、元素、晶格长度、体积、固定原子数）。
+- [x] Ctrl+K 功能搜索：按名称或关键词匹配，回车执行第一项，Esc 清空；包括各组、视图按钮、帮助，以及尚未搬入的工具（跳到对应组并标明阶段）。
+- [x] 测试：`test/testV2MainWindow.py`（欢迎页、二维码点击与复制、打开文件夹和文件、重复打开、拖放坏文件、视图按钮与鼠标、开关、搜索、社区 / 教程 / 关于对话框、关标签、未加载 GTK3），`test/testV2Shell.py` 更新菜单与快捷键。
+- [ ] 未做 / 未验证：搜索结果弹出层不在窗口截图里（测试只检查结果列表）；文件对话框只在代码中调用，未实际点选；Mac 未运行；大文件（大 vasprun.xml）读取速度未测。
+
+共用模块（2026-12-13 从 `gtk3/` 拆出，1.x 行为不变）：`p4vasp/mode_render.py`（绘图、`structure_data`）、`p4vasp/community_data.py`（联系方式、二维码、中文字体、教程网址）、`p4vasp/welcome_art.py`（欢迎页画法）；`gtk3/` 里原模块保留同名导入。**合并提醒**：`p4vasp-py3` 上对 `gtk3/mode_view.py`、`gtk3/community.py`、`gtk3/welcome.py` 的修复合并进 `gtk4` 时会冲突，要改到对应的共用模块里。`general_settings.dark_mode_active` 在 V2 进程中改用 `Adw.StyleManager`，不加载 GTK3。
 
 ### 阶段 2：逐组搬面板
 
@@ -176,3 +179,4 @@ GTK3 → GTK4 不兼容的写法：
 | 2026-12-13 | 写本清单；用户确认草图布局 | 助手只读普查（第 1 节）；未改任何 GTK 代码 |
 | 2026-12-13 | 加“旧功能不默认全搬”与“替换什么、保留什么”；阶段 0 完成（云端 Linux） | 云端 Linux、系统 Python 3.12：testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过，截图核对；无 GTK4 的 Python 3.13 正确 SKIP；testWelcomeGtk（GTK3）、`p4v.py --version`、依赖目录检查、testDependencySnapshot 通过。Mac/Windows 未验证 |
 | 2026-12-13 | Windows 上 `p4v.py --v2 --check` | 用户报告：MSYS2 UCRT64，worktree `~/p4vasp-gtk4`（gtk4 分支），GTK 4.24.1、libadwaita 1.10.0，输出 OK。未打包 |
+| 2026-12-13 | 阶段 1 完成（云端 Linux） | 云端 Linux、系统 Python 3.12、GTK 4.14.5 / libadwaita 1.5.0：testV2MainWindow、testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过；截图核对欢迎页、结构标签、社区对话框；1.x 回归 testWelcomeGtk、testCommunityGtk、testModernLook、testStructureViewSelection 通过，拖动结果与改动前逐值相同（合成事件对比）；testAIAssistant 通过（2 跳过）。Mac、Windows 未运行阶段 1 |

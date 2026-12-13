@@ -4,27 +4,8 @@ from dataclasses import dataclass
 from p4vasp.Structure import physical_geometry
 from p4vasp.gtk3 import Gtk,Gdk
 from p4vasp.gtk3.mode_view import ModeView, _multiply, _show_rotation
+from p4vasp.mode_render import structure_data  # noqa: F401  (re-exported)
 from p4vasp.Selection import selection
-
-
-def structure_data(source):
-    """Make a Cartesian rendering copy and retain its selective dynamics flags."""
-    from p4vasp.atom_movement import positive_mass
-    from p4vasp.util import getAtomtypes
-    from p4vasp.viewer_style import display_radius
-
-    positions, cell = physical_geometry(source)
-    records = [source.getRecordForAtom(i) for i in range(len(source))]
-    symbols = [str(record.element).strip() for record in records]
-    table=getAtomtypes();radii=[];colors=[];masses=[]
-    for symbol, atom in zip(symbols, records):
-        record=table.getRecordForElement(symbol)
-        masses.append(positive_mass(atom) or positive_mass(record))
-        radii.append(display_radius(record) if record is not None else .7)
-        colors.append([record.red,record.green,record.blue] if record is not None else [1.,1.,1.])
-    constrained = {i for i, flags in enumerate(source.selective) if not all(flags)} if source.isSelective() else set()
-    return dict(symbols=symbols, positions=positions, cell=cell, radii=radii,
-                colors=colors, constrained=constrained, masses=masses)
 
 
 @dataclass
