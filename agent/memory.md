@@ -2,6 +2,12 @@
 
 Last updated: 2026-12-13 (1.0.7 released). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
 
+## V2 GTK4 迁移（2026-12-13，用户决定）
+
+- 新分支 `gtk4`（从 `p4vasp-py3` 的 9eea80f 之后建）做 V2：全部迁移到 GTK4，将来为 2.0.0。`p4vasp-py3` 上的 1.x 继续只修 bug。分支规则写入 AGENTS.md。
+- 待用户决定：(1) 与 12-08 “新可视化放 qrob_v3”的关系；(2) 3D 窗口：保留 C++ FLTK／改 GTK4 GLArea／扩展 Cairo `gtk3/mode_view.py`；(3) 布局保持原样还是重新设计。决定后先写迁移清单到 `doc/`，再做第一阶段（主窗口、菜单、打开文件、显示结构）。尚未改任何 GTK 代码，无自动开工授权。
+- 规模参考（2026-12-13 统计）：Python 约 6.2 万行，81 个文件经 `p4vasp.gtk3`，44 个 applet，106 个 Glade 2 文件，`gtk3/glade.py` 约 550 行；`show_all` 84 处、TreeView 62 处、Toolbar 26 处；C++ FLTK/OpenGL `src/Vis*.cpp` 9 个。
+
 ## 1.0.7（2026-12-13）：Windows 命令行程序改名 p4v.exe
 
 - Windows 命令行 EXE 为 `p4v.exe`（spec `name='p4v'`；原 `p4vasp-console.exe`），图形界面 `p4vasp.exe` 不变；README 有可选 PATH 步骤；网站已同步。tag `v1.0.7`（→ `8ef72fa`）由用户在本机推送，已核对远程与本机一致。
