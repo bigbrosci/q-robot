@@ -26,8 +26,54 @@ def load(path):
     structure = system.INITIAL_STRUCTURE
     if structure is None or not len(structure):
         raise OpenError('不是可读的结构文件：%s' % path)
+    data = structure_data(structure)
     return dict(path=path, title=title_for(path), system=system, structure=structure,
-                data=structure_data(structure))
+                data=data, frames=frames(system), cache={('initial', 0): data})
+
+
+def frames(system):
+    """Structures the file offers, as (key, label, count): initial, final, trajectory.
+
+    Same choices as the 1.x Control panel (initial / final positions, XDATCAR or
+    relaxation sequence). A POSCAR folder has a final structure only when CONTCAR exists.
+    """
+    from p4vasp.SystemPM import OldSystemPM, PoscarSystemPM, XdatcarSystemPM, XMLSystemPM
+    found = [('initial', '初始结构', 1)]
+    final = False
+    if isinstance(system, (PoscarSystemPM, OldSystemPM)):
+        final = os.path.isfile(os.path.join(system.PATH, 'CONTCAR'))
+    elif isinstance(system, (XdatcarSystemPM, XMLSystemPM)):
+        try:
+            final = system.FINAL_STRUCTURE is not None
+        except Exception:
+            final = False
+    if final:
+        found.append(('final', '最终结构', 1))
+    if isinstance(system, (XdatcarSystemPM, XMLSystemPM)):
+        try:
+            sequence = system.STRUCTURE_SEQUENCE_L
+            count = len(sequence) if sequence is not None else 0
+        except Exception:
+            count = 0
+        if count > 1:
+            label = 'XDATCAR 轨迹' if isinstance(system, XdatcarSystemPM) else '离子步'
+            found.append(('sequence', label, count))
+    return found
+
+
+def frame_data(document, key, step=0):
+    """Display data of one frame (cached per document)."""
+    from p4vasp.mode_render import structure_data
+    cache = document.setdefault('cache', {})
+    index = (key, step if key == 'sequence' else 0)
+    if index not in cache:
+        system = document['system']
+        structure = {'initial': lambda: system.INITIAL_STRUCTURE, 'final': lambda: system.FINAL_STRUCTURE,
+                     'sequence': lambda: system.STRUCTURE_SEQUENCE_L[step]}[key]()
+        if len(cache) > 400:
+            cache.clear()
+        cache[index] = structure_data(structure)
+    return cache[index]
 
 
 def title_for(path):

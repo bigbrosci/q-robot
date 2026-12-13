@@ -154,6 +154,12 @@ class MainWindow(Adw.ApplicationWindow):
         s.add('适合窗口', '结构 · 显示', self.fit_view, 'fit zoom')
         s.add('显示晶胞', '结构 · 显示', lambda: self.cell_switch.set_active(not self.cell_switch.get_active()), 'cell')
         s.add('显示化学键', '结构 · 显示', lambda: self.bond_switch.set_active(not self.bond_switch.get_active()), 'bond')
+        s.add('透视', '结构 · 显示', lambda: self.perspective_switch.set_active(not self.perspective_switch.get_active()), 'perspective')
+        s.add('选择原子', '结构 · 选择', lambda: self.selection_entry.grab_focus(), 'select selection 选择')
+        s.add('清空选择', '结构 · 选择', self.clear_selection, 'clear selection')
+        for mode, label in (('hide', '隐藏选中'), ('show-only', '只显示选中'), ('all', '全部显示')):
+            s.add(label, '结构 · 显示', lambda m=mode: self.show_hide(m), 'hide show 隐藏')
+        s.add('播放轨迹', '结构 · 帧', self.toggle_play, 'play xdatcar trajectory 轨迹 帧')
         for name, (title, tools, phase) in PLANNED.items():
             for tool in tools.split('、'):
                 if tool and '（' not in tool:
@@ -164,39 +170,143 @@ class MainWindow(Adw.ApplicationWindow):
 
     # ---- structure panel --------------------------------------------------------
     def _structure_panel(self):
+        """结构 · 显示: selection, frames, view, display options, show/hide, information.
+
+        Every control acts on the current tab; switching tabs reads that tab's state back.
+        """
+        self._syncing = False
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=12, margin_bottom=12,
                       margin_start=12, margin_end=12)
         title = Gtk.Label(label='结构 · 显示', xalign=0)
         title.add_css_class('title-4')
         box.append(title)
+
+        def heading(text):
+            label = Gtk.Label(label=text, xalign=0, margin_top=4)
+            label.add_css_class('heading')
+            box.append(label)
+
+        def boxed():
+            group = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+            group.add_css_class('boxed-list')
+            box.append(group)
+            return group
+
+        def row(group, label, widget, subtitle=None):
+            item = Adw.ActionRow(title=label, subtitle=subtitle or '')
+            item.add_suffix(widget)
+            if isinstance(widget, Gtk.Switch):
+                item.set_activatable_widget(widget)
+            group.append(item)
+            return item
+
+        # Selection (1.x Selection box: zero-based indices, ranges, element names)
+        heading('选择')
+        line = Gtk.Box(spacing=6)
+        self.selection_entry = Gtk.Entry(hexpand=True, placeholder_text='all、0-9、Cu（序号从 0 起）')
+        self.selection_entry.connect('activate', lambda *_: self.apply_selection_text())
+        apply = Gtk.Button(icon_name='object-select-symbolic', tooltip_text='按输入选择（Enter）')
+        apply.connect('clicked', lambda *_: self.apply_selection_text())
+        clear = Gtk.Button(label='0', tooltip_text='清空选择（视图中按 Esc 也可以）')
+        clear.connect('clicked', lambda *_: self.clear_selection())
+        for widget in (self.selection_entry, apply, clear):
+            line.append(widget)
+        box.append(line)
+        self.selection_label = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        self.selection_label.add_css_class('dim-label')
+        box.append(self.selection_label)
+        tip = Gtk.Label(label='视图中：Space 选 / 取消光标下的原子，Shift+左键拖框反选框内原子，Esc 清空。', xalign=0, wrap=True)
+        tip.add_css_class('dim-label')
+        tip.add_css_class('caption')
+        box.append(tip)
+
+        # Frames: initial / final / trajectory (1.x Control)
+        self.frame_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        label = Gtk.Label(label='结构帧', xalign=0, margin_top=4)
+        label.add_css_class('heading')
+        self.frame_box.append(label)
+        self.frame_keys = []
+        self.frame_choice = Gtk.DropDown.new_from_strings([])
+        self.frame_choice.connect('notify::selected', lambda *_: self._frame_chosen())
+        self.frame_box.append(self.frame_choice)
+        steps = Gtk.Box(spacing=6)
+        self.play_button = Gtk.Button(icon_name='media-playback-start-symbolic', tooltip_text='播放 / 暂停')
+        self.play_button.connect('clicked', lambda *_: self.toggle_play())
+        self.step_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 1, 1)
+        self.step_scale.set_hexpand(True)
+        self.step_scale.set_digits(0)
+        self.step_scale.set_draw_value(False)
+        self.step_scale.connect('value-changed', lambda *_: self._step_changed())
+        self.step_label = Gtk.Label(width_chars=9)
+        for widget in (self.play_button, self.step_scale, self.step_label):
+            steps.append(widget)
+        self.step_box = steps
+        self.frame_box.append(steps)
+        box.append(self.frame_box)
+        self.play_source = None
+
+        # View
+        heading('视角')
         views = Gtk.Box(spacing=6, homogeneous=True)
         self.view_buttons = {}
         for name, label in VIEW_BUTTONS:
             button = Gtk.Button(label=label, action_name='win.view', action_target=GLib.Variant('s', name))
             views.append(button)
             self.view_buttons[name] = button
-        fit = Gtk.Button(label='适合窗口', action_name='win.fit')
+        fit = Gtk.Button(label='适合窗口', action_name='win.fit', tooltip_text='重新居中并适配（1.x 的 Home）')
         views.append(fit)
         box.append(views)
-        options = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
-        options.add_css_class('boxed-list')
+
+        # Display options
+        heading('显示')
+        options = boxed()
         self.cell_switch = Gtk.Switch(active=True, valign=Gtk.Align.CENTER)
-        self.cell_switch.connect('notify::active', lambda *_: self._each_view(lambda v: v.set_cell_visible(self.cell_switch.get_active())))
+        self.cell_switch.connect('notify::active', lambda *_: self._on_view(lambda v: v.set_cell_visible(self.cell_switch.get_active())))
         self.bond_switch = Gtk.Switch(active=True, valign=Gtk.Align.CENTER)
-        self.bond_switch.connect('notify::active', lambda *_: self._each_view(lambda v: v.set_bonds_visible(self.bond_switch.get_active())))
-        for label, switch in (('显示晶胞', self.cell_switch), ('显示化学键', self.bond_switch)):
-            row = Adw.ActionRow(title=label)
-            row.add_suffix(switch)
-            row.set_activatable_widget(switch)
-            options.append(row)
-        box.append(options)
-        info_title = Gtk.Label(label='结构信息', xalign=0, margin_top=6)
-        info_title.add_css_class('heading')
-        box.append(info_title)
-        self.info = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
-        self.info.add_css_class('boxed-list')
-        box.append(self.info)
-        hint = Gtk.Label(label='鼠标：左键拖动旋转，Ctrl+左键绕视线转，中键平移，右键拖动或滚轮缩放。编辑、测量、旋转、移动在阶段 2 搬入。',
+        self.bond_switch.connect('notify::active', lambda *_: self._on_view(lambda v: v.set_bonds_visible(self.bond_switch.get_active())))
+        self.perspective_switch = Gtk.Switch(active=False, valign=Gtk.Align.CENTER)
+        self.perspective_switch.connect('notify::active', lambda *_: self._on_view(lambda v: v.set_perspective(self.perspective_switch.get_active())))
+        row(options, '显示晶胞', self.cell_switch)
+        row(options, '显示化学键', self.bond_switch)
+        row(options, '透视', self.perspective_switch)
+        self.sphere_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 1., 3., .1)
+        self.sphere_scale.set_size_request(130, -1)
+        self.sphere_scale.set_value(2.)
+        self.sphere_scale.connect('value-changed', lambda *_: self._on_view(lambda v: v.set_sphere_size(self.sphere_scale.get_value())))
+        row(options, '球大小', self.sphere_scale)
+        repeat = Gtk.Box(spacing=6, homogeneous=True)
+        self.repeat_spins = []
+        for axis in 'abc':
+            spin = Gtk.SpinButton.new_with_range(1, 5, 1)
+            spin.set_tooltip_text('沿 %s 方向显示的晶胞个数' % axis)
+            spin.connect('value-changed', lambda *_: self._on_view(lambda v: v.set_repeat_counts([int(s.get_value()) for s in self.repeat_spins])))
+            repeat.append(spin)
+            self.repeat_spins.append(spin)
+        label = Gtk.Label(label='晶胞复制 a × b × c（只是显示，不改变结构）', xalign=0, wrap=True)
+        label.add_css_class('caption')
+        box.append(label)
+        box.append(repeat)
+
+        # Show / hide (1.x Show/hide atoms)
+        heading('显示 / 隐藏原子')
+        hide = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=3, column_spacing=6, row_spacing=6,
+                           homogeneous=True)
+        self.hide_buttons = {}
+        for mode, label, tip in (('show', '显示选中', '把选中的隐藏原子重新显示'),
+                                 ('hide', '隐藏选中', '隐藏选中的原子'),
+                                 ('show-only', '只显示选中', '隐藏其余原子'),
+                                 ('hide-only', '只隐藏选中', '显示其余原子，只隐藏选中的'),
+                                 ('all', '全部显示', '显示所有原子')):
+            button = Gtk.Button(label=label, tooltip_text=tip)
+            button.connect('clicked', lambda b, m=mode: self.show_hide(m))
+            hide.append(button)
+            self.hide_buttons[mode] = button
+        box.append(hide)
+
+        # Information
+        heading('结构信息')
+        self.info = boxed()
+        hint = Gtk.Label(label='鼠标：左键拖动旋转，Ctrl+左键绕视线转，中键平移，右键拖动或滚轮缩放。编辑、测量、旋转、移动在后续批次搬入。',
                          xalign=0, wrap=True)
         hint.add_css_class('dim-label')
         box.append(hint)
@@ -205,23 +315,162 @@ class MainWindow(Adw.ApplicationWindow):
         return scroller
 
     def refresh_panel(self):
+        """Read the current tab's state into the panel."""
+        self.stop_play()
         while (row := self.info.get_row_at_index(0)) is not None:
             self.info.remove(row)
         document = self.current_document()
+        view = self.current_view()
         rows = [('文件', document['path'])] + documents.summary(document['structure'], document['data']) if document else \
             [('未打开结构', '点“打开”或把文件拖进窗口')]
         for label, value in rows:
             row = Adw.ActionRow(title=label, subtitle=value, subtitle_selectable=True)
             row.add_css_class('property')
             self.info.append(row)
-        for button in self.view_buttons.values():
-            button.set_sensitive(document is not None)
+        widgets = list(self.view_buttons.values())+list(self.hide_buttons.values())+[
+            self.cell_switch, self.bond_switch, self.perspective_switch, self.sphere_scale, self.selection_entry]+self.repeat_spins
+        for widget in widgets:
+            widget.set_sensitive(view is not None)
+        self._syncing = True
+        try:
+            if view is not None:
+                self.cell_switch.set_active(view.show_cell)
+                self.bond_switch.set_active(view.show_bonds)
+                self.perspective_switch.set_active(view.perspective)
+                self.sphere_scale.set_value(view.radius_factor*2.)
+                for spin, count in zip(self.repeat_spins, view.repeats):
+                    spin.set_value(count)
+            frames = document['frames'] if document else []
+            self.frame_keys = [(key, count) for key, _, count in frames]
+            self.frame_choice.set_model(Gtk.StringList.new([label for _, label, _ in frames]))
+            current = getattr(view, 'frame', ('initial', 0)) if view else ('initial', 0)
+            keys = [key for key, _ in self.frame_keys]
+            self.frame_choice.set_selected(keys.index(current[0]) if current[0] in keys else 0)
+            self.frame_box.set_visible(len(frames) > 1)
+            self._sync_steps(view)
+        finally:
+            self._syncing = False
+        self.update_selection(view)
 
-    def _each_view(self, apply):
-        for index in range(self.tabs.get_n_pages()):
-            child = self.tabs.get_nth_page(index).get_child()
-            if isinstance(child, StructureView):
-                apply(child)
+    def _on_view(self, apply):
+        """Apply a panel change to the current tab (not while the panel is being synced)."""
+        view = self.current_view()
+        if view is not None and not self._syncing:
+            apply(view)
+
+    # ---- selection ---------------------------------------------------------------------
+    def update_selection(self, view=None):
+        view = view or self.current_view()
+        document = getattr(view, 'document', None)
+        if view is None or document is None:
+            self.selection_label.set_text('')
+            return
+        atoms = view.selected_atoms()
+        if atoms:
+            from p4vasp.selection_render import selection_summary
+            text = '已选 %d 个：%s' % (len(atoms), selection_summary(view.data['symbols'], atoms))
+        else:
+            text = '未选择原子'
+        self.selection_label.set_text(text)
+        if not self.selection_entry.has_focus():
+            self.selection_entry.set_text(view.selection_text(document['structure']))
+        if view is self.current_view() and atoms:
+            self.set_status(text)
+
+    def apply_selection_text(self):
+        view = self.current_view()
+        if view is None:
+            return
+        text = self.selection_entry.get_text().strip()
+        try:
+            view.select_text(text, view.document['structure']) if text else view.set_selection([])
+        except Exception as error:
+            self.toast('选择表达式有误：%s' % error)
+
+    def clear_selection(self):
+        view = self.current_view()
+        if view is not None:
+            view.set_selection([])
+
+    def show_hide(self, mode):
+        view = self.current_view()
+        if view is not None:
+            view.show_hide(mode)
+            shown = len(view.positions)-len(view.hidden)
+            self.set_status('显示 %d / %d 个原子' % (shown, len(view.positions)))
+
+    # ---- frames ------------------------------------------------------------------------
+    def _sync_steps(self, view):
+        key, step = getattr(view, 'frame', ('initial', 0)) if view else ('initial', 0)
+        count = dict(self.frame_keys).get(key, 1)
+        self.step_box.set_visible(key == 'sequence')
+        self.step_scale.set_range(0, max(1, count-1))
+        self.step_scale.set_value(step)
+        self.step_label.set_text('%d / %d' % (step+1, count))
+
+    def _frame_chosen(self):
+        if self._syncing:
+            return
+        index = self.frame_choice.get_selected()
+        if 0 <= index < len(self.frame_keys):
+            self.show_frame(self.frame_keys[index][0], 0)
+
+    def _step_changed(self):
+        if not self._syncing:
+            self.show_frame('sequence', int(round(self.step_scale.get_value())))
+
+    def show_frame(self, key, step=0):
+        """Show the initial / final structure or one trajectory step in the current tab."""
+        view = self.current_view()
+        if view is None:
+            return
+        try:
+            data = documents.frame_data(view.document, key, step)
+        except Exception as error:
+            self.stop_play()
+            self.toast('读不出这一帧：%s' % error)
+            return
+        view.frame = (key, step)
+        view.show_frame(data)
+        self._syncing = True
+        try:
+            self._sync_steps(view)
+        finally:
+            self._syncing = False
+
+    def toggle_play(self):
+        if self.play_source is not None:
+            self.stop_play()
+            return
+        view = self.current_view()
+        if view is None:
+            return
+        key, step = getattr(view, 'frame', ('initial', 0))
+        count = dict(self.frame_keys).get('sequence', 1)
+        if key != 'sequence' or step >= count-1:
+            self.show_frame('sequence', 0)
+
+        def tick():
+            current = self.current_view()
+            if current is not view:
+                self.play_source = None
+                self.play_button.set_icon_name('media-playback-start-symbolic')
+                return GLib.SOURCE_REMOVE
+            _, at = view.frame
+            if at >= count-1:
+                self.stop_play()
+                return GLib.SOURCE_REMOVE
+            self.show_frame('sequence', at+1)
+            return GLib.SOURCE_CONTINUE
+        self.play_source = GLib.timeout_add(200, tick)
+        self.play_button.set_icon_name('media-playback-pause-symbolic')
+
+    def stop_play(self):
+        if getattr(self, 'play_source', None) is not None:
+            GLib.source_remove(self.play_source)
+            self.play_source = None
+        if hasattr(self, 'play_button'):
+            self.play_button.set_icon_name('media-playback-start-symbolic')
 
     # ---- state helpers ----------------------------------------------------------
     def current_document(self):
@@ -319,8 +568,8 @@ class MainWindow(Adw.ApplicationWindow):
             return GLib.SOURCE_REMOVE
         view = StructureView()
         view.document = document
-        view.set_cell_visible(self.cell_switch.get_active())
-        view.set_bonds_visible(self.bond_switch.get_active())
+        view.frame = ('initial', 0)
+        view.on_selection = self.update_selection
         view.show_structure(document['data'])
         page = self.tabs.append(view)
         page.set_title(document['title'])

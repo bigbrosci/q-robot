@@ -6,6 +6,7 @@ from p4vasp.gtk3 import Gtk,Gdk
 from p4vasp.gtk3.mode_view import ModeView, _multiply, _show_rotation
 from p4vasp.mode_render import structure_data  # noqa: F401  (re-exported)
 from p4vasp.Selection import selection
+from p4vasp.selection_render import SelectionRenderer
 
 
 @dataclass
@@ -19,7 +20,7 @@ class AtomDrag:
     displacement: tuple = (0., 0., 0.)
 
 
-class StructureView(ModeView):
+class StructureView(SelectionRenderer, ModeView):
     def __init__(self,owner,*,editable=True,selected=None):
         self.owner=owner;self.pointer=None;self.box=None
         self.atom_drag = None
@@ -63,38 +64,6 @@ class StructureView(ModeView):
 
     def leave(self,*_):
         self.pointer=None;return False
-
-    def toggle(self,indices,images=None):
-        """Toggle atoms; images maps an atom to the periodic copy (offset key) that was picked."""
-        current=list(self.selected)
-        for i in dict.fromkeys(indices):
-            atom=(i,0,0,0)
-            if atom in current:
-                current.remove(atom);self.marked_images.pop(i,None)
-            else:
-                current.append(atom)
-                if images and i in images:self.marked_images[i]=images[i]
-        self.set_selection(current)
-
-    @staticmethod
-    def offset_key(offset):
-        return tuple(round(v,4) for v in offset)
-
-    def circled_images(self,chosen):
-        """Display positions to circle: the picked copy of each selected atom, else its home copy."""
-        home={}
-        for n,(i,offset) in enumerate(zip(self.indices,self.offsets)):
-            if i in chosen and i not in self.marked_images:
-                size=sum(v*v for v in offset)
-                if i not in home or size<home[i][0]:home[i]=(size,n)
-        wanted={n for _,n in home.values()}
-        for n,(i,offset) in enumerate(zip(self.indices,self.offsets)):
-            if i in chosen and self.marked_images.get(i)==self.offset_key(offset):wanted.add(n)
-        picked={self.indices[n] for n in wanted}
-        for i in chosen-picked:  # picked copy no longer displayed (fewer repeats): fall back to the nearest one
-            candidates=[(sum(v*v for v in offset),n) for n,(j,offset) in enumerate(zip(self.indices,self.offsets)) if j==i]
-            if candidates:wanted.add(min(candidates)[1])
-        return wanted
 
     def set_data(self, data):
         self.marked_images = {}
@@ -151,12 +120,7 @@ class StructureView(ModeView):
             self.box[2:4]=[event.x,event.y]
             x0,y0,x1,y1,w,h=self.box;self.box=None
             if self.data and (w,h)==(self.get_allocated_width(),self.get_allocated_height()) and abs(x1-x0)>=3 and abs(y1-y0)>=3:
-                left,right=sorted((x0,x1));top,bottom=sorted((y0,y1))
-                picked=[];images={}
-                for i,offset,point in zip(self.indices,self.offsets,self.display_positions()):
-                    x,y,z=self.project(point)
-                    if i not in self.hidden and 0<=x<=w and 0<=y<=h and left<=x<=right and top<=y<=bottom:
-                        picked.append(i);images.setdefault(i,self.offset_key(offset))
+                picked,images=self.atoms_in_box(x0,y0,x1,y1,w,h)
                 self.toggle(picked,images)
             self.queue_draw();return True
         return super().release(widget,event)
@@ -182,14 +146,10 @@ class StructureView(ModeView):
         if self.box is not None:return True
         if not self.data:return False
         if name=='space' and self.pointer is not None:
-            px,py=self.pointer;hits=[]
-            for n,p in enumerate(self.display_positions()):
-                x,y,z=self.project(p);i=self.indices[n]
-                radius=self.atom_screen_radius(i, z)
-                if i not in self.hidden and (px-x)**2+(py-y)**2<=radius**2:hits.append((z,n))
-            if hits:
-                n=max(hits)[1];i=self.indices[n]
-                self.toggle([i],{i:self.offset_key(self.offsets[n])})
+            hit=self.atom_at(*self.pointer)
+            if hit:
+                i,key=hit
+                self.toggle([i],{i:key})
             return True
         if not self.editable:return False
         shift=bool(event.state&Gdk.ModifierType.SHIFT_MASK)
@@ -224,24 +184,5 @@ class StructureView(ModeView):
             if self.welcome is not None:self.welcome(self,cr)
             return False
         super().on_draw(widget,cr)
-        chosen=set(self.selected.getAtoms())
-        circled=self.circled_images(chosen)
-        from p4vasp.viewer_theme import palette
-        accent=palette()['accent']
-        for n,(i,p) in enumerate(zip(self.indices,self.display_positions())):
-            if n in circled and i not in self.hidden:
-                x,y,z=self.project(p)
-                radius=self.atom_screen_radius(i, z)+3
-                # Soft halo, then a crisp accent ring.
-                cr.new_path();cr.arc(x,y,radius+1.5,0,2*math.pi)
-                cr.set_source_rgba(*accent,.28);cr.set_line_width(6.);cr.stroke()
-                cr.new_path();cr.arc(x,y,radius,0,2*math.pi)
-                cr.set_source_rgb(*accent);cr.set_line_width(2.);cr.stroke()
-        cr.set_source_rgb(*accent);cr.set_line_width(2.)
-        if self.box is not None:
-            x,y,x1,y1,w,h=self.box
-            if (w,h)==(self.get_allocated_width(),self.get_allocated_height()):
-                cr.new_path();cr.rectangle(x,y,x1-x,y1-y)
-                cr.set_source_rgba(*accent,.12);cr.fill_preserve()
-                cr.set_source_rgb(*accent);cr.set_dash([5.,3.]);cr.stroke();cr.set_dash([])
+        self.draw_selection(cr)
         return False

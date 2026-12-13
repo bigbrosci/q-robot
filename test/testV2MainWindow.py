@@ -13,7 +13,7 @@ import tempfile
 
 from gtk4_harness import gtk4_or_skip, pump, screenshot, start_app  # noqa: E402
 
-gtk4_or_skip('V2 main window')
+gtk4 = gtk4_or_skip('V2 main window')
 from p4vasp.gtk4 import Gdk, Gio, GLib  # noqa: E402
 from p4vasp.gtk4 import community, documents  # noqa: E402
 from p4vasp.gtk4.app import P4vaspApp  # noqa: E402
@@ -137,7 +137,7 @@ assert not view.show_cell and not view.show_bonds
 window.cell_switch.set_active(True); window.bond_switch.set_active(True); pump()
 assert view.show_cell and view.show_bonds
 window.activate_action('win.fit', None); pump()
-assert view.zoom == 1.
+assert view.zoom == view.default_zoom == 2.
 
 # Drop: a file list on the window opens like the file dialog; bad files give a toast.
 files = Gdk.FileList.new_from_list([Gio.File.new_for_path(str(work/'notes.txt'))])
@@ -172,6 +172,6 @@ window.activate_action('win.close-tab', None); pump()
 assert window.tabs.get_n_pages() == 1 and window.tabs.get_selected_page() is window.welcome_page
 assert window.info.get_row_at_index(0).get_title() == '未打开结构'
 
-assert 'p4vasp.gtk3' not in sys.modules and 'p4vasp.applet' not in sys.modules, 'GTK3 loaded in V2'
+assert not gtk4.gtk3_loaded(), 'GTK3 loaded in V2'
 app.activate_action('quit', None); pump()
 print('V2 main window: OK', flush=True)

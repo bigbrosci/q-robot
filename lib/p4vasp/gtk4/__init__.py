@@ -41,4 +41,15 @@ def version_problem():
     return '; '.join(problems)
 
 
-__all__ = ['Adw', 'Gdk', 'Gio', 'GLib', 'Gtk', 'MIN_ADW', 'MIN_GTK', 'version_problem', 'versions']
+def gtk3_loaded():
+    """True if a GTK3 module of 1.x was imported into this process (must never happen in V2).
+
+    p4vasp.Selection imports the applet registry package (p4vasp.applet and its
+    appletlist), which has no GTK; the applet modules themselves do.
+    """
+    import sys
+    return 'p4vasp.gtk3' in sys.modules or any(
+        name.startswith('p4vasp.applet.') and name != 'p4vasp.applet.appletlist' for name in sys.modules)
+
+
+__all__ = ['gtk3_loaded', 'Adw', 'Gdk', 'Gio', 'GLib', 'Gtk', 'MIN_ADW', 'MIN_GTK', 'version_problem', 'versions']

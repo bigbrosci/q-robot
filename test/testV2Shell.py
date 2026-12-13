@@ -14,7 +14,7 @@ from p4vasp.gtk4 import Adw, Gtk  # noqa: E402
 from p4vasp.gtk4.app import P4vaspApp, TITLE  # noqa: E402
 
 assert gtk4.version_problem() == '', gtk4.version_problem()
-assert 'p4vasp.gtk3' not in sys.modules and 'p4vasp.applet' not in sys.modules
+assert not gtk4.gtk3_loaded()
 
 app = start_app(P4vaspApp())
 window = app.window
