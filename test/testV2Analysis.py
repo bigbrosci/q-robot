@@ -82,8 +82,8 @@ panel = window.analysis_panel
 window.select_section('analysis'); pump(.3)
 assert panel.stack.get_visible_child_name() == 'list'
 assert '没有对应的计算文件夹' in panel.source.get_text()
-assert panel.rows['convergence'].get_activatable() and not panel.rows['locpot'].get_activatable()
-assert '批次 4' in panel.rows['locpot'].get_title() and panel.rows['convergence'].get_subtitle() == '需要 vasprun.xml'
+assert panel.rows['convergence'].get_activatable() and not panel.rows['stm'].get_activatable()
+assert '批次 5' in panel.rows['stm'].get_title() and panel.rows['convergence'].get_subtitle() == '需要 vasprun.xml'
 labels = [c.label for c in window.search.search('收敛')]
 assert '能量与力收敛' in labels, labels
 print('PASS entry list: groups, batches of later entries, Ctrl+K')

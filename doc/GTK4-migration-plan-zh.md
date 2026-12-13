@@ -191,8 +191,8 @@ GTK3 → GTK4 不兼容的写法：
 | 3 | 局域 DOS（选原子 / 轨道） | 合并进 DOS 曲线列表，原子取自结构标签的选择 | 第 2 批完成（同时画成胖能带） |
 | 4 | d 带中心 | 搬 | 第 2 批完成 |
 | 5 | 收敛：能量、力、选定力（`EnergyConvergenceApplet`、`ForcesConvergenceApplet`、`SelForcesConvergenceApplet`） | 合并为一页，曲线可选能量 / 力 / 可动自由度 / 选中原子 | 第 1 批完成 |
-| 6 | 局域势（`LocalPotentialApplet`） | 搬 | 第 4 批 |
-| 7 | 介电函数（`DielectricApplet`） | 搬 | 第 4 批 |
+| 6 | 局域势（`LocalPotentialApplet`） | 搬 | 第 4 批完成 |
+| 7 | 介电函数（`DielectricApplet`） | 搬 | 第 4 批完成 |
 | 8 | 振动（`VibrationsApplet`、`vibrations.py`）与热化学（`thermo_result.py`） | 搬：动画在结构标签里放，位移结构开新标签，热化学在后台算 | 第 3 批完成 |
 | 9 | 声子色散（`PhononDispersionApplet`） | 搬，路径用表格编辑；GLUT 路径窗口不搬；动手前先查 1.x 路径来源 | 第 6 批 |
 | 10 | VAC（`VACApplet`） | 搬，放最后一批 | 第 6 批 |
@@ -205,6 +205,8 @@ GTK3 → GTK4 不兼容的写法：
 第 2 批说明：数据在不含 GTK 的 `p4vasp/electronic_data.py`（后台线程读，投影 DOS 与 1.x 一样按需读），界面在 `gtk4/electronic_page.py`（`DosBandsPage`、`DbandPage`）；收敛页与两页共用 `analysis_panel.AnalysisPage`（读数据、缓存、图标签）。与 1.x 相同：总 DOS 相对 E_F，两自旋时自旋下画成负值；投影曲线是所选原子、轨道列、自旋通道上 |投影 DOS| 之和乘倍数；k 路径长度为笛卡尔长度（1/Å，不含 2π），line mode 各段之间不加长度；胖能带权重为所选原子与轨道的 |投影| 之和；d 带中心仍用 1.x 的 pymatgen 短命 worker（`dos_analysis`，结果与 1.x、`p4v dos` 相同），可复制、导出 CSV、导出重放脚本。一个图标签四种画法：DOS、DOS（能量竖放）、能带、能带 + DOS 并排（`plot_model` 新增固定范围、侧面板、k 点标签、虚线参考线、圆点权重）。与 1.x 的差别：曲线列表取代 Local DOS + bands control（原子可填编号、元素或取结构标签的选择）；自旋新增“上下分开（下为负）”，默认仍是 1.x 的“上 + 下合计”；非共线计算只用总通道（1.x 把第 0 与第 3 通道相加）；胖能带圆点按所有曲线的最大权重统一缩放、颜色跟曲线，不能选符号和单独颜色，也不再有每条曲线的起止能带；高对称点标签从计算文件夹里 line mode 的 KPOINTS 读（1.x 只画分段竖线）；能量范围默认 −6 到 6 eV；d 带分析一次选一种轨道（1.x 可多选分量）；d 带中心标在 DOS 图上；IPR 不搬；DOS 页只读 vasprun.xml（1.x 缺 vasprun 时读 DOSCAR，V2 的 d 带页仍接受 DOSCAR）。云端用合成 Fe-Ni（自旋极化、两段 Γ–X–M 路径、投影）测试，pymatgen 在临时环境实测 d 带中心 −0.500 eV（合成数据的期望值）。未验证：真实大体系的读取速度与内存、非共线计算、Mac / Windows、导出对话框实际点选。
 
 第 3 批说明：界面在 `gtk4/vibration_page.py`（`VibrationPage`），读 OUTCAR、读另一个 OUTCAR 的能量和热化学都仍由 1.x 的 ASE worker（`p4vasp/vibrations.py`）在单独进程里做，模式、位移和热化学数值与 1.x 相同，结果与重放脚本用 1.x 的 `thermo_replay` 保存（不覆盖已有文件）。用当前标签的 OUTCAR，或当前标签文件旁边的 OUTCAR。动画：点一个模式就开（或换掉）一个“振动”结构标签，内容是一个周期 24 帧（位置 + 振幅 × sin × 模式矢量，与 1.x 相同），按 1.5 s 一个周期循环播放；它是轨迹标签，暂停后可在“显示”里逐帧看、导出轨迹，没有要保存的内容（无 ●）；该标签和位移结构标签都算这个计算的，切过去分析页不换数据（`analysis_source`）。位移结构：只对虚频，比例 −1 到 1，开成未保存的新标签（名字同 1.x 的文件名 `POSCAR_mode001_s-0.5`），用 Ctrl+S 保存。热化学：谐振子用全部实频；理想气体在页上直接填压强、几何、自旋 S、对称数，并在模式列表里勾选，切到理想气体或改几何时自动勾选最高的 N 个实频（同 1.x 气体对话框的建议），数量不对时不算；后台计算可取消，结果表同时给 eV 与 kJ/mol，算完自动滚到结果。与 1.x 的差别：没有页内预览窗口和周期设置（周期固定 1.5 s，晶胞、重复用“显示”页）；位移结构不直接存文件而开新标签；理想气体不再弹对话框；不再有“打开频率 OUTCAR”按钮（把 OUTCAR 或同文件夹的结构文件开成标签）。云端默认用替身 worker（同样的 JSON）测试；临时 ASE 环境下 `P4VASP_TEST_REAL_ASE=1` 用真实 worker 读合成 CO OUTCAR 并算谐振子热化学。未验证：真实频率计算、大体系动画流畅度、Mac / Windows、文件对话框实际点选。
+
+第 4 批说明：界面在 `gtk4/potential_page.py`（`LocpotPage`、`DielectricPage`），数据在不含 GTK 的 `p4vasp/locpot_data.py` 与 `p4vasp/dielectric_data.py`。局域势：用当前标签旁边（或标签本身）的 LOCPOT，用 numpy 读（不需要原生扩展 cp4vasp），每个网格平面的最小、平均、最大值与 1.x 的 `calculatePlaneStatistics` 定义相同，横轴 x = i·|a|/n（Å），只用第一块数据（自旋极化的第二块忽略）；方向 a / b / c 用下拉选，默认 c（1.x 默认 X，平板的法向通常是 c），三条曲线可分别开关。新增：E_F（旁边 vasprun.xml 最后一个 efermi，否则 OUTCAR 最后一个 E-fermi）、真空能级估计（平均势最大值及位置）与功函数 = 真空能级 − E_F，图上用虚线标出（可关）；页上说明只适合有真空层的平板、偶极修正后两侧不同要看图。介电函数：vasprun.xml 的全部 `<dielectricfunction>`（与 1.x 的 DIELECTRIC_FUNCTIONS 相同），下拉选哪个函数（没有 comment 时叫“介电函数 N”），“实部和虚部 / 只画虚部 / 只画实部”，分量 xx yy zz xy yz zx 用按钮切换（默认 xx yy zz，同 1.x）；同一分量同色，虚部用虚线（1.x 每条线一种颜色）；新增摘要：能量点数、范围和最低能量处的 ε₁（能量从 0 开始时即静态介电常数）。画图组件同时改了三处（所有分析图都受益）：坐标范围包含参考虚线（E_F 等在曲线外也看得到）、水平参考线的文字移到左边（不再被右上角图例挡住）、虚线曲线的图例样本也画成虚线。未验证：真实 LOCPOT / 光学计算、大网格 LOCPOT 的读取时间与内存、Mac / Windows。
 
 **其他**
 - [ ] 设置（`general_settings.py`，含元素数据、MP key）
@@ -267,6 +269,7 @@ GTK3 → GTK4 不兼容的写法：
 | 2026-12-13 | 加“旧功能不默认全搬”与“替换什么、保留什么”；阶段 0 完成（云端 Linux） | 云端 Linux、系统 Python 3.12：testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过，截图核对；无 GTK4 的 Python 3.13 正确 SKIP；testWelcomeGtk（GTK3）、`p4v.py --version`、依赖目录检查、testDependencySnapshot 通过。Mac/Windows 未验证 |
 | 2026-12-13 | Windows 上 `p4v.py --v2 --check` | 用户报告：MSYS2 UCRT64，worktree `~/p4vasp-gtk4`（gtk4 分支），GTK 4.24.1、libadwaita 1.10.0，输出 OK。未打包 |
 | 2026-12-13 | 阶段 1 完成（云端 Linux） | 云端 Linux、系统 Python 3.12、GTK 4.14.5 / libadwaita 1.5.0：testV2MainWindow、testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过；截图核对欢迎页、结构标签、社区对话框；1.x 回归 testWelcomeGtk、testCommunityGtk、testModernLook、testStructureViewSelection 通过，拖动结果与改动前逐值相同（合成事件对比）；testAIAssistant 通过（2 跳过）。Mac、Windows 未运行阶段 1 |
+| 2026-12-13 | 阶段 2 分析组第 4 批（局域势、介电函数）完成 | 云端 Linux：testV2Potential（新，合成 LOCPOT 与两个介电函数）及其余 15 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --v2 --check` OK；截图核对两张图。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 分析组第 3 批（振动模式、动画、位移结构、热化学）完成 | 云端 Linux：testV2Vibrations（新）及其余 14 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；临时环境 ASE 真实 worker 通过；`p4v.py --v2 --check` OK；截图核对动画标签与热化学结果。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 分析组第 2 批（DOS、能带、投影曲线与胖能带、d 带中心）完成 | 云端 Linux：testV2Electronic（新）及其余 13 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；临时环境 pymatgen 实测 d 带中心；`p4v.py --v2 --check` OK；截图核对四种画法与 d 带页。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 分析组：用户按建议定 13 项与画图 / 图标签两项总体决定；第 1 批（画图组件、入口列表、收敛）完成 | 云端 Linux：testV2Analysis（新）及其余 12 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --v2 --check` OK；截图核对入口列表、能量与可动自由度曲线。未改 1.x 文件 |

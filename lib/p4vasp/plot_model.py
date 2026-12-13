@@ -58,8 +58,8 @@ class Plot:
         def inside(value, low, high):
             return math.isfinite(value) and (low is None or value >= low) and (high is None or value <= high)
         points = [(x, y) for s in self.series for x, y in zip(s.x, s.y) if math.isfinite(x) and math.isfinite(y)]
-        xs = [x for x, y in points if inside(y, ymin, ymax)]
-        ys = [y for x, y in points if inside(x, xmin, xmax)]
+        xs = [x for x, y in points if inside(y, ymin, ymax)]+[x for x, _ in self.vlines if math.isfinite(x)]
+        ys = [y for x, y in points if inside(x, xmin, xmax)]+[y for y, _ in self.hlines if math.isfinite(y)]
         px, py = padded(xs, 0.02), padded(ys, 0.06)
         return (px[0] if xmin is None else xmin, px[1] if xmax is None else xmax,
                 py[0] if ymin is None else ymin, py[1] if ymax is None else ymax)
@@ -286,7 +286,7 @@ def panel(ctx, frame, plot, height, ylabels=True, legends=True):
             text(ctx, label, frame.to_device(x, 0)[0]+4, frame.bottom-4-row*22, 0., 1., size=SIZES['note'])
     for row, (y, label) in enumerate(plot.hlines):
         if label and frame.ymin <= y <= frame.ymax:
-            text(ctx, label, frame.right-4-row*90, frame.to_device(0, y)[1]-2, 1., 1., size=SIZES['note'])
+            text(ctx, label, frame.left+4+row*90, frame.to_device(0, y)[1]-2, 0., 1., size=SIZES['note'])  # legend is at the right
     # axes, ticks and labels
     ctx.set_source_rgb(0.2, 0.2, 0.2)
     ctx.set_line_width(1)
@@ -326,7 +326,8 @@ def legend(ctx, frame, plot):
     for row, (index, name) in enumerate(named):
         py = y + row*24
         ctx.set_source_rgb(*plot.color(index))
-        ctx.rectangle(x, py+9, 18, 4)
+        for start, length in (((0, 7), (11, 7)) if plot.series[index].dash else ((0, 18),)):
+            ctx.rectangle(x+start, py+9, length, 4)  # dashed curves get a dashed swatch
         ctx.fill()
         ctx.set_source_rgb(0.15, 0.15, 0.15)
         text(ctx, name, x+24, py, 0., 0., size=SIZES['legend'])

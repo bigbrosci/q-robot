@@ -23,8 +23,8 @@ ENTRIES = (
                   'convergence energy forces relax 收敛 能量 力 离子步'),)),
     ('振动', (('vibrations', '振动模式与热化学', ('OUTCAR',), None,
               'vibrations frequency thermochemistry zpe 振动 频率 热化学 零点能'),)),
-    ('势与介电', (('locpot', '局域势（平面平均）', ('LOCPOT',), '批次 4', 'local potential locpot work function 局域势 功函数'),
-                 ('dielectric', '介电函数', ('vasprun.xml',), '批次 4', 'dielectric optics 介电 光学'))),
+    ('势与介电', (('locpot', '局域势（平面平均）', ('LOCPOT',), None, 'local potential locpot work function 局域势 功函数'),
+                 ('dielectric', '介电函数', ('vasprun.xml',), None, 'dielectric optics loptics epsilon 介电 光学'))),
     ('扫描隧道显微镜', (('stm', 'STM（二维）', ('PARCHG',), '批次 5', 'stm parchg 扫描隧道'),)),
     ('声子与动力学', (('phonon', '声子色散', ('vasprun.xml',), '批次 6', 'phonon dispersion 声子 色散'),
                     ('vac', '速度自相关（VAC）', ('vasprun.xml',), '批次 6', 'vac velocity autocorrelation 速度自相关 分子动力学'))),
@@ -278,6 +278,11 @@ class AnalysisPanel(Gtk.Box):
         from p4vasp.gtk4.vibration_page import VibrationPage
         self.vibration_page = VibrationPage(window, self)
         self.stack.add_named(self.vibration_page, 'vibrations')
+        from p4vasp.gtk4.potential_page import DielectricPage, LocpotPage
+        self.locpot_page = LocpotPage(window, self)
+        self.stack.add_named(self.locpot_page, 'locpot')
+        self.dielectric_page = DielectricPage(window, self)
+        self.stack.add_named(self.dielectric_page, 'dielectric')
         window.connect('unrealize', lambda *_: (self.dband_page.shutdown(), self.vibration_page.shutdown()))  # stop workers
         self.append(self.stack)
         self.list_page.connect('map', lambda *_: self.refresh())
