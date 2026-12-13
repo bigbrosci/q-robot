@@ -30,6 +30,11 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.0.9] - 2026-12-13
+
+- Fix: dihedral angles in Structure › Measure (Z-matrix), Edit sub-Z-matrix and Show (old) are now the usual signed angle, -180° to 180° (trans 180°, cis 0°). Before, they showed 180° minus the unsigned angle, so trans read 0°. Edit sub-Z-matrix places the fourth atom at the dihedral it shows; Show (old) printed radians and now prints degrees.
+  修复：测量（Z-矩阵）、Edit sub-Z-matrix 和 Show (old) 的二面角改为通常的带符号角（-180°～180°，反式 180°，顺式 0°）；以前显示的是 180° 减无符号角，反式显示为 0°。Edit sub-Z-matrix 按显示的二面角摆放第四个原子；Show (old) 以前输出弧度，现为角度。
+
 ## [1.0.8] - 2026-12-13
 
 - Startup screen: under the daily quote, three QR codes side by side — QQ群 (p4vasp, 1131610080), 公众号 and 大师兄科研群 (VI, 1140206432), each labelled; click one to enlarge it. The QR background stays white in dark mode.

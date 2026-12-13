@@ -29,7 +29,7 @@
 Basic *Vector* and *Matrix* manipulation library.
 """
 
-from math import sqrt,acos,sin,cos
+from math import sqrt,acos,sin,cos,atan2,degrees
 from types import *
 from collections import *
 from functools import reduce
@@ -540,3 +540,21 @@ if __name__=="__main__":
 
 #v=Vector( 1.1, 2.2, 3.3)
 #w=Vector(11.1,22.2,33.3)
+
+
+def dihedral(a,b,c,d):
+    """Signed dihedral angle a-b-c-d in degrees (IUPAC, -180..180; trans = 180, cis = 0).
+
+    Looking along b->c, the angle that turns the bond b->a onto c->d; positive is clockwise.
+    Raises ValueError when three points are collinear or b and c coincide.
+    """
+    b0,b1,b2=a-b,c-b,d-c
+    if b1.length()<1e-12:
+        raise ValueError("dihedral angle undefined: middle atoms coincide")
+    unit=(1.0/b1.length())*b1
+    v=b0-(b0*unit)*unit
+    w=b2-(b2*unit)*unit
+    if v.length()<1e-12 or w.length()<1e-12:
+        raise ValueError("dihedral angle undefined: three atoms are collinear")
+    return degrees(atan2(unit*v.cross(w),v*w))
+

@@ -1,6 +1,6 @@
 # p4vasp maintenance memory
 
-Last updated: 2026-12-13 (1.0.7 released). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+Last updated: 2026-12-13 (1.0.9 released: signed dihedral fix; see update_2026_12_13.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
 
 ## V2 GTK4 迁移（2026-12-13，用户决定）
 
