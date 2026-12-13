@@ -234,6 +234,16 @@ class StructureView(SelectionRenderer, ModeRenderer, Gtk.DrawingArea):
     def selected_atoms(self):
         return sorted(set(self.selected.getAtoms()))
 
+    def selected_images(self):
+        """[(atom, offset)] in selection order: the circled copy of each selected atom.
+
+        The copy's Cartesian position is data['positions'][atom] + offset (Å).
+        """
+        order = list(dict.fromkeys(atom[0] for atom in self.selected if atom[0] < len(self.positions)))
+        wanted = self.circled_images(set(order)) if self.indices else set()
+        offsets = {self.indices[n]: tuple(self.offsets[n]) for n in wanted}
+        return [(i, offsets.get(i, (0., 0., 0.))) for i in order]
+
     def select_text(self, text, structure):
         """Apply a 1.x selection expression (all, 0-9, Cu, …; zero-based)."""
         selection = Selection(index_base=0)

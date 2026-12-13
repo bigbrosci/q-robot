@@ -5,8 +5,9 @@
   body:        sections (结构 建模 输入文件 分析 AI 助手) | view | section panel
   bottom:      status line
 
-结构 has two pages: 显示 (view, selection, frames, display options, information)
-and 编辑 (`edit_panel`: atoms, lattice, multiply cell, save / export). Edits go
+结构 has five pages: 显示 (view, selection, frames, display options, information),
+编辑 (`edit_panel`: atoms, lattice, multiply cell, save / export) and 测量 / 旋转 /
+移动 (`tool_pages`). Edits go
 through `MainWindow.edit`, which keeps five undo steps per tab and marks the tab
 as changed (● in its title) until the structure is saved.
 The other sections say which phase brings them.
@@ -20,6 +21,7 @@ from p4vasp.gtk4 import Adw, Gdk, Gio, GLib, Gtk
 from p4vasp import structure_ops
 from p4vasp.gtk4 import community, documents
 from p4vasp.gtk4.edit_panel import EditPanel
+from p4vasp.gtk4.tool_pages import MeasurePage, MovePage, RotatePage
 from p4vasp.gtk4.search import CommandSearch
 from p4vasp.gtk4.structure_view import StructureView
 
@@ -180,6 +182,9 @@ class MainWindow(Adw.ApplicationWindow):
         s.add('添加原子', '结构 · 编辑', lambda: (self.show_struct_page('edit'), self.edit_panel.element_entry.grab_focus()), 'add atom 添加')
         s.add('晶格参数', '结构 · 编辑', lambda: (self.show_struct_page('edit'), self.edit_panel.crystal.grab_focus()), 'lattice cell 晶格')
         s.add('扩胞', '结构 · 编辑', lambda: (self.show_struct_page('edit'), self.edit_panel.multiply_spins[0].grab_focus()), 'multiply supercell 超胞 扩胞')
+        s.add('测量距离 / 角 / 二面角', '结构 · 测量', lambda: self.show_struct_page('measure'), 'measure distance angle dihedral 测量 距离 键长 键角')
+        s.add('旋转原子', '结构 · 旋转', lambda: self.show_struct_page('rotate'), 'rotate atoms 旋转')
+        s.add('移动 / 复制原子', '结构 · 移动', lambda: self.show_struct_page('move'), 'move copy translate 移动 复制 平移')
         s.add('POSCAR 文本', '结构 · 编辑', lambda: (self.show_struct_page('edit'), self.edit_panel.atom_stack.set_visible_child_name('text')), 'poscar text 文本')
         for name, (title, tools, phase) in PLANNED.items():
             for tool in tools.split('、'):
@@ -328,18 +333,24 @@ class MainWindow(Adw.ApplicationWindow):
         heading('结构信息')
         self.info = boxed()
         hint = Gtk.Label(label='鼠标：左键拖动旋转，Ctrl+左键绕视线转，中键平移，右键拖动或滚轮缩放。'
-                               '编辑原子、晶格、扩胞和保存在“编辑”页；测量、旋转、移动在后续批次搬入。',
+                               '编辑原子、晶格、扩胞和保存在“编辑”页；测量、旋转、移动各有一页。',
                          xalign=0, wrap=True)
         hint.add_css_class('dim-label')
         box.append(hint)
         scroller = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
         scroller.set_child(box)
 
-        # 显示 | 编辑 pages (测量 / 旋转 / 移动 come in batch 3)
+        # 显示 | 编辑 | 测量 | 旋转 | 移动
         self.edit_panel = EditPanel(self)
+        self.measure_page = MeasurePage(self)
+        self.rotate_page = RotatePage(self)
+        self.move_page = MovePage(self)
         self.struct_stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, vexpand=True)
         self.struct_stack.add_titled(scroller, 'display', '显示')
         self.struct_stack.add_titled(self.edit_panel, 'edit', '编辑')
+        self.struct_stack.add_titled(self.measure_page, 'measure', '测量')
+        self.struct_stack.add_titled(self.rotate_page, 'rotate', '旋转')
+        self.struct_stack.add_titled(self.move_page, 'move', '移动')
         page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         switcher = Gtk.StackSwitcher(stack=self.struct_stack, margin_top=8, margin_start=12, margin_end=12,
                                      halign=Gtk.Align.CENTER)
@@ -388,6 +399,8 @@ class MainWindow(Adw.ApplicationWindow):
         finally:
             self._syncing = False
         self.edit_panel.refresh()
+        for page in (self.rotate_page, self.move_page):
+            page.refresh()
         self.update_selection(view)
 
     def _on_view(self, apply):
@@ -400,6 +413,8 @@ class MainWindow(Adw.ApplicationWindow):
     def update_selection(self, view=None):
         view = view or self.current_view()
         document = getattr(view, 'document', None)
+        if view is None or view is self.current_view():
+            self.measure_page.refresh()
         if view is None or document is None:
             self.selection_label.set_text('')
             return
@@ -473,7 +488,9 @@ class MainWindow(Adw.ApplicationWindow):
         was_editable, view.editable = view.editable, key == 'initial'
         view.show_frame(data)
         if was_editable != view.editable:
-            self.edit_panel.refresh()
+            for page in (self.edit_panel, self.rotate_page, self.move_page):
+                page.refresh()
+        self.measure_page.refresh()
         self._syncing = True
         try:
             self._sync_steps(view)
