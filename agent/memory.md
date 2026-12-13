@@ -4,7 +4,7 @@ Last updated: 2026-12-13 (1.0.7 released). This is a repository navigation and h
 
 ## 1.0.7（2026-12-13）：Windows 命令行程序改名 p4v.exe
 
-- Windows 命令行 EXE 为 `p4v.exe`（spec `name='p4v'`；原 `p4vasp-console.exe`），图形界面 `p4vasp.exe` 不变；README 有可选 PATH 步骤；网站已同步。Windows 实机构建与自检未验证。详见 [12-13](update_history/update_2026_12_13.md)。
+- Windows 命令行 EXE 为 `p4v.exe`（spec `name='p4v'`；原 `p4vasp-console.exe`），图形界面 `p4vasp.exe` 不变；README 有可选 PATH 步骤；网站已同步。tag `v1.0.7`（→ `8ef72fa`）由用户在本机推送，已核对远程与本机一致。Windows 实机构建与自检未验证。详见 [12-13](update_history/update_2026_12_13.md)。
 
 ## 1.0.6（2026-12-12）：迁入 GitHub 组织 p4vasp
 
