@@ -150,7 +150,7 @@ assert 'Not found' in window.status.get_text()
 search = window.search
 assert [c.label for c in search.search('俯视')] == ['俯视']
 search.set_text('dos'); pump(.3)
-assert search.results and search.results[0].label == 'DOS 与能带（批次 2）'
+assert search.results and search.results[0].label == 'DOS 与能带'
 shot(window, 'v2-search.png')
 search.emit('activate'); pump()
 assert window.panel.get_visible_child_name() == 'analysis' and search.get_text() == ''

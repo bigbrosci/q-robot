@@ -82,8 +82,8 @@ panel = window.analysis_panel
 window.select_section('analysis'); pump(.3)
 assert panel.stack.get_visible_child_name() == 'list'
 assert '没有对应的计算文件夹' in panel.source.get_text()
-assert panel.rows['convergence'].get_activatable() and not panel.rows['dos'].get_activatable()
-assert '批次 2' in panel.rows['dos'].get_title() and panel.rows['convergence'].get_subtitle() == '需要 vasprun.xml'
+assert panel.rows['convergence'].get_activatable() and not panel.rows['vibrations'].get_activatable()
+assert '批次 3' in panel.rows['vibrations'].get_title() and panel.rows['convergence'].get_subtitle() == '需要 vasprun.xml'
 labels = [c.label for c in window.search.search('收敛')]
 assert '能量与力收敛' in labels, labels
 print('PASS entry list: groups, batches of later entries, Ctrl+K')
@@ -140,7 +140,7 @@ print('PASS plot tab: zoom, fit, SVG and CSV export, wrong extension refused')
 # another structure tab: other folder has no vasprun.xml; back on the plot tab, the page follows its source
 window.open_file(str(work/'other'/'POSCAR'))
 assert wait(lambda: window.loading == 0 and window.current_view() is not contcar and window.current_view() is not None)
-assert wait(lambda: '读不到收敛数据' in page.source.get_text()), page.source.get_text()
+assert wait(lambda: '读不到数据' in page.source.get_text()), page.source.get_text()
 window.tabs.set_selected_page(window.tabs.get_page(tab)); pump(.3)
 assert wait(lambda: page.data is not None and page.document is contcar.document)
 page.draw_button.emit('clicked'); pump(.3)

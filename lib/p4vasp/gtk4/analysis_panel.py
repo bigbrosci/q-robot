@@ -14,10 +14,11 @@ from p4vasp import convergence_data, plot_model
 from p4vasp.gtk4 import Adw, GLib, Gtk
 from p4vasp.gtk4.model_panel import ModelPage, caption, short_error
 
-# (group, ((key, title, needed files, batch or None when available, search words), ...))
+# (group, ((key, title, needed files (any one), batch or None when available, search words), ...))
 ENTRIES = (
-    ('电子结构', (('dos', 'DOS 与能带', ('vasprun.xml',), '批次 2', 'dos bands pdos 态密度 能带 局域态密度'),
-                 ('dband', 'd 带中心', ('vasprun.xml',), '批次 2', 'd-band center d带'))),
+    ('电子结构', (('dos', 'DOS 与能带', ('vasprun.xml',), None,
+                  'dos bands pdos ldos fat band 态密度 能带 局域态密度 投影 胖能带'),
+                 ('dband', 'd 带中心', ('vasprun.xml', 'DOSCAR'), None, 'd-band center width filling pymatgen d带 带中心'))),
     ('结构优化', (('convergence', '能量与力收敛', ('vasprun.xml',), None,
                   'convergence energy forces relax 收敛 能量 力 离子步'),)),
     ('振动', (('vibrations', '振动模式与热化学', ('vasprun.xml',), '批次 3',
@@ -39,7 +40,7 @@ def folder_files(folder):
         return set()
 
 
-def xml_system(document):
+def xml_system(document, what='收敛曲线'):
     """The vasprun.xml system of a document: its own, or vasprun.xml beside it. Worker thread."""
     from p4vasp.SystemPM import XMLSystemPM
     system = document.get('system')
@@ -49,11 +50,14 @@ def xml_system(document):
         path = os.path.join(os.path.dirname(document['path']), 'vasprun.xml')
         if os.path.isfile(path):
             return XMLSystemPM(path), path
-    raise ValueError('收敛曲线要用 vasprun.xml（当前文件旁边没有）。')
+    raise ValueError('%s要用 vasprun.xml（当前文件旁边没有）。' % what)
 
 
-class ConvergencePage(ModelPage):
-    title = '能量与力收敛'
+class AnalysisPage(ModelPage):
+    """A page of one analysis: back to the list, the data file, data read once per document
+    in a worker thread (cached in document['analysis'][key]), and the plot tab of plot_key."""
+    key = plot_key = ''
+    intro = ''
 
     def __init__(self, window, panel):
         super().__init__(window)
@@ -63,14 +67,102 @@ class ConvergencePage(ModelPage):
         back.add_css_class('flat')
         back.connect('clicked', lambda *_: panel.show('list'))
         self.box.prepend(back)
-        self.box.append(caption('离子步的能量和力（vasprun.xml），和 1.x 的 Energy / Forces / Selected forces convergence 相同；'
-                                '图在中间的新标签里。'))
+        self.box.append(caption(self.intro))
         self.source = caption('')
         self.box.append(self.source)
+        self.connect('map', lambda *_: self.load())
+
+    def read(self, document):
+        """(data, path) for document; runs in a worker thread, raises with a Chinese message."""
+        raise NotImplementedError
+
+    def set_ready(self, ready):
+        """Enable the page's buttons (data loaded) or not."""
+
+    def load(self, force=False):
+        """Read the current document's data in a worker thread."""
+        document = self.window.analysis_document()
+        if document is None:
+            self.document, self.data = None, None
+            self.source.set_text('先打开一个计算的 vasprun.xml（或它所在文件夹里的 POSCAR / CONTCAR）。')
+            self.cleared()
+            self.set_ready(False)
+            return
+        cached = document.setdefault('analysis', {}).get(self.key)
+        if document is self.document and self.data is not None and not force:
+            return
+        if cached is not None and not force:
+            self.document, (self.data, self.path) = document, cached
+            self.loaded()
+            return
+        self.document, self.data = document, None
+        self.loading = document
+        self.set_ready(False)
+        self.cleared()
+        self.source.set_text('正在读取 %s 的计算数据 …' % document['title'])
+
+        def work():
+            try:
+                result, error = self.read(document), None
+            except Exception as problem:  # shown on the page
+                result, error = None, problem
+            GLib.idle_add(self._read, document, result, error)
+        threading.Thread(target=work, daemon=True).start()
+
+    def _read(self, document, result, error):
+        if document is not self.loading:
+            return GLib.SOURCE_REMOVE  # the user moved on to another tab
+        self.loading = None
+        if error is not None:
+            self.data = None
+            self.source.set_text('读不到数据：%s' % short_error(error))
+            self.cleared()
+            return GLib.SOURCE_REMOVE
+        document['analysis'][self.key] = result
+        self.data, self.path = result
+        self.loaded()
+        if self.window.plot_tab(document, self.plot_key) is not None:
+            self.update_plot(select=False)  # 重新读取 refreshes an open plot
+        return GLib.SOURCE_REMOVE
+
+    def cleared(self):
+        """No data: clear what the page shows."""
+
+    def loaded(self):
+        self.source.set_text('数据：%s' % self.path)
+        self.set_ready(True)
+
+    def make_plot(self):
+        raise NotImplementedError
+
+    def plot_title(self):
+        return '%s · %s' % (self.document['title'], self.title)
+
+    def update_plot(self, select):
+        """Draw into the plot tab of this document (created when select is True)."""
+        if self.data is None or self.document is None:
+            return None
+        if not select and self.window.plot_tab(self.document, self.plot_key) is None:
+            return None
+        try:
+            plot = self.make_plot()
+        except ValueError as error:
+            self.window.toast(str(error))
+            return None
+        return self.window.open_plot(self.document, self.plot_key, plot, self.plot_title(), select=select)
+
+
+class ConvergencePage(AnalysisPage):
+    title = '能量与力收敛'
+    key = plot_key = 'convergence'
+    intro = '离子步的能量和力（vasprun.xml），和 1.x 的 Energy / Forces / Selected forces convergence 相同；图在中间的新标签里。'
+
+    def __init__(self, window, panel):
+        super().__init__(window, panel)
         self.heading('曲线')
         group = self.boxed()
         self.curve = Gtk.DropDown.new_from_strings([label for _, label in CURVES])
-        self.curve.connect('notify::selected', lambda *_: self.update_plot(select=False))
+        self.curve.connect('notify::selected', lambda *_: (self.update_note(), self.update_plot(select=False)))
         self.row(group, '画什么', self.curve)
         self.curve_note = caption('')
         self.box.append(self.curve_note)
@@ -86,8 +178,24 @@ class ConvergencePage(ModelPage):
         self.reload_button.connect('clicked', lambda *_: self.load(force=True))
         buttons.append(self.reload_button)
         self.box.append(buttons)
-        self.connect('map', lambda *_: self.load())
         self.update_note()
+
+    def read(self, document):
+        system, path = xml_system(document)
+        return convergence_data.read(system), path
+
+    def set_ready(self, ready):
+        self.draw_button.set_sensitive(ready)
+
+    def cleared(self):
+        self.summary.set_text('')
+
+    def loaded(self):
+        super().loaded()
+        self.summary.set_text(convergence_data.summary(self.data))
+
+    def plot_title(self):
+        return '%s · 收敛' % self.document['title']
 
     def curve_key(self):
         return CURVES[self.curve.get_selected()][0]
@@ -101,57 +209,6 @@ class ConvergencePage(ModelPage):
             'selected': '在结构标签里选中的原子：合力 |F| 的平均值和最大值。没选原子时请先到该文件的结构标签里选。',
         }
         self.curve_note.set_text(notes[self.curve_key()])
-
-    def load(self, force=False):
-        """Read the current document's convergence data in a worker thread."""
-        document = self.window.analysis_document()
-        if document is None:
-            self.document, self.data = None, None
-            self.source.set_text('先打开一个计算的 vasprun.xml（或它所在文件夹里的 POSCAR / CONTCAR）。')
-            self.summary.set_text('')
-            self.draw_button.set_sensitive(False)
-            return
-        cached = document.setdefault('analysis', {}).get('convergence')
-        if document is self.document and self.data is not None and not force:
-            return
-        if cached is not None and not force:
-            self.document, (self.data, self.path) = document, cached
-            self.loaded()
-            return
-        self.document, self.data = document, None
-        self.loading = document
-        self.draw_button.set_sensitive(False)
-        self.source.set_text('正在读取 %s 旁边的 vasprun.xml …' % document['title'])
-
-        def work():
-            try:
-                system, path = xml_system(document)
-                result, error = (convergence_data.read(system), path), None
-            except Exception as problem:  # shown on the page
-                result, error = None, problem
-            GLib.idle_add(self._read, document, result, error)
-        threading.Thread(target=work, daemon=True).start()
-
-    def _read(self, document, result, error):
-        if document is not self.loading:
-            return GLib.SOURCE_REMOVE  # the user moved on to another tab
-        self.loading = None
-        if error is not None:
-            self.data = None
-            self.source.set_text('读不到收敛数据：%s' % short_error(error))
-            self.summary.set_text('')
-            return GLib.SOURCE_REMOVE
-        document['analysis']['convergence'] = result
-        self.data, self.path = result
-        self.loaded()
-        if self.window.plot_tab(document, 'convergence') is not None:
-            self.update_plot(select=False)  # 重新读取 refreshes an open plot
-        return GLib.SOURCE_REMOVE
-
-    def loaded(self):
-        self.source.set_text('数据：%s' % self.path)
-        self.summary.set_text(convergence_data.summary(self.data))
-        self.draw_button.set_sensitive(True)
 
     def selected_atoms(self):
         view = self.window.structure_view_of(self.document)
@@ -183,22 +240,6 @@ class ConvergencePage(ModelPage):
         unit = '力分量 (eV/Å)' if key == 'free' else '力 (eV/Å)'
         return plot_model.Plot('%s · %s的力' % (title, name), '离子步', unit, series, note)
 
-    def update_plot(self, select):
-        """Draw into the plot tab of this document (created when select is True)."""
-        self.update_note()
-        if self.data is None or self.document is None:
-            return None
-        if not select and self.window.plot_tab(self.document, 'convergence') is None:
-            return None
-        try:
-            plot = self.make_plot()
-        except ValueError as error:
-            self.window.toast(str(error))
-            return None
-        return self.window.open_plot(self.document, 'convergence', plot, '%s · 收敛' % self.document['title'],
-                                     select=select)
-
-
 class AnalysisPanel(Gtk.Box):
     """分析 section: the entry list, and the pages it opens."""
 
@@ -229,6 +270,12 @@ class AnalysisPanel(Gtk.Box):
         self.stack.add_named(self.list_page, 'list')
         self.convergence_page = ConvergencePage(window, self)
         self.stack.add_named(self.convergence_page, 'convergence')
+        from p4vasp.gtk4.electronic_page import DbandPage, DosBandsPage
+        self.dos_page = DosBandsPage(window, self)
+        self.stack.add_named(self.dos_page, 'dos')
+        self.dband_page = DbandPage(window, self)
+        self.stack.add_named(self.dband_page, 'dband')
+        window.connect('unrealize', lambda *_: self.dband_page.shutdown())  # stop the pymatgen worker
         self.append(self.stack)
         self.list_page.connect('map', lambda *_: self.refresh())
 
@@ -238,7 +285,7 @@ class AnalysisPanel(Gtk.Box):
     def refresh(self):
         """The current tab changed: file hints of the list, or reload the open page."""
         page = self.stack.get_visible_child()
-        if page is self.convergence_page and page.get_mapped():
+        if isinstance(page, AnalysisPage) and page.get_mapped():
             page.load()
         document = self.window.analysis_document()
         folder = self.window._folder(document) if document and (document.get('path') or document.get('folder')) else None
@@ -249,11 +296,11 @@ class AnalysisPanel(Gtk.Box):
             _, files, batch = row.entry
             present = [name for name in files if name in names]
             if not names:
-                hint = '需要 %s' % '、'.join(files)
+                hint = '需要 %s' % ' 或 '.join(files)
             elif present:
                 hint = '有 %s' % '、'.join(present)
             else:
-                hint = '需要 %s（这个文件夹里没有）' % '、'.join(files)
+                hint = '需要 %s（这个文件夹里没有）' % ' 或 '.join(files)
             row.set_subtitle(hint)
 
     def register(self, search):

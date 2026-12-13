@@ -187,9 +187,9 @@ GTK3 → GTK4 不兼容的写法：
 | # | 1.x | 决定 | 状态 |
 |---|---|---|---|
 | 1 | 分析总览（`AnalysisApplet`、`analysis_hub.py`） | 合并为右侧“分析”入口列表，按当前标签的文件夹提示所需文件在不在 | 第 1 批完成 |
-| 2 | DOS / 能带（`ElectronicApplet`、`ElectronicControlApplet`、`dos_analysis.py`） | 搬；2a IPR 不搬 | 第 2 批 |
-| 3 | 局域 DOS（选原子 / 轨道） | 合并进 DOS 曲线列表，原子取自结构标签的选择 | 第 2 批 |
-| 4 | d 带中心 | 搬 | 第 2 批 |
+| 2 | DOS / 能带（`ElectronicApplet`、`ElectronicControlApplet`、`dos_analysis.py`） | 搬；2a IPR 不搬 | 第 2 批完成 |
+| 3 | 局域 DOS（选原子 / 轨道） | 合并进 DOS 曲线列表，原子取自结构标签的选择 | 第 2 批完成（同时画成胖能带） |
+| 4 | d 带中心 | 搬 | 第 2 批完成 |
 | 5 | 收敛：能量、力、选定力（`EnergyConvergenceApplet`、`ForcesConvergenceApplet`、`SelForcesConvergenceApplet`） | 合并为一页，曲线可选能量 / 力 / 可动自由度 / 选中原子 | 第 1 批完成 |
 | 6 | 局域势（`LocalPotentialApplet`） | 搬 | 第 4 批 |
 | 7 | 介电函数（`DielectricApplet`） | 搬 | 第 4 批 |
@@ -201,6 +201,8 @@ GTK3 → GTK4 不兼容的写法：
 | 13 | 命令行分析工具 | 不变 | — |
 
 第 1 批说明：画图组件 `p4vasp/plot_model.py`（不含 GTK）：`Series` / `Plot`、整齐刻度、`draw()` 画到任意 Cairo 上下文（白底、网格、曲线裁在图框内、坐标轴、标题、注释、两条以上时显示图例，文字用 PangoCairo 以显示中文），`export()` 按扩展名写 PNG（2 倍像素）/ SVG / PDF / CSV。`gtk4/plot_view.py`：`PlotView`（滚轮缩放，Shift 只缩横轴、Ctrl 只缩纵轴；拖动平移；双击适合全部；指针下的数据点显示在标签底部）与 `PlotTab`（适合全部、导出图片…、导出 CSV…；属性 `source` 而不是 `document`，窗口不把它当结构标签）。`window.open_plot / plot_tab / analysis_document / structure_view_of`。入口列表与收敛页在 `gtk4/analysis_panel.py`，收敛数据在不含 GTK 的 `p4vasp/convergence_data.py`（后台线程读）。收敛数据只在 vasprun.xml 里：打开同一文件夹的 POSCAR / CONTCAR 时读旁边的 vasprun.xml。曲线定义与 1.x 相同：能量为每个离子步的 TOTEN（`FREE_ENERGY_SEQUENCE`）；“力（全部原子）”为每个原子合力 |F| 的平均和最大（1.x Forces convergence）；“可动自由度的力分量”为选择性动力学未固定坐标上 |Fx|、|Fy|、|Fz| 的平均和最大，没有选择性动力学时用全部坐标——这就是 1.x 的 Selected forces convergence，它与选中原子无关（助手 2026-12-13 读源码发现，名称易误解）；新增“选中原子的力”，原子取自该文件结构标签的选择。“重新读取”读计算中最新的离子步。未验证：真实大体系 vasprun.xml 的读取速度、Mac / Windows、导出对话框实际点选。用户 2026-12-13 要求坐标轴标签与刻度字体要大：刻度 13 pt、轴标签与标题 15 pt、图例 13 pt（`plot_model.SIZES`），边距相应加大。
+
+第 2 批说明：数据在不含 GTK 的 `p4vasp/electronic_data.py`（后台线程读，投影 DOS 与 1.x 一样按需读），界面在 `gtk4/electronic_page.py`（`DosBandsPage`、`DbandPage`）；收敛页与两页共用 `analysis_panel.AnalysisPage`（读数据、缓存、图标签）。与 1.x 相同：总 DOS 相对 E_F，两自旋时自旋下画成负值；投影曲线是所选原子、轨道列、自旋通道上 |投影 DOS| 之和乘倍数；k 路径长度为笛卡尔长度（1/Å，不含 2π），line mode 各段之间不加长度；胖能带权重为所选原子与轨道的 |投影| 之和；d 带中心仍用 1.x 的 pymatgen 短命 worker（`dos_analysis`，结果与 1.x、`p4v dos` 相同），可复制、导出 CSV、导出重放脚本。一个图标签四种画法：DOS、DOS（能量竖放）、能带、能带 + DOS 并排（`plot_model` 新增固定范围、侧面板、k 点标签、虚线参考线、圆点权重）。与 1.x 的差别：曲线列表取代 Local DOS + bands control（原子可填编号、元素或取结构标签的选择）；自旋新增“上下分开（下为负）”，默认仍是 1.x 的“上 + 下合计”；非共线计算只用总通道（1.x 把第 0 与第 3 通道相加）；胖能带圆点按所有曲线的最大权重统一缩放、颜色跟曲线，不能选符号和单独颜色，也不再有每条曲线的起止能带；高对称点标签从计算文件夹里 line mode 的 KPOINTS 读（1.x 只画分段竖线）；能量范围默认 −6 到 6 eV；d 带分析一次选一种轨道（1.x 可多选分量）；d 带中心标在 DOS 图上；IPR 不搬；DOS 页只读 vasprun.xml（1.x 缺 vasprun 时读 DOSCAR，V2 的 d 带页仍接受 DOSCAR）。云端用合成 Fe-Ni（自旋极化、两段 Γ–X–M 路径、投影）测试，pymatgen 在临时环境实测 d 带中心 −0.500 eV（合成数据的期望值）。未验证：真实大体系的读取速度与内存、非共线计算、Mac / Windows、导出对话框实际点选。
 
 **其他**
 - [ ] 设置（`general_settings.py`，含元素数据、MP key）
@@ -263,6 +265,7 @@ GTK3 → GTK4 不兼容的写法：
 | 2026-12-13 | 加“旧功能不默认全搬”与“替换什么、保留什么”；阶段 0 完成（云端 Linux） | 云端 Linux、系统 Python 3.12：testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过，截图核对；无 GTK4 的 Python 3.13 正确 SKIP；testWelcomeGtk（GTK3）、`p4v.py --version`、依赖目录检查、testDependencySnapshot 通过。Mac/Windows 未验证 |
 | 2026-12-13 | Windows 上 `p4v.py --v2 --check` | 用户报告：MSYS2 UCRT64，worktree `~/p4vasp-gtk4`（gtk4 分支），GTK 4.24.1、libadwaita 1.10.0，输出 OK。未打包 |
 | 2026-12-13 | 阶段 1 完成（云端 Linux） | 云端 Linux、系统 Python 3.12、GTK 4.14.5 / libadwaita 1.5.0：testV2MainWindow、testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过；截图核对欢迎页、结构标签、社区对话框；1.x 回归 testWelcomeGtk、testCommunityGtk、testModernLook、testStructureViewSelection 通过，拖动结果与改动前逐值相同（合成事件对比）；testAIAssistant 通过（2 跳过）。Mac、Windows 未运行阶段 1 |
+| 2026-12-13 | 阶段 2 分析组第 2 批（DOS、能带、投影曲线与胖能带、d 带中心）完成 | 云端 Linux：testV2Electronic（新）及其余 13 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；临时环境 pymatgen 实测 d 带中心；`p4v.py --v2 --check` OK；截图核对四种画法与 d 带页。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 分析组：用户按建议定 13 项与画图 / 图标签两项总体决定；第 1 批（画图组件、入口列表、收敛）完成 | 云端 Linux：testV2Analysis（新）及其余 12 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --v2 --check` OK；截图核对入口列表、能量与可动自由度曲线。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 输入文件组第 2 批（KPOINTS、生成计算文件夹）完成，输入文件组处理完 | 云端 Linux：testV2Input（扩充）及其余 11 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --v2 --check` OK；截图核对 KPOINTS 页。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 输入文件组：用户定 7 项；第 1 批（INCAR、POTCAR）完成 | 云端 Linux：testV2Input（新，合成赝势库与临时设置）及其余 11 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；1.x testPotcar、testIncarGenerator OK；`p4v.py --v2 --check` OK；截图核对 INCAR、POTCAR 页。未改 1.x 文件 |
