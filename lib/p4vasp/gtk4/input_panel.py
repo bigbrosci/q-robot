@@ -2,7 +2,7 @@
 
 Decisions of 2026-12-13 (user): INCAR and POTCAR are migrated as pages (the
 1.x POTCAR dialog and the one-click POTCAR button of the structure window are
-one page); KPOINTS is new (Gamma / Monkhorst-Pack, typed or from a k-point
+one page); KPOINTS is new (always Gamma-centred, typed or from a k-point
 spacing); 生成计算文件夹 writes POSCAR + the ticked INCAR / KPOINTS / POTCAR (no
 DESCRIPTION) into a new folder; the 1.x New applet is not migrated.
 The species and the INCAR system name come from the frame shown in the current
@@ -503,17 +503,15 @@ def chinese_potcar(error):
 
 
 class KpointsPage(InputPage):
-    """KPOINTS (new in V2): Gamma / Monkhorst-Pack mesh, typed or from a k-point spacing and the tab's cell."""
+    """KPOINTS (new in V2): Gamma-centred mesh (never Monkhorst-Pack), typed or from a k-point spacing and the tab's cell."""
     title = 'KPOINTS'
 
     def __init__(self, window):
         super().__init__(window)
         self._updating = False
-        self.box.append(caption('自动网格 KPOINTS。按 k 点间距时由当前标签的晶胞算 N_i = ⌈|b_i| / 间距⌉'
+        self.box.append(caption('Gamma 中心的自动网格 KPOINTS（不用 Monkhorst-Pack）。按 k 点间距时由当前标签的晶胞算 N_i = ⌈|b_i| / 间距⌉'
                                 '（|b_i| 含 2π，同 VASP 的 KSPACING），间距越小越密。'))
         self.box.append(self.source)
-        self.heading('网格类型')
-        self.gamma = self.toggles((('Gamma', 'Gamma 中心（推荐）'), ('Monkhorst-Pack', 'Monkhorst-Pack')))
         self.heading('网格')
         self.by_spacing = self.toggles((('spacing', '按 k 点间距'), ('manual', '手填 N1 N2 N3')))
         group = self.boxed()
@@ -559,9 +557,6 @@ class KpointsPage(InputPage):
         self.box.append(box)
         return buttons
 
-    def mode(self):
-        return 'Gamma' if self.gamma['Gamma'].get_active() else 'Monkhorst-Pack'
-
     def spacing_mode(self):
         return self.by_spacing['spacing'].get_active()
 
@@ -599,7 +594,7 @@ class KpointsPage(InputPage):
             actual = kpoints_mesh.spacings(cell, mesh)
             info += '；实际间距 %s 1/Å' % ' '.join('%.3f' % x for x in (actual[:2] if self.slab.get_active() else actual))
         self.info.set_text(info)
-        return kpoints_mesh.kpoints_text(self.mode(), mesh, comment)
+        return kpoints_mesh.kpoints_text(mesh, comment)
 
     def refresh(self):
         if self._updating or not hasattr(self, 'preview'):

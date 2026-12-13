@@ -5,7 +5,7 @@ INCAR: presets with the 1.x exclusive groups, standard sections, custom tags
 reset, no tab. POTCAR: library, per-species choice (saved default, else the
 official recommendation), totals, 设为默认, 写到结构旁 (identical file left
 alone, a different one asks), refusal inside the library, save, unsaved tab.
-KPOINTS: VASP KSPACING rule, slab, manual mesh, Gamma / MP. Folder: POSCAR of
+KPOINTS: VASP KSPACING rule, slab, manual mesh, always Gamma-centred. Folder: POSCAR of
 the current frame plus the ticked files, no DESCRIPTION, never overwrites.
 
 Settings and the POTCAR library are synthetic (temporary folder), never the
@@ -156,14 +156,14 @@ assert [e.get_text() for e in kp.mesh] == ['3', '3', '1'] and kp.mesh_row.get_vi
 kp.mesh[0].set_text('5'); kp.mesh[2].set_text('4')
 assert '  5 3 1' in kt()  # slab keeps N3 = 1
 kp.slab.set_active(False)
-kp.gamma['Monkhorst-Pack'].set_active(True); pump(.1)
-assert kt().splitlines()[2:4] == ['Monkhorst-Pack', '  5 3 4'], kt()
+assert kt().splitlines()[2:5] == ['Gamma', '  5 3 4', '  0 0 0'], kt()  # always Gamma-centred
+assert not hasattr(kp, 'gamma') and 'Monkhorst' not in kt()
 kp.mesh[1].set_text('x')
 assert kp.status.has_css_class('error')
 kp.mesh[1].set_text('3')
 assert kp.save_to(str(work/'cuo'/'KPOINTS')) and (work/'cuo'/'KPOINTS').read_text() == kt()
 shot(window, 'v2-input-kpoints.png')
-print('PASS KPOINTS: spacing rule (VASP KSPACING), slab N3 = 1, manual mesh prefilled, Gamma / MP, errors, save')
+print('PASS KPOINTS: spacing rule (VASP KSPACING), slab N3 = 1, manual mesh prefilled, always Gamma, errors, save')
 
 # ---- 生成计算文件夹 ------------------------------------------------------------------------------
 (work/'runs').mkdir()

@@ -1,4 +1,4 @@
-"""KPOINTS automatic meshes (Gamma-centred or Monkhorst-Pack), without GTK.
+"""KPOINTS automatic meshes, always Gamma-centred (user decision 2026-12-13: no Monkhorst-Pack), without GTK.
 
 Added in V2 (1.x writes only Gamma 1x1x1 for isolated atoms and molecules).
 From a k-point spacing the mesh follows VASP's KSPACING rule:
@@ -7,7 +7,6 @@ including 2*pi (1/Å). A slab keeps one k-point along the third vector.
 """
 import math
 
-MODES = ('Gamma', 'Monkhorst-Pack')
 MAX_DIVISIONS = 100
 
 
@@ -60,8 +59,7 @@ def spacings(cell, mesh):
     return [length/n for length, n in zip(reciprocal_lengths(cell), mesh)]
 
 
-def kpoints_text(mode, mesh, comment=''):
-    if mode not in MODES:
-        raise ValueError('网格类型要是 Gamma 或 Monkhorst-Pack。')
+def kpoints_text(mesh, comment=''):
+    """Gamma-centred automatic mesh, no shift."""
     title = (comment or 'Automatic mesh').replace('\n', ' ').strip()
-    return '%s\n0\n%s\n  %d %d %d\n  0 0 0\n' % (title, mode, *mesh)
+    return '%s\n0\nGamma\n  %d %d %d\n  0 0 0\n' % (title, *mesh)
