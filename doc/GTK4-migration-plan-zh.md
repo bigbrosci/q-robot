@@ -83,7 +83,7 @@ GTK3 → GTK4 不兼容的写法：
 - [x] `p4v.py --v2` 启动空主窗口；`p4v.py --v2 --check` 打开窗口、报告版本后退出（可在其他电脑上自检）；GTK3 默认启动不受影响。
 - [x] GTK4 测试辅助：`test/gtk4_harness.py`（无 GTK4 时 SKIP、事件泵、不阻塞地启动应用、用 `Gtk.WidgetPaintable` 截图）。
 - [x] 测试：`test/testV2Shell.py`（窗口、标题、主菜单、Ctrl+Q/Ctrl+W、退出关闭窗口、`--v2 --check` 子进程不加载 GTK3）。
-- [ ] 用户在 Mac（Homebrew）和 Windows（MSYS2）上运行 `p4v.py --v2 --check`，确认 GTK4 能装能开。
+- [ ] 用户在 Mac（Homebrew）和 Windows（MSYS2）上运行 `p4v.py --v2 --check`，确认 GTK4 能装能开。Windows 已通过（用户 2026-12-13：GTK 4.24.1、libadwaita 1.10.0，OK）；Mac 待运行。
 
 ### 阶段 1：主窗口、菜单、打开文件、显示结构
 
@@ -175,3 +175,4 @@ GTK3 → GTK4 不兼容的写法：
 |---|---|---|
 | 2026-12-13 | 写本清单；用户确认草图布局 | 助手只读普查（第 1 节）；未改任何 GTK 代码 |
 | 2026-12-13 | 加“旧功能不默认全搬”与“替换什么、保留什么”；阶段 0 完成（云端 Linux） | 云端 Linux、系统 Python 3.12：testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过，截图核对；无 GTK4 的 Python 3.13 正确 SKIP；testWelcomeGtk（GTK3）、`p4v.py --version`、依赖目录检查、testDependencySnapshot 通过。Mac/Windows 未验证 |
+| 2026-12-13 | Windows 上 `p4v.py --v2 --check` | 用户报告：MSYS2 UCRT64，worktree `~/p4vasp-gtk4`（gtk4 分支），GTK 4.24.1、libadwaita 1.10.0，输出 OK。未打包 |
