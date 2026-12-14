@@ -30,6 +30,14 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.2.0] - 2026-12-14
+
+- New: work function in Analysis › Local potential. Besides the minimum, average and maximum of LOCPOT on each plane, p4vasp now gives the vacuum level (maximum of the plane average, with its position), E_F (last efermi of vasprun.xml, else last E-fermi of OUTCAR in the same folder) and the work function Φ = vacuum level − E_F. Φ is shown under the plot title, the full numbers in the status bar; Show › Mark E_F and the vacuum level draws both as horizontal lines (on by default). Same definitions as V2 (shared `lib/p4vasp/locpot_data.py`).
+  新增：Analysis › Local potential 给出功函数。除每个平面上 LOCPOT 的最小、平均、最大值外，现在还给出真空能级（平面平均的最大值及位置）、E_F（同一文件夹 vasprun.xml 的最后一个 efermi，没有则用 OUTCAR 的最后一个 E-fermi）和功函数 Φ = 真空能级 − E_F。Φ 写在图标题下，完整数值在状态栏；Show › Mark E_F and the vacuum level 把两者画成水平线（默认开）。算法与 V2 相同（共用 `lib/p4vasp/locpot_data.py`）。
+- New: band path in Analysis › View k-points. With a line-mode KPOINTS in the calculation folder, the k-point window draws the band path (magenta) with its high-symmetry points and their names (G for Γ in the GLUT font) and writes the path, e.g. Γ–X–M|R–Γ, in the status bar; right-click › Band path (KPOINTS) on/off. Shared reader `lib/p4vasp/brillouin.py` (as V2).
+  新增：Analysis › View k-points 显示能带路径。计算文件夹里有 line mode 的 KPOINTS 时，k 点窗口画出能带路径（洋红色）、高对称点和点名（GLUT 字体中 Γ 写作 G），状态栏写出路径，如 Γ–X–M|R–Γ；右键 › Band path (KPOINTS) on/off 开关。读取用共用的 `lib/p4vasp/brillouin.py`（同 V2）。
+- Test `test/testWorkFunctionBandPath.py`; guide `doc/interface-guide-zh.md`. 测试与说明见左。
+
 ## [1.1.1] - 2026-12-14
 
 - Fix: crashes after reading several vasprun.xml files in one session (a segmentation fault, “double free or corruption”, or “free(): invalid pointer”, often only when p4vasp quit). Arrays read from vasprun.xml took ownership of their C++ data in a way that SWIG 4 counts wrongly: every array released one reference to SWIG's shared type record that it never took, until the record was freed while still in use. p4vasp now takes that reference itself (`lib/p4vasp/FArray.py`); no rebuild of cp4vasp is needed. Test `test/testSwigOwnership.py` (it crashed before the fix).
