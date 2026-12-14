@@ -7,6 +7,7 @@ relaxed in the background by bin/mlip_relax.py with the model's own environment
 Model energies are not VASP energies; the page says so.
 """
 from io import StringIO
+from p4vasp.i18n import tr
 import re
 import time
 
@@ -22,7 +23,7 @@ BACKENDS = {'mace': 'MACE', 'fairchem': 'FAIR Chemistry', 'emt': 'ASE'}
 
 class RelaxPage(WorkerPage):
     """预优化: source tab, model, optimizer settings; 开始 runs p4v relax; trajectory tab; save folder."""
-    title = 'AI 预优化'
+    title = tr('AI pre-relax')
     missing = MISSING
 
     def __init__(self, window):
@@ -30,39 +31,38 @@ class RelaxPage(WorkerPage):
         self._syncing = False
         self.views = []
         self.timer = None
-        self.box.append(caption('用机器学习力场（MACE、Meta UMA）在本机快速预优化结构，得到 VASP 的初始结构（同命令行 p4v relax）。'
-                                '力场能量不是 VASP 能量，只用优化后的结构；最终以 VASP 为准。'))
+        self.box.append(caption(tr('Quickly pre-relax a structure on this computer with a machine-learning force field (MACE, Meta UMA) to get a starting structure for VASP (same as the p4v relax command). Force-field energies are not VASP energies; only the relaxed structure is used, and VASP has the final word.')))
 
-        self.heading('结构')
+        self.heading(tr('Structure'))
         self.source = Gtk.DropDown.new_from_strings([])
         self.source.connect('notify::selected', lambda *_: self._syncing or self.changed())
         self.box.append(self.source)
-        self.box.append(caption('取这个标签当前显示的那一帧；POSCAR 里固定（F F F）的原子保持不动。'))
+        self.box.append(caption(tr('Uses the frame currently shown in this tab; atoms fixed in the POSCAR (F F F) stay in place.')))
 
-        self.heading('力场')
+        self.heading(tr('Force field'))
         group = self.boxed()
         self.model = dropdown([label for _, label in MODELS])
         self.model.connect('notify::selected', lambda *_: self.model_changed())
-        self.row(group, '模型', self.model, subtitle='首次使用时自动下载模型')
+        self.row(group, tr('Model'), self.model, subtitle=tr('The model is downloaded automatically on first use'))
         self.task_choice = dropdown([label for _, label in TASKS])
         self.task_choice.connect('notify::selected', lambda *_: self.changed())
-        self.task_row = self.row(group, '任务（task）', self.task_choice, subtitle='UMA 需要：表面＋吸附物用 oc20，体相用 omat')
-        self.device = dropdown(['自动', 'CPU', 'CUDA（NVIDIA GPU）'])
+        self.task_row = self.row(group, tr('Task'), self.task_choice, subtitle=tr('Required for UMA: oc20 for surfaces + adsorbates, omat for bulk'))
+        self.device = dropdown([tr('Auto'), 'CPU', tr('CUDA (NVIDIA GPU)')])
         self.device.connect('notify::selected', lambda *_: self.changed())
-        self.row(group, '设备', self.device)
+        self.row(group, tr('Device'), self.device)
 
-        self.heading('优化')
+        self.heading(tr('Optimization'))
         group = self.boxed()
         self.fmax = self.entry('0.05', 6)
-        self.row(group, 'fmax (eV/Å)', self.fmax, subtitle='只统计可移动原子')
+        self.row(group, 'fmax (eV/Å)', self.fmax, subtitle=tr('Only movable atoms are counted'))
         self.steps = self.entry('500', 6)
-        self.row(group, '最多步数', self.steps)
+        self.row(group, tr('Maximum steps'), self.steps)
         self.optimizer = dropdown(OPTIMIZERS)
-        self.row(group, '优化器', self.optimizer)
+        self.row(group, tr('Optimizer'), self.optimizer)
         self.cell = Gtk.Switch()
-        self.row(group, '同时优化晶胞', self.cell, subtitle='只用于体相（FrechetCellFilter）')
+        self.row(group, tr('Also relax the cell'), self.cell, subtitle=tr('For bulk only (FrechetCellFilter)'))
         self.single = Gtk.Switch()
-        self.row(group, '只算单点', self.single, subtitle='只给能量和最大力，不优化、不开标签')
+        self.row(group, tr('Single point only'), self.single, subtitle=tr('Gives only the energy and maximum force; no optimization, no new tab'))
         for widget in (self.fmax, self.steps):
             widget.connect('changed', lambda *_: self.changed())
         for widget in (self.cell, self.single):
@@ -70,17 +70,17 @@ class RelaxPage(WorkerPage):
         self.optimizer.connect('notify::selected', lambda *_: self.changed())
 
         line = Gtk.Box(spacing=6, homogeneous=True)
-        self.build_button = Gtk.Button(label='开始预优化')
+        self.build_button = Gtk.Button(label=tr('Start pre-relax'))
         self.build_button.add_css_class('suggested-action')
         self.build_button.connect('clicked', lambda *_: self.build())
-        self.cancel_button = Gtk.Button(label='取消', sensitive=False)
+        self.cancel_button = Gtk.Button(label=tr('Cancel'), sensitive=False)
         self.cancel_button.connect('clicked', lambda *_: self.cancel())
         line.append(self.build_button)
         line.append(self.cancel_button)
         self.box.append(line)
-        self.result_section('新建文件夹，写入优化后的 POSCAR、原结构 POSCAR_initial、轨迹 relax_mlip.traj 和记录 relax_mlip.json',
-                            note='保存的是力场优化后的结构；在轨迹标签里看到的任一帧也可以用“另存为 POSCAR…”（Ctrl+S）单独保存。')
-        self.open_button.set_label('再开轨迹标签')
+        self.result_section(tr('Creates a folder with the relaxed POSCAR, the original POSCAR_initial, the trajectory relax_mlip.traj and the record relax_mlip.json'),
+                            note=tr('Saves the force-field-relaxed structure; any frame seen in the trajectory tab can also be saved on its own with “Save as POSCAR…” (Ctrl+S).'))
+        self.open_button.set_label(tr('Open the trajectory tab again'))
         window.tabs.connect('notify::n-pages', lambda *_: self.refresh_tabs())
         self.connect('map', lambda *_: self.refresh_tabs())
         self.model_changed()
@@ -120,13 +120,13 @@ class RelaxPage(WorkerPage):
 
     def changed(self):
         if hasattr(self, 'summary'):
-            self.clear_result('请重新预优化。')
+            self.clear_result(tr('Please pre-relax again.'))
 
     def request(self):
         from p4vasp.mlip_task import options
         view = self.chosen_view()
         if view is None:
-            raise ValueError('先打开或建一个结构标签，再选它。')
+            raise ValueError(tr('Open or create a structure tab first, then choose it.'))
         request = options(MODELS[self.model.get_selected()][0], TASKS[self.task_choice.get_selected()][0],
                           self.fmax.get_text(), self.steps.get_text(), OPTIMIZERS[self.optimizer.get_selected()],
                           self.cell.get_active(), self.single.get_active(), DEVICES[self.device.get_selected()])
@@ -158,9 +158,9 @@ class RelaxPage(WorkerPage):
         if self.result is not None:
             self.discard()
             self.result = None
-            self.summary.set_text('还没有结果。')
+            self.summary.set_text(tr('No result yet.'))
         self.started = time.monotonic()
-        text = '正在用 %s %s（%s）…' % (request['model'], '算单点' if request['single'] else '预优化', self.source_title)
+        text = tr('Running %s: %s (%s)…') % (request['model'], tr('Single point') if request['single'] else tr('Pre-relax'), self.source_title)
         task = self.run(RelaxTask(poscar, request, self.callback(self.built)), text)
         self.timer = GLib.timeout_add_seconds(1, self.tick, text)
         return task
@@ -169,33 +169,33 @@ class RelaxPage(WorkerPage):
         if self.task is None:
             self.timer = None
             return GLib.SOURCE_REMOVE
-        self.set_status('%s已用 %d 秒；首次使用会先下载模型。' % (text, time.monotonic()-self.started))
+        self.set_status(tr('%s %d s elapsed; the first run downloads the model first.') % (text, time.monotonic()-self.started))
         return GLib.SOURCE_CONTINUE
 
     def built(self, result):
-        lines = ['%s · %d 个原子（%d 个固定）· %s（%s %s，%s）· %.1f 秒' % (
+        lines = [tr('%s · %d atoms (%d fixed) · %s (%s %s, %s) · %.1f s') % (
             result['formula'], result['natoms'], result['fixed_atoms'], result['model'], result['backend'],
             result.get('backend_version') or '', result['device'], result['seconds'])]
         if result['mode'] == 'single point':
-            lines.append('单点：E = %.6f eV，最大力 %.4f eV/Å' % (result['e_eV'], result['fmax_eV_per_A']))
+            lines.append(tr('Single point: E = %.6f eV, max force %.4f eV/Å') % (result['e_eV'], result['fmax_eV_per_A']))
             self.result = result
-            self.summary.set_text('\n'.join(lines+['力场能量不是 VASP 能量。']))
+            self.summary.set_text('\n'.join(lines+[tr('Force-field energies are not VASP energies.')]))
             self.set_busy(False)
-            self.set_status('单点算完（没有写文件、没有开标签）。')
+            self.set_status(tr('Single point done (no files written, no tab opened).'))
             return
-        state = '已收敛' if result['converged'] else '未收敛'
-        lines.append('%s：%d 步，E %.6f → %.6f eV，最大力 %.4f → %.4f eV/Å（目标 %g）' % (
+        state = tr('Converged') if result['converged'] else tr('Not converged')
+        lines.append(tr('%s: %d steps, E %.6f → %.6f eV, max force %.4f → %.4f eV/Å (target %g)') % (
             state, result['steps'], result['e_initial_eV'], result['e_final_eV'], result['fmax_initial_eV_per_A'],
             result['fmax_final_eV_per_A'], result['fmax_target_eV_per_A']))
         if result.get('cell_relaxed') and result.get('volume_A3'):
-            lines.append('晶胞也已优化，体积 %.2f Å³' % result['volume_A3'])
+            lines.append(tr('The cell was relaxed too; volume %.2f Å³') % result['volume_A3'])
         if len(result['frames']) < result['steps']+1:
-            lines.append('轨迹较长，标签里均匀取了 %d 帧（含首末帧）。' % len(result['frames']))
-        lines.append('力场能量不是 VASP 能量，只用优化后的结构。')
-        view = self.show_result(result, '\n'.join(lines), '%s 预优化（%s）' % (self.source_title, result['model']))
+            lines.append(tr('The trajectory is long, so the tab holds %d evenly spaced frames (first and last included).') % len(result['frames']))
+        lines.append(tr('Force-field energies are not VASP energies; use only the relaxed structure.'))
+        view = self.show_result(result, '\n'.join(lines), tr('%s pre-relaxed (%s)') % (self.source_title, result['model']))
         if view is not None:
-            self.set_status('%s。轨迹已开成新标签；用“保存到新文件夹…”写出优化后的 POSCAR。' % (
-                '已收敛' if result['converged'] else '没有在 %d 步内收敛，结构仍已写出' % result['steps']),
+            self.set_status(tr('%s. The trajectory is open in a new tab; use “Save to a new folder…” to write the relaxed POSCAR.') % (
+                tr('Converged') if result['converged'] else tr('Did not converge within %d steps; the structure was written anyway') % result['steps']),
                 error=not result['converged'])
 
     def open_result(self):
@@ -204,11 +204,11 @@ class RelaxPage(WorkerPage):
         try:
             structures = [structure_ops.parse_poscar(text) for text in self.result['frames']]
         except Exception as error:
-            self.set_status('读不了优化轨迹：%s' % short_error(error), error=True)
+            self.set_status(tr('Cannot read the relaxation trajectory: %s') % short_error(error), error=True)
             return None
         self.result_view = self.window.open_trajectory(
-            structures, self.result_title, 'MLIP 优化步（%d 帧）' % len(structures), self.source_folder,
-            ('优化前', '优化后'))
+            structures, self.result_title, tr('MLIP relaxation steps (%d frames)') % len(structures), self.source_folder,
+            (tr('Before relaxation'), tr('After relaxation')))
         return self.result_view
 
     def discard(self):
@@ -235,17 +235,16 @@ class RelaxPage(WorkerPage):
         try:
             contents = save_contents(self.result)
         except OSError as error:
-            self.set_status('临时结果已不在：%s 请重新预优化。' % short_error(error), error=True)
+            self.set_status(tr('The temporary result is gone: %s Please pre-relax again.') % short_error(error), error=True)
             return None
         name = '%s_mlip' % safe_name(self.source_title.split('/')[0] or 'structure')
 
         def done(target):
             self.directory = target.parent
-            self.set_status('已在 %s 写入 POSCAR（优化后）、POSCAR_initial、relax_mlip.traj、relax_mlip.json。'
-                            '加 INCAR、KPOINTS、POTCAR 后用 VASP 继续优化。' % target)
-            self.window.toast('已保存预优化结果到 %s' % target, '打开 POSCAR', 'win.open-recent', str(target/'POSCAR'))
-        self.dialog = InputFolderDialog(self.window, '保存预优化结果', name, self.directory or self.source_folder or GLib.get_home_dir(),
-                                        '新建文件夹，写入优化后的 POSCAR、原结构 POSCAR_initial、轨迹和记录（%s）。' % self.result['model'],
+            self.set_status(tr('Wrote POSCAR (relaxed), POSCAR_initial, relax_mlip.traj and relax_mlip.json in %s. Add INCAR, KPOINTS and POTCAR, then continue relaxing with VASP.') % target)
+            self.window.toast(tr('Saved the pre-relax result to %s') % target, tr('Open POSCAR'), 'win.open-recent', str(target/'POSCAR'))
+        self.dialog = InputFolderDialog(self.window, tr('Save pre-relax result'), name, self.directory or self.source_folder or GLib.get_home_dir(),
+                                        tr('Creates a folder with the relaxed POSCAR, the original POSCAR_initial, the trajectory and the record (%s).') % self.result['model'],
                                         lambda parent, folder: write_folders(contents, parent, folder), done)
         self.dialog.present(self.window)
         return self.dialog

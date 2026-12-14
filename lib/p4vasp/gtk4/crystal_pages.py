@@ -10,15 +10,16 @@ folder (POSCAR with replay scripts, surface.json or mp_source.json).
 from io import StringIO
 import json
 import re
+from p4vasp.i18n import tr
 
 from p4vasp.gtk4 import Gio, GLib, Gtk, Adw
 from p4vasp import structure_ops
 from p4vasp.gtk4.model_panel import InstallHint, ModelPage, caption, short_error
 
-CELL_MODES = (('primitive', '原胞'), ('orthorhombic', '正交胞'), ('cubic', '立方胞'))
-MP_CELLS = (('as stored', '数据库原样'), ('primitive', '标准原胞'), ('conventional', '惯用胞'))
+CELL_MODES = (('primitive', tr('Primitive cell')), ('orthorhombic', tr('Orthorhombic cell')), ('cubic', tr('Cubic cell')))
+MP_CELLS = (('as stored', tr('As in the database')), ('primitive', tr('Standard primitive cell')), ('conventional', tr('Conventional cell')))
 LATTICE_FIELDS = (('a', 'a (Å)', '3.615'), ('b', 'b (Å)', ''), ('c', 'c (Å)', ''), ('alpha', 'α (°)', ''),
-                  ('u', 'u（分数）', '0.375'))
+                  ('u', tr('u (fractional)'), '0.375'))
 MISSING = re.compile(r'install-science|unavailable|could not start|no module|not bundle', re.I)
 
 
@@ -44,7 +45,7 @@ class WorkerPage(ModelPage):
         self.result = None
         self.result_view = None
 
-    def result_section(self, save_tip, note='保存的是建好时的结构和重放信息；在标签里改过的结构请用“另存为 POSCAR…”（Ctrl+S）。'):
+    def result_section(self, save_tip, note=tr('Saves the structure as built and its replay information; for a structure edited in its tab, use “Save as POSCAR…” (Ctrl+S).')):
         """Status, install hint, result summary and 在新标签打开 / 保存到新文件夹 buttons."""
         self.status = Gtk.Label(xalign=0, wrap=True, selectable=True)
         self.status.add_css_class('caption')
@@ -52,14 +53,14 @@ class WorkerPage(ModelPage):
         self.hint_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.hints = {}
         self.box.append(self.hint_box)
-        self.heading('结果')
-        self.summary = Gtk.Label(xalign=0, wrap=True, selectable=True, label='还没有结果。')
+        self.heading(tr('Result'))
+        self.summary = Gtk.Label(xalign=0, wrap=True, selectable=True, label=tr('No result yet.'))
         self.summary.add_css_class('caption')
         self.box.append(self.summary)
         line = Gtk.Box(spacing=6, homogeneous=True)
-        self.open_button = Gtk.Button(label='在新标签打开', tooltip_text='再开一个这个结果的标签')
+        self.open_button = Gtk.Button(label=tr('Open in a new tab'), tooltip_text=tr('Open this result in another tab'))
         self.open_button.connect('clicked', lambda *_: self.open_result())
-        self.save_button = Gtk.Button(label='保存到新文件夹…', tooltip_text=save_tip)
+        self.save_button = Gtk.Button(label=tr('Save to a new folder…'), tooltip_text=save_tip)
         self.save_button.connect('clicked', lambda *_: self.save())
         line.append(self.open_button)
         line.append(self.save_button)
@@ -97,7 +98,7 @@ class WorkerPage(ModelPage):
         if task is None:
             return GLib.SOURCE_REMOVE  # page shut down
         if task.cancelled.is_set():
-            error = '已取消。'
+            error = tr('Canceled.')
         if error:
             self.show_hint(bool(self.missing.search(error)))
             self.set_status(error, error=True)
@@ -109,7 +110,7 @@ class WorkerPage(ModelPage):
         if self.task is not None:
             self.task.cancel()
             self.cancel_button.set_sensitive(False)
-            self.set_status('正在取消…')
+            self.set_status(tr('Canceling…'))
 
     def shutdown(self):
         if self.task is not None:
@@ -125,7 +126,7 @@ class WorkerPage(ModelPage):
     def clear_result(self, text):
         if self.result is not None:
             self.result = None
-            self.summary.set_text('设置改了，结果已作废。'+text)
+            self.summary.set_text(tr('The settings changed, so the result is no longer valid.')+text)
             self.set_busy(self.task is not None)
 
     def open_result(self):
@@ -134,7 +135,7 @@ class WorkerPage(ModelPage):
         try:
             structure = structure_ops.parse_poscar(self.result['poscar'])
         except Exception as error:
-            self.set_status('读不了生成的结构：%s' % short_error(error), error=True)
+            self.set_status(tr('Cannot read the generated structure: %s') % short_error(error), error=True)
             return None
         self.result_view = self.window.open_structure(structure, self.result_title, self.directory)
         return self.result_view
@@ -142,40 +143,39 @@ class WorkerPage(ModelPage):
     def save_folder(self, title, name, summary, contents, written):
         from p4vasp.single_atom_inputs import write_contents
         return self.folder_dialog(title, name, summary, lambda parent, folder: write_contents(contents, parent, folder),
-                                  lambda target: self.set_status('已保存到 %s' % target), written)
+                                  lambda target: self.set_status(tr('Saved to %s') % target), written)
 
 
 class BulkPage(WorkerPage):
     """体相: ASE prototypes (top) and the Materials Project (bottom)."""
-    title = '体相'
+    title = tr('Bulk')
 
     def __init__(self, window):
         super().__init__(window)
         from p4vasp.ase_bulk import CRYSTALS
         self.crystals = list(CRYSTALS)
         self.mp_rows = []
-        self.box.append(caption('用 ASE 原型建理想晶体（晶格参数是你的输入，不是优化结果），或从 Materials Project 导入'
-                                '计算（DFT 弛豫）结构。结果开成新标签。'))
+        self.box.append(caption(tr('Build an ideal crystal from an ASE prototype (the lattice parameters are your input, not an optimized result), or import a computed (DFT-relaxed) structure from Materials Project. The result opens in a new tab.')))
 
-        self.heading('用 ASE 建晶体')
+        self.heading(tr('Build a crystal with ASE'))
         group = self.boxed()
-        self.name = Gtk.Entry(text='Cu', placeholder_text='Cu、Si、NaCl', width_chars=10)
-        self.row(group, '元素 / 化学式', self.name, subtitle='一个原型化学式单位，如 Cu、NaCl、CaF2')
+        self.name = Gtk.Entry(text='Cu', placeholder_text=tr('Cu, Si, NaCl'), width_chars=10)
+        self.row(group, tr('Element / formula'), self.name, subtitle=tr('One formula unit of the prototype, e.g. Cu, NaCl, CaF2'))
         self.crystal = dropdown(self.crystals, self.crystals.index('fcc'))
-        self.row(group, '晶体结构', self.crystal)
+        self.row(group, tr('Crystal structure'), self.crystal)
         self.mode = dropdown([label for _, label in CELL_MODES])
-        self.row(group, '晶胞', self.mode)
+        self.row(group, tr('Cell'), self.mode)
         self.fields, self.field_rows = {}, {}
         for key, label, value in LATTICE_FIELDS:
             self.fields[key] = self.entry(value, 7)
             self.field_rows[key] = self.row(group, label, self.fields[key])
         self.repeat = [self.entry('1', 3) for _ in range(3)]
-        self.row(group, '扩胞 n1 n2 n3', *self.repeat)
+        self.row(group, tr('Supercell n1 n2 n3'), *self.repeat)
         line = Gtk.Box(spacing=6, homogeneous=True)
-        self.build_button = Gtk.Button(label='建晶体')
+        self.build_button = Gtk.Button(label=tr('Build crystal'))
         self.build_button.add_css_class('suggested-action')
         self.build_button.connect('clicked', lambda *_: self.build())
-        self.cancel_button = Gtk.Button(label='取消', sensitive=False)
+        self.cancel_button = Gtk.Button(label=tr('Cancel'), sensitive=False)
         self.cancel_button.connect('clicked', lambda *_: self.cancel())
         line.append(self.build_button)
         line.append(self.cancel_button)
@@ -183,9 +183,9 @@ class BulkPage(WorkerPage):
 
         self.heading('Materials Project')
         line = Gtk.Box(spacing=6)
-        self.mp_query = Gtk.Entry(placeholder_text='mp-149、Fe2O3 或 Li-Fe-O', hexpand=True)
+        self.mp_query = Gtk.Entry(placeholder_text=tr('mp-149, Fe2O3 or Li-Fe-O'), hexpand=True)
         self.mp_query.connect('activate', lambda *_: self.mp_search())
-        self.mp_search_button = Gtk.Button(label='搜索')
+        self.mp_search_button = Gtk.Button(label=tr('Search'))
         self.mp_search_button.connect('clicked', lambda *_: self.mp_search())
         line.append(self.mp_query)
         line.append(self.mp_search_button)
@@ -201,15 +201,15 @@ class BulkPage(WorkerPage):
         self.box.append(scroller)
         group = self.boxed()
         self.mp_cell = dropdown([label for _, label in MP_CELLS])
-        self.row(group, '晶胞', self.mp_cell, subtitle='原胞 / 惯用胞按 pymatgen 对称性分析（symprec 0.1）')
+        self.row(group, tr('Cell'), self.mp_cell, subtitle=tr('Primitive / conventional cell from pymatgen symmetry analysis (symprec 0.1)'))
         self.mp_repeat = [self.entry('1', 3) for _ in range(3)]
-        self.row(group, '扩胞 n1 n2 n3', *self.mp_repeat)
-        self.mp_import_button = Gtk.Button(label='导入所选', sensitive=False)
+        self.row(group, tr('Supercell n1 n2 n3'), *self.mp_repeat)
+        self.mp_import_button = Gtk.Button(label=tr('Import selected'), sensitive=False)
         self.mp_import_button.connect('clicked', lambda *_: self.mp_import())
         self.box.append(self.mp_import_button)
         self.key_note = caption('')
         self.box.append(self.key_note)
-        self.result_section('POSCAR 和重放脚本（ASE）或 mp_source.json（Materials Project 编号、版本、日期，不含 API key）')
+        self.result_section(tr('POSCAR plus a replay script (ASE) or mp_source.json (Materials Project ID, version and date; no API key)'))
 
         for widget in (self.name, *self.fields.values(), *self.repeat):
             widget.connect('changed', lambda *_: self.changed('ase'))
@@ -221,7 +221,7 @@ class BulkPage(WorkerPage):
         self.update_fields()
         self.update_key()
         self.set_busy(False)
-        self.set_status('左上建晶体，或在下面搜索 Materials Project。')
+        self.set_status(tr('Build a crystal at the top left, or search Materials Project below.'))
 
     # ---- ASE --------------------------------------------------------------------------
     def crystal_name(self):
@@ -236,7 +236,7 @@ class BulkPage(WorkerPage):
     def changed(self, origin):
         self.update_fields()
         if self.result is not None and self.result.get('origin') == origin:
-            self.clear_result('点“建晶体”重新生成。' if origin == 'ase' else '点“导入所选”重新导入。')
+            self.clear_result(tr('Click “Build crystal” to generate it again.') if origin == 'ase' else tr('Click “Import selected” to import it again.'))
 
     def request(self):
         from p4vasp.ase_bulk import CRYSTALS, parameters
@@ -266,7 +266,7 @@ class BulkPage(WorkerPage):
             self.set_status(short_error(error), error=True)
             return None
         self.dependency = 'ASE'
-        return self.run(BulkTask(request, self.callback(self.built)), '正在用 ASE 建晶体…')
+        return self.run(BulkTask(request, self.callback(self.built)), tr('Building the crystal with ASE…'))
 
     def built(self, result):
         rows = '\n'.join('  '+'  '.join('%.6g' % v for v in row) for row in result['cell'])
@@ -274,19 +274,18 @@ class BulkPage(WorkerPage):
         source = result.get('source')
         if source:
             hull = '?' if source['energy_above_hull'] is None else '%.3f' % source['energy_above_hull']
-            summary = ('%s · %d 个原子 · Materials Project %s（%s，%s）\n空间群 %s (%s) · E above hull %s eV/atom\n'
-                       '晶格矢量 (Å)：\n%s\n体积 %.6g Å³' % (
+            summary = (tr('%s · %d atoms · Materials Project %s (%s, %s)\nSpace group %s (%s) · E above hull %s eV/atom\nLattice vectors (Å):\n%s\nVolume %.6g Å³') % (
                            result['formula'], result['atoms'], source['material_id'], source['formula_pretty'],
-                           source['database_version'] or '版本未知', source['spacegroup'], source['spacegroup_number'],
+                           source['database_version'] or tr('version unknown'), source['spacegroup'], source['spacegroup_number'],
                            hull, rows, result['volume']))
             title = '%s %s' % (source['material_id'], result['formula'])
-            self.set_status('已导入计算（DFT 弛豫）结构；再用前请核对泛函和晶格。')
+            self.set_status(tr('Imported a computed (DFT-relaxed) structure; check the functional and lattice before reuse.'))
         else:
             request = result['request']
-            summary = '%s · %d 个原子 · ASE %s（%s）\n晶格矢量 (Å)：\n%s\n体积 %.6g Å³' % (
+            summary = tr('%s · %d atoms · ASE %s (%s)\nLattice vectors (Å):\n%s\nVolume %.6g Å³') % (
                 result['formula'], result['atoms'], result['ase_version'], request['crystal'], rows, result['volume'])
-            title = '%s %s 体相' % (result['formula'], request['crystal'])
-            self.set_status('已建好理想晶体，开在新标签里。晶格是输入值，不是优化结果。')
+            title = tr('%s %s bulk') % (result['formula'], request['crystal'])
+            self.set_status(tr('Built the ideal crystal and opened it in a new tab. The lattice is your input, not an optimized result.'))
         return self.show_result(result, summary, title)
 
     # ---- Materials Project ------------------------------------------------------------
@@ -294,11 +293,10 @@ class BulkPage(WorkerPage):
         from p4vasp.mp_key import load
         key, source = load()
         if not key:
-            self.key_note.set_text('没有 Materials Project API key：在 1.x 的 Settings › General 里填，或设环境变量 '
-                                   'MP_API_KEY（V2 的设置页以后搬）。')
+            self.key_note.set_text(tr('No Materials Project API key: enter it in 1.x under Settings › General, or set the MP_API_KEY environment variable (the V2 settings page will get it later).'))
         else:
-            where = '1.x 设置' if source == 'settings' else '环境变量 %s' % source
-            self.key_note.set_text('Materials Project API key：已设置（来自%s）。key 只交给后台进程，不写进结果。' % where)
+            where = tr('1.x settings') if source == 'settings' else tr('environment variable %s') % source
+            self.key_note.set_text(tr('Materials Project API key: set (from %s). The key goes only to the background process and is not written into results.') % where)
         return key
 
     def mp_selected(self):
@@ -312,7 +310,7 @@ class BulkPage(WorkerPage):
             return None
         key = self.update_key()
         if not key:
-            self.set_status('没有 Materials Project API key，见下方说明。', error=True)
+            self.set_status(tr('No Materials Project API key; see the note below.'), error=True)
             return None
         self.dependency = 'pymatgen'
         task = BulkTask(dict(request, api_key=key), self.callback(done), timeout=60,
@@ -325,18 +323,18 @@ class BulkPage(WorkerPage):
         try:
             parse_query(query)
         except ValueError:
-            self.set_status('请输入 Materials Project 编号（mp-149）、化学式（Fe2O3）或化学体系（Li-Fe-O）。', error=True)
+            self.set_status(tr('Enter a Materials Project ID (mp-149), formula (Fe2O3) or chemical system (Li-Fe-O).'), error=True)
             return None
-        return self.mp_task(dict(action='search', query=query), '正在搜索 Materials Project…', self.mp_found)
+        return self.mp_task(dict(action='search', query=query), tr('Searching Materials Project…'), self.mp_found)
 
     def mp_found(self, result):
         self.mp_list.remove_all()
         for row in result['rows']:
             hull = row['energy_above_hull']
-            notes = [text for text, flag in (('稳定', row['is_stable']), ('理论', row['theoretical'])) if flag]
+            notes = [text for text, flag in ((tr('stable'), row['is_stable']), (tr('theoretical'), row['theoretical'])) if flag]
             parts = ['%s (%s)' % (row['spacegroup'], row['spacegroup_number']) if row['spacegroup'] else '',
                      '' if hull is None else 'E above hull %.3f eV/atom' % hull,
-                     '' if row['nsites'] is None else '%d 个位点' % row['nsites']] + notes
+                     '' if row['nsites'] is None else tr('%d sites') % row['nsites']] + notes
             item = Adw.ActionRow(title=GLib.markup_escape_text('%s · %s' % (row['material_id'], row['formula'])),
                                  subtitle=GLib.markup_escape_text(' · '.join(p for p in parts if p)), activatable=True)
             item.material_id = row['material_id']
@@ -346,9 +344,9 @@ class BulkPage(WorkerPage):
         self.mp_scroller.set_min_content_height(min(260, 56*shown))  # the page's scroller would give it one row
         if shown:
             self.mp_list.select_row(self.mp_list.get_row_at_index(0))
-            self.set_status('显示 %d / %d 条，按 E above hull 从低到高。选一条点“导入所选”（或双击）。' % (shown, result['total']))
+            self.set_status(tr('Showing %d / %d entries, sorted by E above hull from low to high. Pick one and click “Import selected” (or double-click).') % (shown, result['total']))
         else:
-            self.set_status('没有找到匹配的条目。')
+            self.set_status(tr('No matching entries found.'))
         self.set_busy(False)
 
     def mp_import(self):
@@ -357,7 +355,7 @@ class BulkPage(WorkerPage):
             return None
         request = dict(action='fetch', material_id=material_id, cell=MP_CELLS[self.mp_cell.get_selected()][0],
                        repeat=[w.get_text().strip() for w in self.mp_repeat])
-        return self.mp_task(request, '正在从 Materials Project 导入 %s…' % material_id, self.built)
+        return self.mp_task(request, tr('Importing %s from Materials Project…') % material_id, self.built)
 
     # ---- save -------------------------------------------------------------------------
     def save(self):
@@ -369,19 +367,18 @@ class BulkPage(WorkerPage):
         if source:
             contents = {'POSCAR': result['poscar'],
                         'mp_source.json': json.dumps(source, indent=2, ensure_ascii=False)+'\n'}
-            return self.save_folder('保存体相 · %s' % source['material_id'],
+            return self.save_folder(tr('Save bulk · %s') % source['material_id'],
                                     safe_name(source['material_id']+'_'+result['formula']),
-                                    '新建文件夹，写入 POSCAR 和 mp_source.json（Materials Project 编号、数据库版本、晶胞选择和'
-                                    '日期；不含 API key）。', contents, 'POSCAR、mp_source.json')
-        return self.save_folder('保存体相 · %s' % result['formula'], safe_name(result['formula'])+'_bulk',
-                                '新建文件夹，写入 POSCAR、rebuild_bulk.py 和 rebuild_bulk.sh（用 ASE 重新生成）。',
-                                bulk_contents(result), 'POSCAR 和重放脚本')
+                                    tr('Creates a folder with POSCAR and mp_source.json (Materials Project ID, database version, cell choice and date; no API key).'), contents, tr('POSCAR, mp_source.json'))
+        return self.save_folder(tr('Save bulk · %s') % result['formula'], safe_name(result['formula'])+'_bulk',
+                                tr('Creates a folder with POSCAR, rebuild_bulk.py and rebuild_bulk.sh (regenerate with ASE).'),
+                                bulk_contents(result), tr('POSCAR and replay script'))
 
 
 class SurfacePage(WorkerPage):
     """表面: slab from a metal preset, the current tab or a bulk file (ASE)."""
-    title = '表面'
-    SOURCES = (('preset', '金属预设'), ('poscar', '当前标签'), ('file', '打开文件…'))
+    title = tr('surface')
+    SOURCES = (('preset', tr('Metal preset')), ('poscar', tr('Current tab')), ('file', tr('Open file…')))
 
     def __init__(self, window):
         super().__init__(window)
@@ -391,10 +388,9 @@ class SurfacePage(WorkerPage):
         self.source_poscar = None
         self.source_path = None
         self._syncing = False
-        self.box.append(caption('用 ASE 切表面：金属预设用标准表面晶胞；也可以从当前标签的结构或 POSCAR / CIF 文件切，'
-                                'Miller 指数相对所给晶胞。得到的是初始模型，未优化，也未检验稳定性。'))
+        self.box.append(caption(tr('Cut a surface with ASE: metal presets use the standard surface cells; you can also cut from the structure in the current tab or a POSCAR / CIF file, with Miller indices relative to that cell. The result is a starting model, not optimized and not checked for stability.')))
 
-        self.heading('来源')
+        self.heading(tr('Source'))
         line = Gtk.Box(spacing=0, homogeneous=True)
         line.add_css_class('linked')
         self.source_buttons = {}
@@ -411,41 +407,41 @@ class SurfacePage(WorkerPage):
 
         group = self.boxed()
         self.preset = dropdown(self.presets)
-        self.preset_row = self.row(group, '金属表面', self.preset)
+        self.preset_row = self.row(group, tr('Metal surface'), self.preset)
         self.symbol = self.entry('Cu', 4)
         self.a = self.entry('3.615', 6)
         self.c = self.entry('', 6)
-        self.lattice_row = self.row(group, '元素 · a · c (Å)', self.symbol, self.a, self.c,
-                                    subtitle='c 只用于 hcp0001')
+        self.lattice_row = self.row(group, tr('Element · a · c (Å)'), self.symbol, self.a, self.c,
+                                    subtitle=tr('c is used only for hcp0001'))
         self.indices = [self.entry(v, 3) for v in (1, 1, 1)]
-        self.row(group, 'Miller 指数 h k l', *self.indices)
+        self.row(group, tr('Miller indices h k l'), *self.indices)
         self.layers = self.entry('4', 4)
-        self.layers_row = self.row(group, '原子层数', self.layers)
+        self.layers_row = self.row(group, tr('Number of atomic layers'), self.layers)
         self.repeat = [self.entry('2', 3), self.entry('2', 3)]
-        self.row(group, '面内重复 nx ny', *self.repeat)
+        self.row(group, tr('In-plane repeat nx ny'), *self.repeat)
         self.vacuum = self.entry('10', 5)
-        self.vacuum_row = self.row(group, '真空（每侧，Å）', self.vacuum, subtitle='总真空是这个值的两倍')
+        self.vacuum_row = self.row(group, tr('Vacuum (each side, Å)'), self.vacuum, subtitle=tr('The total vacuum is twice this value'))
         self.fixed = self.entry('2', 4)
-        self.row(group, '固定底部几何层数', self.fixed)
+        self.row(group, tr('Fixed bottom geometric layers'), self.fixed)
         self.tolerance = self.entry('0.3', 4)
-        self.row(group, '层间容差 (Å)', self.tolerance)
+        self.row(group, tr('Interlayer tolerance (Å)'), self.tolerance)
         placement = Gtk.Box(spacing=0)
         placement.add_css_class('linked')
-        self.center_button = Gtk.ToggleButton(label='居中', active=True)
-        self.bottom_button = Gtk.ToggleButton(label='底部', group=self.center_button)
+        self.center_button = Gtk.ToggleButton(label=tr('Centered'), active=True)
+        self.bottom_button = Gtk.ToggleButton(label=tr('At the bottom'), group=self.center_button)
         placement.append(self.center_button)
         placement.append(self.bottom_button)
-        self.row(group, '板的位置', placement)
+        self.row(group, tr('Slab placement'), placement)
         line = Gtk.Box(spacing=6, homogeneous=True)
-        self.build_button = Gtk.Button(label='建表面')
+        self.build_button = Gtk.Button(label=tr('Make surface'))
         self.build_button.add_css_class('suggested-action')
         self.build_button.connect('clicked', lambda *_: self.build())
-        self.cancel_button = Gtk.Button(label='取消', sensitive=False)
+        self.cancel_button = Gtk.Button(label=tr('Cancel'), sensitive=False)
         self.cancel_button.connect('clicked', lambda *_: self.cancel())
         line.append(self.build_button)
         line.append(self.cancel_button)
         self.box.append(line)
-        self.result_section('POSCAR、surface.json 和重放脚本 rebuild_surface.py / .sh')
+        self.result_section(tr('POSCAR, surface.json and replay scripts rebuild_surface.py / .sh'))
 
         for widget in (self.symbol, self.a, self.c, *self.indices, self.layers, *self.repeat, self.vacuum, self.fixed,
                        self.tolerance):
@@ -465,7 +461,7 @@ class SurfacePage(WorkerPage):
         if key == 'poscar':
             view = self.window.current_view()
             if view is None:
-                self.set_status('先打开或建一个体相结构的标签。', error=True)
+                self.set_status(tr('Open or create a tab with a bulk structure first.'), error=True)
                 return self.sync_source()
             stream = StringIO()
             self.window.frame_structure(view).write(stream, newformat=1)
@@ -491,7 +487,7 @@ class SurfacePage(WorkerPage):
         self.changed()
 
     def choose_file(self):
-        dialog = Gtk.FileDialog(title='打开体相 POSCAR / CIF', modal=True)
+        dialog = Gtk.FileDialog(title=tr('Open bulk POSCAR / CIF'), modal=True)
         if self.directory:
             dialog.set_initial_folder(Gio.File.new_for_path(str(self.directory)))
 
@@ -523,22 +519,22 @@ class SurfacePage(WorkerPage):
                     widget.set_text(str(value))
         finally:
             self._syncing = False
-        self.layers_row.set_title('原子层数' if preset else 'ASE 等效层数')
+        self.layers_row.set_title(tr('Number of atomic layers') if preset else tr('ASE equivalent layers'))
         bottom = self.bottom_button.get_active()
-        self.vacuum_row.set_title('总真空的一半 (Å)' if bottom else '真空（每侧，Å）')
-        self.vacuum_row.set_subtitle('最低原子 z = 0.1 Å，其余真空在上方' if bottom else '总真空是这个值的两倍')
+        self.vacuum_row.set_title(tr('Half of the total vacuum (Å)') if bottom else tr('Vacuum (each side, Å)'))
+        self.vacuum_row.set_subtitle(tr('Lowest atom at z = 0.1 Å, the rest of the vacuum above') if bottom else tr('The total vacuum is twice this value'))
         if preset:
-            self.source_label.set_text('金属预设用 ASE 的标准表面晶胞。')
+            self.source_label.set_text(tr("Metal presets use ASE's standard surface cells."))
         elif self.source == 'poscar':
-            self.source_label.set_text('取自标签 %s（点“当前标签”时的快照）；按这个完整晶胞（含扩胞）切。' % self.source_title)
+            self.source_label.set_text(tr('Taken from tab %s (a snapshot from when “Current tab” was clicked); cut from this whole cell (supercell included).') % self.source_title)
         else:
-            self.source_label.set_text(self.source_path or '选择一个周期性体相 POSCAR / CIF。')
+            self.source_label.set_text(self.source_path or tr('Choose a periodic bulk POSCAR / CIF.'))
 
     def changed(self):
         if self._syncing:
             return
         self.update_fields()
-        self.clear_result('点“建表面”重新生成。')
+        self.clear_result(tr('Click “Make surface” to generate it again.'))
 
     def request(self):
         from p4vasp.ase_surface import parameters
@@ -572,24 +568,23 @@ class SurfacePage(WorkerPage):
         except ValueError as error:
             self.set_status(short_error(error), error=True)
             return None
-        return self.run(SurfaceTask(request, self.callback(self.built)), '正在用 ASE 切表面…')
+        return self.run(SurfaceTask(request, self.callback(self.built)), tr('Cutting the surface with ASE…'))
 
     def built(self, result):
-        place = '居中：下方真空 %.6g Å，上方 %.6g Å' if result['placement'] == 'center' else '底部：下方 %.6g Å，上方 %.6g Å'
-        summary = '%s · %d 个原子 · ASE %s\n%d 个几何层，%d 个原子固定。%s。' % (
+        place = tr('Centered: vacuum %.6g Å below, %.6g Å above') if result['placement'] == 'center' else tr('Bottom: %.6g Å below, %.6g Å above')
+        summary = tr('%s · %d atoms · ASE %s\n%d geometric layers, %d atoms fixed. %s.') % (
             result['formula'], result['atoms'], result['ase_version'], result['geometric_layers'], result['fixed_atoms'],
             place % (result['vacuum_bottom'], result['vacuum_top']))
         label = result.get('source_label') or result['formula']
         if label == 'Bulk result':
             label = self.source_title if self.source == 'poscar' else result['formula']
-        self.set_status('已建好表面，开在新标签里。这是初始模型，未优化，也未检验稳定性。')
-        return self.show_result(result, summary, '%s (%s) 表面' % (label, ''.join(str(i) for i in result['request']['indices'])))
+        self.set_status(tr('Built the surface and opened it in a new tab. This is a starting model, not optimized and not checked for stability.'))
+        return self.show_result(result, summary, tr('%s (%s) surface') % (label, ''.join(str(i) for i in result['request']['indices'])))
 
     def save(self):
         from p4vasp.surface_replay import surface_contents
         result = self.result
         if result is None:
             return None
-        return self.save_folder('保存表面 · %s' % result['formula'], safe_name(result['formula'])+'_surface',
-                                '新建文件夹，写入 POSCAR、surface.json 和重放脚本 rebuild_surface.py / rebuild_surface.sh。'
-                                '已有的文件夹不会被覆盖。', surface_contents(result), 'POSCAR、surface.json 和重放脚本')
+        return self.save_folder(tr('Save surface · %s') % result['formula'], safe_name(result['formula'])+'_surface',
+                                tr('Creates a folder with POSCAR, surface.json and the replay scripts rebuild_surface.py / rebuild_surface.sh. Existing folders are never overwritten.'), surface_contents(result), tr('POSCAR, surface.json and replay scripts'))

@@ -9,11 +9,12 @@ adsorbate rigidly so that its two anchors face two sites. The geometry is the 1.
 GTK-free `p4vasp.adsorption`; the result opens in a new unsaved tab.
 """
 import re
+from p4vasp.i18n import tr
 
 from p4vasp.gtk4 import GLib, Gtk
 from p4vasp.gtk4.model_panel import ModelPage, caption, short_error
 
-SITES = {'Top': '顶位', 'Bridge': '桥位', 'Threefold hollow': '三重空位', 'Fourfold hollow': '四重空位'}
+SITES = {'Top': tr('Top site'), 'Bridge': tr('Bridge site'), 'Threefold hollow': tr('Threefold hollow'), 'Fourfold hollow': tr('Fourfold hollow')}
 
 
 def indices(text):
@@ -21,7 +22,7 @@ def indices(text):
     try:
         return [int(token) for token in re.split(r'[\s,，]+', text)] if text else []
     except ValueError:
-        raise ValueError('序号请用从 0 起的整数，空格或逗号分隔') from None
+        raise ValueError(tr('Use integer indices starting at 0, separated by spaces or commas')) from None
 
 
 class TabChoice:
@@ -35,7 +36,7 @@ class TabChoice:
         self.choice = Gtk.DropDown.new_from_strings([])
         self.choice.set_hexpand(True)
         self.choice.connect('notify::selected', lambda *_: page._syncing or page.source_changed(self))
-        self.show_button = Gtk.Button(label='显示', tooltip_text='切到这个标签，在视图里选原子')
+        self.show_button = Gtk.Button(label=tr('Show'), tooltip_text=tr('Switch to this tab and select atoms in the view'))
         self.show_button.connect('clicked', lambda *_: self.show())
         line.append(self.choice)
         line.append(self.show_button)
@@ -64,8 +65,8 @@ class TabChoice:
         view = self.view()
         if view is not None:
             self.page.window.tabs.set_selected_page(self.page.window.tabs.get_page(view))
-            self.page.window.set_status('在这个标签里选%s（Space 选光标下的原子，Shift+拖框），再回“建模 · 吸附”点“取选择”。' %
-                                        ('锚定原子' if self.role == 'species' else '吸附位原子'))
+            self.page.window.set_status(tr('Select %s in this tab (Space selects the atom under the cursor, Shift+drag a box), then go back to “Modeling · Adsorption” and click “Take selection”.') %
+                                        (tr('Anchoring atoms') if self.role == 'species' else tr('site atoms')))
 
     def structure(self):
         view = self.view()
@@ -74,25 +75,24 @@ class TabChoice:
 
 class AdsorptionPage(ModelPage):
     """吸附: substrate and adsorbate tabs, single / dual binding, distance, 放置."""
-    title = '吸附'
+    title = tr('adsorption')
 
     def __init__(self, window):
         super().__init__(window)
         self._syncing = False
-        self.box.append(caption('把吸附物（分子）放到基底表面上。基底和吸附物都从已打开的标签里选，锚定原子和吸附位用那个标签'
-                                '里选中的原子（序号从 0 起）。分子可在“分子”页用分子库或 SMILES 开成标签。结果开成新标签。'))
-        self.substrate = TabChoice(self, '基底（表面）', 'substrate')
-        self.species = TabChoice(self, '吸附物（分子）', 'species')
-        go = Gtk.Button(label='去“分子”页开一个分子…', halign=Gtk.Align.START)
+        self.box.append(caption(tr('Places an adsorbate (molecule) on a substrate surface. Both the substrate and the adsorbate come from open tabs; anchor atoms and sites use the atoms selected in those tabs (indices start at 0). Molecules can be opened as tabs from the library or SMILES on the “Molecule” page. The result opens in a new tab.')))
+        self.substrate = TabChoice(self, tr('Substrate (surface)'), 'substrate')
+        self.species = TabChoice(self, tr('Adsorbate (molecule)'), 'species')
+        go = Gtk.Button(label=tr('Open a molecule on the “Molecule” page…'), halign=Gtk.Align.START)
         go.add_css_class('flat')
         go.connect('clicked', lambda *_: self.window.model_panel.show('molecule'))
         self.box.append(go)
 
-        self.heading('吸附方式')
+        self.heading(tr('Adsorption mode'))
         modes = Gtk.Box(homogeneous=True)
         modes.add_css_class('linked')
-        self.single_mode = Gtk.ToggleButton(label='单点吸附', active=True)
-        self.dual_mode = Gtk.ToggleButton(label='双点吸附', group=self.single_mode)
+        self.single_mode = Gtk.ToggleButton(label=tr('One-point adsorption'), active=True)
+        self.dual_mode = Gtk.ToggleButton(label=tr('Two-point adsorption'), group=self.single_mode)
         self.dual_mode.connect('toggled', lambda *_: self.switch_mode())
         modes.append(self.single_mode)
         modes.append(self.dual_mode)
@@ -102,19 +102,19 @@ class AdsorptionPage(ModelPage):
 
         self.fields = Gtk.Stack(vhomogeneous=False)
         single = self.boxed_in(self.fields, 'single')
-        self.anchors = self.index_row(single, '锚定原子（吸附物）', self.species, '一个或几个原子，取它们的几何中心')
-        self.site = self.index_row(single, '吸附位（基底）', self.substrate, '1–4 个原子：顶位 / 桥位 / 三重 / 四重空位')
+        self.anchors = self.index_row(single, tr('Anchor atoms (adsorbate)'), self.species, tr('One or more atoms; their geometric center is used'))
+        self.site = self.index_row(single, tr('Site (substrate)'), self.substrate, tr('1–4 atoms: top / bridge / threefold / fourfold hollow'))
         dual = self.boxed_in(self.fields, 'dual')
-        self.a1 = self.index_row(dual, '锚原子 A（吸附物）', self.species, '一个原子')
-        self.b1 = self.index_row(dual, '锚原子 B（吸附物）', self.species, '一个原子')
-        self.a2 = self.index_row(dual, '吸附位 A（基底）', self.substrate, '1–4 个原子')
-        self.b2 = self.index_row(dual, '吸附位 B（基底）', self.substrate, '1–4 个原子')
+        self.a1 = self.index_row(dual, tr('Anchor atom A (adsorbate)'), self.species, tr('One atom'))
+        self.b1 = self.index_row(dual, tr('Anchor atom B (adsorbate)'), self.species, tr('One atom'))
+        self.a2 = self.index_row(dual, tr('Site A (substrate)'), self.substrate, tr('1–4 atoms'))
+        self.b2 = self.index_row(dual, tr('Site B (substrate)'), self.substrate, tr('1–4 atoms'))
         self.box.append(self.fields)
 
         group = self.boxed()
         self.distance = self.entry('2.0')
-        self.row(group, '距离 (Å)', self.distance, subtitle='锚定中心到吸附位中心，沿表面法线（+c 一侧）')
-        self.place_button = Gtk.Button(label='放置吸附物')
+        self.row(group, tr('Distance (Å)'), self.distance, subtitle=tr('From the anchor center to the site center, along the surface normal (+c side)'))
+        self.place_button = Gtk.Button(label=tr('Place adsorbate'))
         self.place_button.add_css_class('suggested-action')
         self.place_button.connect('clicked', lambda *_: self.place())
         self.box.append(self.place_button)
@@ -134,9 +134,9 @@ class AdsorptionPage(ModelPage):
         return group
 
     def index_row(self, group, title, source, subtitle):
-        entry = self.entry('', 8, '如 0 3')
+        entry = self.entry('', 8, tr('e.g. 0 3'))
         entry.connect('changed', lambda *_: self.update())
-        pick = Gtk.Button(label='取选择', tooltip_text='填入所选标签里当前选中的原子')
+        pick = Gtk.Button(label=tr('Take selection'), tooltip_text=tr('Fill in the atoms currently selected in the chosen tab'))
         pick.connect('clicked', lambda *_: self.capture(entry, source))
         row = self.row(group, title, entry, pick, subtitle=subtitle)
         entry.row, entry.subtitle, entry.source = row, subtitle, source
@@ -177,18 +177,18 @@ class AdsorptionPage(ModelPage):
     def switch_mode(self):
         dual = self.dual_mode.get_active()
         self.fields.set_visible_child_name('dual' if dual else 'single')
-        self.mode_note.set_text('分子整体转动，使锚原子 A→B 的方向对准吸附位 A→B，两者中点放在吸附位中点上方；分子几何不变。'
-                                if dual else '锚定原子的中心放在吸附位中心正上方，分子只平移不转动。')
+        self.mode_note.set_text(tr('The molecule is rotated as a whole so that anchor A→B points along site A→B, with the anchor midpoint above the site midpoint; the molecular geometry is unchanged.')
+                                if dual else tr('The anchor center is placed directly above the site center; the molecule is only translated, not rotated.'))
         self.update()
 
     def capture(self, entry, source):
         view = source.view()
         if view is None:
-            self.set_status('先在上面选标签。', error=True)
+            self.set_status(tr('Choose the tabs above first.'), error=True)
             return None
         atoms = view.selected_atoms()
         if not atoms:
-            self.set_status('标签 %s 里没有选中原子：点“显示”切过去，Space 选光标下的原子或 Shift+拖框。' %
+            self.set_status(tr('No atoms selected in tab %s: click “Show” to switch there, then press Space on an atom or Shift+drag a box.') %
                             self.window.tabs.get_page(view).get_title(), error=True)
             return None
         entry.set_text(' '.join(map(str, atoms)))
@@ -208,8 +208,8 @@ class AdsorptionPage(ModelPage):
                 kind = SITES[substrate_site(numbers, len(structure))[0]]
             else:
                 if any(not 0 <= i < len(structure) for i in numbers):
-                    raise ValueError('序号超出范围（0–%d）' % (len(structure)-1))
-                kind = '%d 个原子' % len(set(numbers))
+                    raise ValueError(tr('Index out of range (0–%d)') % (len(structure)-1))
+                kind = tr('%d atoms') % len(set(numbers))
             entry.row.set_subtitle(kind)
         except ValueError as error:
             entry.row.set_subtitle(self.chinese(error))
@@ -218,13 +218,13 @@ class AdsorptionPage(ModelPage):
     def chinese(error):
         text = short_error(error)
         if text.startswith('could not convert'):
-            return '距离请填数字（Å）'
-        return {'Choose 1–4 distinct substrate atoms.': '吸附位要 1–4 个不同的原子',
-                'Select valid 0-based substrate site indices.': '吸附位序号超出范围',
-                'Select valid 0-based anchoring atom indices.': '锚定原子没填或序号超出范围',
-                'Enter a positive distance in angstrom.': '距离要是正数（Å）',
-                'Choose two distinct anchor positions and two distinct site centers.': '两个锚原子、两个吸附位中心都要不同',
-                'The substrate needs a non-singular periodic cell.': '基底需要有效的周期晶胞'}.get(text, text)
+            return tr('Enter a number for the distance (Å)')
+        return {'Choose 1–4 distinct substrate atoms.': tr('A site needs 1–4 different atoms'),
+                'Select valid 0-based substrate site indices.': tr('Site index out of range'),
+                'Select valid 0-based anchoring atom indices.': tr('Anchor atoms missing or index out of range'),
+                'Enter a positive distance in angstrom.': tr('The distance must be positive (Å)'),
+                'Choose two distinct anchor positions and two distinct site centers.': tr('The two anchor atoms and the two site centers must each be different'),
+                'The substrate needs a non-singular periodic cell.': tr('The substrate needs a valid periodic cell')}.get(text, text)
 
     def update(self):
         for entry in self.entries():
@@ -232,23 +232,23 @@ class AdsorptionPage(ModelPage):
         ready = self.substrate.view() is not None and self.species.view() is not None
         self.place_button.set_sensitive(ready)
         if not ready:
-            self.set_status('先选基底和吸附物的标签。')
+            self.set_status(tr('Choose the substrate and adsorbate tabs first.'))
 
     # ---- place -----------------------------------------------------------------------
     def species_atom(self, entry):
         numbers = indices(entry.get_text())
         if len(set(numbers)) != 1:
-            raise ValueError('锚原子 A、B 各填一个吸附物原子')
+            raise ValueError(tr('Enter one adsorbate atom each for anchors A and B'))
         return numbers[0]
 
     def place(self):
         from p4vasp.adsorption import build_adsorption, build_dual_adsorption
         species, substrate = self.species.structure(), self.substrate.structure()
         if species is None or substrate is None:
-            self.set_status('先选基底和吸附物的标签。', error=True)
+            self.set_status(tr('Choose the substrate and adsorbate tabs first.'), error=True)
             return None
         if self.species.view() is self.substrate.view():
-            self.set_status('基底和吸附物要选不同的标签。', error=True)
+            self.set_status(tr('The substrate and adsorbate must be different tabs.'), error=True)
             return None
         try:
             distance = float(self.distance.get_text())
@@ -256,20 +256,20 @@ class AdsorptionPage(ModelPage):
                 anchors = [self.species_atom(entry) for entry in (self.a1, self.b1)]
                 sites = [indices(entry.get_text()) for entry in (self.a2, self.b2)]
                 structure, mismatch = build_dual_adsorption(species, substrate, anchors, sites, distance)
-                text = '已双点吸附，分子几何不变。'
+                text = tr('Placed with two-point adsorption; the molecular geometry is unchanged.')
                 if mismatch > 1e-6:
-                    text = '两个锚原子的间距和两个吸附位的间距不同：每个锚原子离目标 %.3g Å。' % mismatch
+                    text = tr('The anchor spacing differs from the site spacing: each anchor atom is %.3g Å from its target.') % mismatch
             else:
                 structure = build_adsorption(species, substrate, indices(self.anchors.get_text()),
                                              indices(self.site.get_text()), distance)
-                text = '已沿表面法线（+c 一侧）放置。'
+                text = tr('Placed along the surface normal (+c side).')
         except (ValueError, ArithmeticError) as error:
             self.set_status(self.chinese(error), error=True)
             return None
         titles = [self.window.tabs.get_page(choice.view()).get_title().lstrip('● ')
                   for choice in (self.species, self.substrate)]
-        self.set_status(text+' 结果开在新标签里；用“另存为 POSCAR…”保存。')
-        return self.window.open_structure(structure, '%s 吸附于 %s' % tuple(titles), self.directory)
+        self.set_status(text+tr(' The result is open in a new tab; save it with “Save as POSCAR…”.'))
+        return self.window.open_structure(structure, tr('%s on %s') % tuple(titles), self.directory)
 
     def shutdown(self):
         pass
