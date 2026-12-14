@@ -73,6 +73,8 @@ class MainWindow(Adw.ApplicationWindow):
         section.append('设置…', 'win.settings')
         menu.append_section(None, section)
         section = Gio.Menu()
+        section.append('帮助与快捷键', 'win.help')
+        section.append('资源（数据库、工具、链接）', 'win.resources')
         section.append('帮助与社区', 'win.community')
         section.append('使用教程', 'win.tutorial')
         section.append('关于 p4vasp', 'win.about')
@@ -168,6 +170,8 @@ class MainWindow(Adw.ApplicationWindow):
         add('tutorial', lambda: community.tutorial_dialog().present(self))
         add('about', lambda: community.about_dialog().present(self))
         add('settings', lambda: self.show_settings())
+        add('help', lambda: self.show_help())
+        add('resources', lambda: self.show_resources())
         add('settings-page', self.show_settings, 's')
         add('undo', lambda: self.undo(False))
         add('redo', lambda: self.undo(True))
@@ -215,6 +219,8 @@ class MainWindow(Adw.ApplicationWindow):
                     s.add('%s（%s）' % (tool, phase), title, lambda n=name: self.select_section(n), name)
         s.add('设置', '设置', lambda: self.show_settings('general'), 'settings preferences 主题 强调色 球大小 potcar materials project key')
         s.add('元素颜色与半径', '设置', lambda: self.show_settings('elements'), 'elements color radius 元素 颜色 半径 magmom potcar')
+        s.add('帮助与快捷键', '帮助', lambda: self.show_help(), 'help shortcuts keyboard mouse 快捷键 鼠标 命令行 command')
+        s.add('资源：数据库、工具、链接', '帮助', lambda: self.show_resources(), 'database tools links 数据库 网站 resources')
         s.add('帮助与社区', '帮助', lambda: self.activate_action('win.community', None), 'qq 微信 公众号 community')
         s.add('使用教程', '帮助', lambda: self.activate_action('win.tutorial', None), 'tutorial')
         s.add('关于 p4vasp', '帮助', lambda: self.activate_action('win.about', None), 'about version')
@@ -579,6 +585,28 @@ class MainWindow(Adw.ApplicationWindow):
             dialog.present(self)
         else:
             dialog.show_page(page)
+        return dialog
+
+    def show_help(self):
+        """帮助与快捷键 (F1)."""
+        from p4vasp.gtk4.help_dialog import HelpDialog
+        return self._single('help_dialog', HelpDialog)
+
+    def show_resources(self):
+        """资源: databases, tools and links (1.x Database menu)."""
+        from p4vasp.gtk4.help_dialog import ResourcesDialog
+        return self._single('resources_dialog', lambda: ResourcesDialog(self))
+
+    def _single(self, name, make):
+        """Present one dialog per kind; a second request brings the open one back."""
+        dialog = getattr(self, name, None)
+        if dialog is not None:
+            dialog.present(self)
+            return dialog
+        dialog = make()
+        setattr(self, name, dialog)
+        dialog.connect('closed', lambda d: setattr(self, name, None) if getattr(self, name, None) is d else None)
+        dialog.present(self)
         return dialog
 
     def structure_views(self):

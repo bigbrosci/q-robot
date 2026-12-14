@@ -218,9 +218,9 @@ GTK3 → GTK4 不兼容的写法：
 |---|---|---|---|
 | 1 | 设置 › General（`gtk3/general_settings.py`：POTCAR 库、默认球大小、MP key、主题、强调色） | 搬，作“设置”窗口（主菜单、Ctrl+,） | 第 1 批完成：“常规”页，改了立即生效，不用保存按钮 |
 | 2 | 设置 › Elements（`gtk3/element_table.py`、`gtk3/potcar.ElementPotential`） | 搬，作设置窗口第二页 | 第 1 批完成：“元素”页周期表与元素编辑（质量、显示半径、颜色、默认 MAGMOM / U / J、默认 POTCAR） |
-| 3 | 侧栏 Help（`HelpApplet`、`gtk3/help_page.py`：鼠标、键盘、命令行） | 搬，作“帮助与快捷键”窗口，内容按 V2 操作重写 | 第 2 批 |
-| 4 | About › About / License / Acknowledgment / Community、使用教程（`acknowledgment.py`、`community.py`） | 合并：关于（含 GPL）、社区、教程阶段 1 已有，致谢表放进“关于” | 第 2 批 |
-| 5 | Database › Databases / Useful tools / Useful links（`ResourceHubApplet`） | 合并成一个“资源”窗口三页；点卡片用浏览器打开，保留复制网址与编辑列表 | 第 2 批 |
+| 3 | 侧栏 Help（`HelpApplet`、`gtk3/help_page.py`：鼠标、键盘、命令行） | 搬，作“帮助与快捷键”窗口，内容按 V2 操作重写 | 第 2 批完成：主菜单、F1、Ctrl+K |
+| 4 | About › About / License / Acknowledgment / Community、使用教程（`acknowledgment.py`、`community.py`） | 合并：关于（含 GPL）、社区、教程阶段 1 已有，致谢表放进“关于” | 第 2 批完成：“关于”加作者、原项目版权、致谢 |
+| 5 | Database › Databases / Useful tools / Useful links（`ResourceHubApplet`） | 合并成一个“资源”窗口三页；点卡片用浏览器打开，保留复制网址与编辑列表 | 第 2 批完成 |
 | 6 | 旧 SQL 数据库（`LegacyDBApplet`、`CommitApplet`，1.x 已无入口） | 不要 | — |
 | 7 | 打开的计算列表（`system_list`）、状态栏 System / Selection | 不要（V2 用标签页与选中摘要） | — |
 | 8 | 底部每日一句与任务 / 错误提示（`daily_status`） | 不要（每日一句在欢迎页，提示用提示条） | — |
@@ -231,6 +231,8 @@ GTK3 → GTK4 不兼容的写法：
 （Info 已在结构组定为不要；K 点查看器放阶段 3；`GraphWindowApplet` 是 1.x 的测试面板，不在菜单里，不搬。）
 
 第 1 批说明：界面在 `gtk4/settings_dialog.py`（`SettingsDialog` = `Adw.PreferencesDialog`，`GeneralPage`、`ElementsPage`、`ElementEditor`、`PotcarChoice`），文件与 1.x 相同（`~/.p4vasp/resources` 个人覆盖、`~/.p4vasp/mp_api_key`、`~/.p4vasp/backups`），两版互相读得到。与 1.x 的差别：“常规”页改了立即保存（1.x 要点 Save）；球大小停 0.6 秒或关窗口时才写一次，免得每步都留备份；POTCAR 库选了没有势的文件夹时不保存并提示；MP key 按回车或 ✓ 保存，清空再保存即删除。强调色：1.x 用自己的 GTK3 CSS，V2 改 libadwaita 的强调色（≥ 1.6 用 CSS 变量，1.5 用 `@define-color`；蓝色 = libadwaita 默认，不覆盖），结构视图背景色调同 1.x；“跟随系统”时系统切深浅色后强调色与结构视图跟着重画。元素编辑保存后不用重启：清掉元素表缓存，新打开的结构和已打开的标签都用新颜色和半径（标签保留视角、重复、隐藏和选择）；1.x 要重启。元素编辑里的默认 POTCAR 用“常规”页的库，保存时不改库设置（1.x 编辑器有自己的库选择，保存时会把它记成默认库）。“显示”页球大小滑块范围改为与设置相同的 0.5–5（原 1–3，设置里的大值会被截断）。未验证：真实 POTCAR 库、Mac / Windows 上的强调色（libadwaita 1.6+ 的 CSS 变量路径只在代码里按版本选择，本机是 1.5）、文件对话框实际点选。
+
+第 2 批说明：界面在 `gtk4/help_dialog.py`（`HelpDialog`、`ResourcesDialog`、`ListEditor`）与 `gtk4/community.py`（`about_dialog`、`acknowledgments`）。帮助：按 V2 重写（开始、全局快捷键、结构视图鼠标与键盘、图、终端打开文件、命令行工具、脚本、更多），命令行工具与脚本同 1.x，测试检查每个快捷键都列出、每个工具与脚本都存在、文字与 1.x 帮助页一致；命令旁有复制按钮。资源：三页（数据库 = 共用的 `data/resources/websites.json`，工具、链接 = 1.x 的两个列表，测试按 1.x 源码核对相同）；点卡片用默认浏览器打开并复制网址（1.x 只显示并复制）。编辑列表：1.x 有编辑器代码但界面上已没有入口，V2 在数据库页放“编辑列表…”，保存前检查格式、留备份，改的是程序自带文件（更新时可能冲突，窗口里写明）；关窗前有未保存修改会问。关于：加作者、原项目与新贡献版权（`p4vasp.about`，同 1.x）、原项目与 Python 3 移植名单、致谢表（`data/acknowledgments.json`，按日期）、“故障排查”里写主目录与源码地址。libadwaita 自带的按钮文字（Details、Credits……）随系统语言，云端英文环境截图里是英文。
 
 ### 阶段 3：GLArea 3D 视图
 
@@ -285,6 +287,7 @@ GTK3 → GTK4 不兼容的写法：
 | 2026-12-13 | 加“旧功能不默认全搬”与“替换什么、保留什么”；阶段 0 完成（云端 Linux） | 云端 Linux、系统 Python 3.12：testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过，截图核对；无 GTK4 的 Python 3.13 正确 SKIP；testWelcomeGtk（GTK3）、`p4v.py --version`、依赖目录检查、testDependencySnapshot 通过。Mac/Windows 未验证 |
 | 2026-12-13 | Windows 上 `p4v.py --v2 --check` | 用户报告：MSYS2 UCRT64，worktree `~/p4vasp-gtk4`（gtk4 分支），GTK 4.24.1、libadwaita 1.10.0，输出 OK。未打包 |
 | 2026-12-13 | 阶段 1 完成（云端 Linux） | 云端 Linux、系统 Python 3.12、GTK 4.14.5 / libadwaita 1.5.0：testV2MainWindow、testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过；截图核对欢迎页、结构标签、社区对话框；1.x 回归 testWelcomeGtk、testCommunityGtk、testModernLook、testStructureViewSelection 通过，拖动结果与改动前逐值相同（合成事件对比）；testAIAssistant 通过（2 跳过）。Mac、Windows 未运行阶段 1 |
+| 2026-12-14 | 阶段 2 其他组第 2 批（帮助与快捷键、资源、关于加致谢）完成；用户同意此后按助手推荐逐批做下去，不必每批说“开始” | 云端 Linux：testV2Help（新）及其余 19 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --v2 --check` OK；截图核对帮助、资源、关于。未改 1.x 文件 |
 | 2026-12-14 | 阶段 2 其他组：用户按建议定 11 项（3 批）；第 1 批“设置”（常规、元素）完成 | 云端 Linux：testV2Settings（新，HOME 指向临时文件夹）及其余 18 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --v2 --check` OK；截图核对浅色 / 深色、强调色、周期表与元素编辑。未改 1.x 文件 |
 | 2026-12-14 | 阶段 2 分析组第 6 批（声子色散 + k 点路径表格、VAC）完成，分析组全部处理完 | 云端 Linux：testV2Dynamics（新：弹簧模型声子与 1.x `PhononsCalculation` 一致、合成 MD 的 VAC 与 1.x 函数一致）及其余 17 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --v2 --check` OK；截图核对声子色散与振动谱。未改 1.x 文件 |
 | 2026-12-14 | 阶段 2 分析组第 5 批（STM 二维）完成 | 云端 Linux：testV2Stm（新，合成 PARCHG；恒流与逐点照搬的 1.x 算法一致）及其余 16 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --v2 --check` OK；截图核对恒流与恒高图。未改 1.x 文件 |

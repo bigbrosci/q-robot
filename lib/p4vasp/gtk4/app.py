@@ -13,7 +13,7 @@ from p4vasp.gtk4.window import TITLE, MainWindow  # noqa: F401  (TITLE re-export
 APP_ID = 'io.github.p4vasp.P4vasp'
 ACCELS = {'app.quit': ['<Control>q'], 'win.open': ['<Control>o'], 'win.close-tab': ['<Control>w'],
           'win.search': ['<Control>k'], 'win.undo': ['<Control>z'], 'win.redo': ['<Control><Shift>z'],
-          'win.save-as': ['<Control>s'], 'win.settings': ['<Control>comma']}
+          'win.save-as': ['<Control>s'], 'win.settings': ['<Control>comma'], 'win.help': ['F1']}
 
 
 def apply_appearance():

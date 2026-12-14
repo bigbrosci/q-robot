@@ -7,7 +7,7 @@ from pathlib import Path
 
 import p4vasp
 from p4vasp import community_data as data
-from p4vasp.gtk4 import Adw, Gdk, Gtk
+from p4vasp.gtk4 import Adw, Gdk, GLib, Gtk
 from p4vasp.welcome_art import draw_welcome
 from gi.repository import GdkPixbuf  # noqa: E402  (2.0, required by community_data)
 
@@ -149,10 +149,36 @@ def tutorial_dialog():
     return dialog
 
 
+def acknowledgments():
+    """Rows of data/acknowledgments.json (1.x About › Acknowledgment), oldest first, as text lines."""
+    import json
+    rows = json.loads((Path(p4vasp.p4vasp_home)/'data/acknowledgments.json').read_text(encoding='utf-8'))
+    lines = []
+    for row in sorted(rows, key=lambda r: r.get('date', '')):
+        parts = [part for part in (('捐款 '+row['donate']) if row.get('donate') else '',
+                                   ('建议：'+row['suggestion']) if row.get('suggestion') else '') if part]
+        qq = '（QQ %s）' % row['qq'] if row.get('qq') else ''
+        lines.append('%s%s — %s，%s' % (row.get('who', ''), qq, '；'.join(parts), row.get('date', '')))
+    return lines
+
+
 def about_dialog():
+    """关于: version, authors and credits (p4vasp.about, as 1.x), GPL, and the 1.x Acknowledgment table."""
+    from p4vasp import about
     from p4vasp.version import VERSION as version
     dialog = Adw.AboutDialog(application_name='p4vasp', version=version+'（V2 开发版）',
-                             comments='VASP 可视化与分析', website='https://p4vasp.github.io',
+                             comments='VASP 可视化与分析', website=about.HOMEPAGE,
                              issue_url='https://github.com/p4vasp/p4vasp/issues',
-                             license_type=Gtk.License.GPL_2_0, application_icon='applications-science')
+                             developer_name='Bigbrosci', developers=['Bigbrosci', 'Whitehare2023'],
+                             copyright=GLib.markup_escape_text('%s\n%s' % (about.ORIGINAL_NOTICE, about.NEW_NOTICE)),  # shown as markup
+                             license_type=Gtk.License.GPL_2_0, application_icon='applications-science',
+                             debug_info='p4vasp 主目录：%s\n源码：%s' % (p4vasp.p4vasp_home, about.SOURCE))
+    dialog.add_credit_section('原项目（http://www.p4vasp.at）', ['Orest Dubay'])
+    dialog.add_credit_section('Python 3 移植', ['Bigbrosci', 'Whitehare2023'])
+    try:
+        dialog.acknowledgments = acknowledgments()
+    except Exception:
+        dialog.acknowledgments = []
+    if dialog.acknowledgments:
+        dialog.add_acknowledgement_section('感谢捐款支持和提出建议的朋友', dialog.acknowledgments)
     return dialog
