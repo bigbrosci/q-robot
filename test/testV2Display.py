@@ -162,6 +162,5 @@ assert window.repeat_spins[0].get_value() == 2 and window.perspective_switch.get
 assert [c.label for c in window.search.search('只显示')] == ['只显示选中']
 assert window.search.search('轨迹')[0].label == '播放轨迹'
 
-assert not gtk4.gtk3_loaded(), 'GTK3 loaded in V2'
 app.activate_action('quit', None); pump()
 print('V2 display and selection: OK', flush=True)

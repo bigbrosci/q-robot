@@ -1,15 +1,16 @@
 ---
 name: p4vasp-gtk-ui
-description: Diagnose or change p4vasp GTK3 applet layouts, toolbar controls, and GUI behavior while checking the displayed result.
+description: Diagnose or change the p4vasp interface (V2 GTK4 panels on branch gtk4, or 1.x GTK3 applets on p4vasp-py3) while checking the displayed result.
 ---
 
-# p4vasp GTK3 UI changes
+# p4vasp UI changes
 
-Read `doc/GTK3-migration.md` and locate the relevant `data/glade2/*.glade` resource, GTK3 adapter, applet, and any toolbar or menu wiring. Old import names may forward to `p4vasp.gtk3`; inspect the active implementation before editing.
+First check the branch. On `gtk4` the interface is V2 (GTK4 + libadwaita, `lib/p4vasp/gtk4/`); on `p4vasp-py3` it is 1.x (GTK3 adapter `p4vasp.gtk3`, Glade resources `data/glade2/`, applets), described in `doc/GTK3-migration.md`.
 
-- Reproduce the reported UI behavior where a display is available. For missing or collapsed controls, inspect packing, allocation, and initial values as well as the XML structure. A resource can load successfully while a control remains hidden.
-- Preserve unrelated actions and state when removing or moving a button. Distinguish a toolbar shortcut from a menu item and applet implementation.
-- Validate changed XML and Python, run the focused project tests, then use the GTK3 checks documented in `doc/GTK3-migration.md` if the environment supports them. For visual claims, inspect the actual panel or a representative GUI regression test.
-- Keep test scope clear: synthetic applet startup does not verify scientific calculations, and the separate GLUT k-point viewer has its own OpenGL requirements.
+- V2: read `doc/GTK4-migration-plan-zh.md` for the panel's batch note. Locate the page class, its wiring in `window.py` (actions, menu, Ctrl+K search entry) and its `tr()` strings (`data/i18n/*.json`, all 11 languages). Test with `test/gtk4_harness.py` under Xvfb and `gtk4-broadwayd`; take screenshots with `screenshot()`.
+- 1.x: locate the Glade resource, GTK3 adapter, applet and toolbar or menu wiring; old import names may forward to `p4vasp.gtk3`.
+- Reproduce the reported behavior where a display is available. For missing or collapsed controls, inspect packing, allocation and initial values. A page can build while a control remains hidden.
+- Preserve unrelated actions and state when removing or moving a button. Distinguish a menu item, a shortcut and the page that implements it.
+- Keep test scope clear: a synthetic GUI test does not verify scientific calculations.
 
-Describe the resulting behavior and the exact checks that ran. Do not claim the visual layout is fixed based only on syntax or XML parsing.
+Describe the resulting behavior and the exact checks that ran. Do not claim the visual layout is fixed based only on syntax or imports.

@@ -293,7 +293,7 @@ class BulkPage(WorkerPage):
         from p4vasp.mp_key import load
         key, source = load()
         if not key:
-            self.key_note.set_text(tr('No Materials Project API key: enter it in 1.x under Settings › General, or set the MP_API_KEY environment variable (the V2 settings page will get it later).'))
+            self.key_note.set_text(tr('No Materials Project API key: enter it in Settings › General, or set the MP_API_KEY environment variable.'))
         else:
             where = tr('1.x settings') if source == 'settings' else tr('environment variable %s') % source
             self.key_note.set_text(tr('Materials Project API key: set (from %s). The key goes only to the background process and is not written into results.') % where)

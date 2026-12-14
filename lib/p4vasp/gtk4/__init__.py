@@ -1,9 +1,8 @@
 """GTK4 + libadwaita interface for p4vasp V2 (branch ``gtk4``).
 
-GTK3 and GTK4 cannot be loaded in one process, so nothing in this package may
-import ``p4vasp.gtk3``, ``p4vasp.applet`` or any module that requires Gtk 3.0.
-Shared non-GUI code (structures, file readers, analysis, ``p4vasp.ai``) is fine.
-Plan: doc/GTK4-migration-plan-zh.md.
+The 1.x GTK3 interface (``p4vasp.gtk3``, ``p4vasp.applet``, Glade) is not part of
+this branch; it lives on ``p4vasp-py3``. Shared non-GUI code (structures, file
+readers, analysis, ``p4vasp.ai``) is used by both. Plan: doc/GTK4-migration-plan-zh.md.
 """
 
 import gi
@@ -41,18 +40,7 @@ def version_problem():
     return '; '.join(problems)
 
 
-def gtk3_loaded():
-    """True if a GTK3 module of 1.x was imported into this process (must never happen in V2).
-
-    p4vasp.Selection imports the applet registry package (p4vasp.applet and its
-    appletlist), which has no GTK; the applet modules themselves do.
-    """
-    import sys
-    return 'p4vasp.gtk3' in sys.modules or any(
-        name.startswith('p4vasp.applet.') and name != 'p4vasp.applet.appletlist' for name in sys.modules)
-
-
 from p4vasp import i18n as _i18n  # noqa: E402
 _i18n.prepare_gtk4(Gtk)
 
-__all__ = ['gtk3_loaded', 'Adw', 'Gdk', 'Gio', 'GLib', 'Gtk', 'MIN_ADW', 'MIN_GTK', 'version_problem', 'versions']
+__all__ = ['Adw', 'Gdk', 'Gio', 'GLib', 'Gtk', 'MIN_ADW', 'MIN_GTK', 'version_problem', 'versions']

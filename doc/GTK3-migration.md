@@ -1,5 +1,7 @@
 # GTK3 runtime migration
 
+> Branch `gtk4` (2026-12-14): this document describes the 1.x GTK3 interface, which was removed from this branch and is kept on `p4vasp-py3`. Only the last section, “V2 (GTK4, `gtk4` branch)”, describes code on this branch; the plan is `doc/GTK4-migration-plan-zh.md`.
+
 ## Settings menu for element data (2026-12-01)
 
 Removed the legacy File → Save Settings resource item and its unused signal
@@ -1259,3 +1261,13 @@ any language. V2 tests run in Chinese by default (`test/gtk4_harness.py`), which
 checks the zh_CN catalog; `test/testV2Language.py` walks every widget of the
 English window (no Chinese left, apart from community names and the daily
 quote) and of the Arabic window (right to left).
+
+Running V2 (2026-12-14, the GTK3 interface is no longer on this branch):
+`PYTHONPATH=lib python3 p4v.py [files or folders]`, or `bin/p4v.sh`;
+`p4v.py --check` opens the window, prints the GTK / libadwaita versions and
+quits. Tests without disturbing the desktop, from `test/`: under Xvfb
+(`Xvfb :91 &`, then `DISPLAY=:91 python3 testV2Shell.py`; OpenGL view) and
+under Broadway (`gtk4-broadwayd :7 &`, then
+`GDK_BACKEND=broadway BROADWAY_DISPLAY=:7 python3 testV2Shell.py`; Cairo
+fallback). Run every `testV2*.py` this way (`testV2Language.py en`), plus the
+non-GUI tests and `testI18n.py`.

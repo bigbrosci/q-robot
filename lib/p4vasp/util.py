@@ -481,15 +481,6 @@ def getDirFromURL(url):
             return s+os.sep
         return s
 
-def loadGlade(path,name=None):
-    from p4vasp.gtk3 import glade
-    import os
-    path=p4vasp_home+"%sdata%sglade2%s%s"%(os.sep,os.sep,os.sep,path)
-    if name is None:
-        return glade.XML(path)
-    else:
-        return glade.XML(path,name)
-
 def getPathChain():
     import os.path
     from os import sep

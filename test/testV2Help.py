@@ -9,7 +9,6 @@ dropping edits (on a temporary copy, never the program file). 关于: credits an
 the 1.x acknowledgment table. Under Broadway or Xvfb only (see gtk4_harness.py).
 Optional argv[1]: screenshot folder.
 """
-import ast
 import json
 import os
 from pathlib import Path
@@ -91,10 +90,7 @@ known = set(COMMANDS) | {'tools', 'pp', 'relax', 'bulk', 'DOSCAR', 'POSCAR'}
 assert set(tools) <= known and set(COMMANDS) <= set(tools), (set(tools) - known, set(COMMANDS) - set(tools))
 for script, _ in sections['p4vasp 文件夹中的脚本']:
     assert (ROOT/script).is_file(), script
-source = (ROOT/'lib/p4vasp/gtk3/help_page.py').read_text(encoding='utf-8')
-for command, _ in sections['命令行工具（不开窗口，同 1.x）']:
-    assert repr(command) in source or '"%s"' % command in source, command  # same tools as the 1.x Help page
-for command in ('p4v.py --v2', 'p4v.py --v2 --check'):
+for command in ('p4v.py', 'p4v.py --check'):
     assert command in help_window.copy_buttons
 help_window.copy_buttons['p4v energy'].emit('clicked')
 assert clipboard_text(window) == 'p4v energy'
@@ -109,11 +105,6 @@ window.activate_action('win.resources', None); pump(.5)
 resources = window.resources_dialog
 sites = json.loads((ROOT/'data/resources/websites.json').read_text(encoding='utf-8'))
 assert all(('databases', site['name']) in resources.cards for site in sites)
-applet = ast.parse((ROOT/'lib/p4vasp/applet/ResourceHubApplet.py').read_text(encoding='utf-8'))
-constants = {node.targets[0].id: ast.literal_eval(node.value) for node in applet.body
-             if isinstance(node, ast.Assign) and getattr(node.targets[0], 'id', '') in ('USEFUL_TOOLS', 'USEFUL_LINKS')}
-assert [tuple(x) for x in constants['USEFUL_TOOLS']] == help_dialog.USEFUL_TOOLS
-assert [tuple(x) for x in constants['USEFUL_LINKS']] == help_dialog.USEFUL_LINKS
 assert len(resources.cards) == len(sites)+len(help_dialog.USEFUL_TOOLS)+len(help_dialog.USEFUL_LINKS)
 resources.cards['databases', 'Materials Project'].emit('clicked')
 assert opened == ['https://materialsproject.org/'] and resources.url.get_text() == opened[0]
@@ -123,7 +114,7 @@ resources.stack.set_visible_child_name('links'); pump(.2)
 resources.cards['links', 'VASPwiki'].emit('clicked')
 assert opened[-1] == 'https://vasp.at/wiki/Main_page'
 resources.close(); pump(.4)
-print('PASS resources: database, tool and link cards (equal to 1.x), open in browser and copy URL')
+print('PASS resources: database, tool and link cards, open in browser and copy URL')
 
 work = Path(tempfile.mkdtemp(prefix='p4v-v2-resources-')).resolve()
 (work/'data/resources').mkdir(parents=True)

@@ -45,11 +45,10 @@ def dark_mode_active():
     value = appearance()
     if value == 'system':
         import sys
-        if 'p4vasp.gtk4' in sys.modules:  # V2: never load GTK3 into a GTK4 process
+        if 'p4vasp.gtk4' in sys.modules:  # only ask GTK when the interface is running
             from p4vasp.gtk4 import Adw
             return Adw.StyleManager.get_default().get_dark()
-        from p4vasp.gtk3.theme import system_prefers_dark
-        return system_prefers_dark()
+        return False
     return value == 'dark'
 
 

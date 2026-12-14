@@ -1,6 +1,6 @@
 """p4vasp V2 application.
 
-Start with ``p4v.py --v2 [files or folders]``; ``p4v.py --v2 --check`` opens the
+Start with ``p4v.py [files or folders]``; ``p4v.py --check`` opens the
 window, reports the GTK/libadwaita versions and exits (used by tests and by
 checks on other computers).
 """
@@ -8,7 +8,7 @@ import gc
 import os
 import sys
 
-from p4vasp.gtk4 import Adw, Gio, GLib, gtk3_loaded, version_problem, versions
+from p4vasp.gtk4 import Adw, Gio, GLib, version_problem, versions
 from p4vasp.gtk4.window import TITLE, MainWindow  # noqa: F401  (TITLE re-exported)
 
 APP_ID = 'io.github.p4vasp.P4vasp'
@@ -135,14 +135,12 @@ class P4vaspApp(Adw.Application):
 
 
 def _check(app):
-    """--check: the window maps, GTK3 is absent, versions are new enough."""
+    """--check: the window maps and the GTK / libadwaita versions are new enough."""
     def finish():
         gtk, adw = versions()
         problems = [p for p in (version_problem(),) if p]
         if app.window is None or not app.window.get_mapped():
             problems.append('main window not shown')
-        if gtk3_loaded():
-            problems.append('GTK3 modules loaded')
         print('p4vasp V2 check: GTK %d.%d.%d, libadwaita %d.%d.%d: %s'
               % (gtk + adw + ('; '.join(problems) or 'OK',)), flush=True)
         app.check_failed = bool(problems)

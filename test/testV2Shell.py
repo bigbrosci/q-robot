@@ -1,5 +1,5 @@
 """V2 (GTK4): the main window opens with the header bar and main menu, shortcuts
-are set, Ctrl+Q quits, and `p4v.py --v2 --check` starts without loading GTK3.
+are set, Ctrl+Q quits, and `p4v.py --check` (and the older `p4v.py --v2 --check`) start the V2 window.
 
 Under Broadway or Xvfb only (see gtk4_harness.py). Optional argv[1]: screenshot path.
 """
@@ -14,7 +14,6 @@ from p4vasp.gtk4 import Adw, Gtk  # noqa: E402
 from p4vasp.gtk4.app import P4vaspApp, TITLE  # noqa: E402
 
 assert gtk4.version_problem() == '', gtk4.version_problem()
-assert not gtk4.gtk3_loaded()
 
 app = start_app(P4vaspApp())
 
@@ -64,10 +63,11 @@ if len(sys.argv) > 1:
 app.activate_action('quit', None); pump()
 assert app.get_windows() == [] and app.window is None
 
-# Entry point: dispatched before p4v.py imports any GTK3 module.
+# Entry point: p4v.py starts V2; `--v2` is still accepted.
 env = dict(os.environ, PYTHONPATH=str(ROOT/'lib'))
-run = subprocess.run([sys.executable, str(ROOT/'p4v.py'), '--v2', '--check'], env=env,
-                     capture_output=True, text=True, timeout=60)
-assert run.returncode == 0, (run.returncode, run.stdout, run.stderr[-2000:])
-assert 'p4vasp V2 check: GTK 4.' in run.stdout and run.stdout.rstrip().endswith(': OK'), run.stdout
+for args in (['--check'], ['--v2', '--check']):
+    run = subprocess.run([sys.executable, str(ROOT/'p4v.py')]+args, env=env,
+                         capture_output=True, text=True, timeout=60)
+    assert run.returncode == 0, (args, run.returncode, run.stdout, run.stderr[-2000:])
+    assert 'p4vasp V2 check: GTK 4.' in run.stdout and run.stdout.rstrip().endswith(': OK'), (args, run.stdout)
 print('V2 shell: OK', flush=True)

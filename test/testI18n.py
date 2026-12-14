@@ -1,11 +1,9 @@
-"""Interface language: catalogs, lookup rules, settings value and the real main window in several languages."""
+"""Interface language: catalogs, lookup rules and the settings value (the V2 window is checked by testV2Language)."""
 import json
 import os
 from pathlib import Path
 import re
-import subprocess
 import sys
-import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'lib'))
@@ -79,74 +77,10 @@ def check_settings_value():
         raise AssertionError('xx accepted')
 
 
-GUI = r'''
-import os, sys, time, traceback
-from pathlib import Path
-ROOT = Path(sys.argv[1]); os.chdir(sys.argv[2]); sys.argv = ['p4v.py']
-sys.excepthook = lambda *a: (traceback.print_exception(*a), os._exit(3))
-from p4vasp import scheduler
-from p4vasp.gtk3 import Gtk
-from p4vasp.applet import getAppletFrame
-assert Gtk.init_check()[0]
-ns = {'__name__': 'i18n_regression'}
-exec(compile((ROOT/'p4v.py').read_text().split('\nschedule(init())')[0], str(ROOT/'p4v.py'), 'exec'), ns)
-ns['schedule'](ns['init']())
-def pump(seconds=.4):
-    end = time.monotonic()+seconds
-    while time.monotonic() < end:
-        next(scheduler())
-        for _ in range(30):
-            if not Gtk.events_pending(): break
-            Gtk.main_iteration_do(False)
-        time.sleep(.005)
-pump(1.5)
-frame = getAppletFrame()
-# Code finds menu items by their English widget name in every language;
-# getMenuItem would add a duplicate item if the lookup failed.
-names = [frame.getMenuItem(path).get_label() for path in (['Analysis'], ['Settings', 'General'], ['About'])]
-labels = [item.get_label() for item in frame.menubar.get_children()]
-from p4vasp.gtk3.general_settings import GeneralSettings
-from p4vasp.resource_data import ResourceStore
-page = GeneralSettings(ResourceStore(), None)
-combo = [row[0] for row in page.language.get_model()]
-rtl = Gtk.Widget.get_default_direction() == Gtk.TextDirection.RTL
-print('RESULT', repr((labels, names, combo, page.language.get_active_id(), rtl)))
-os._exit(0)
-'''
-
-
-def check_window(code):
-    env = dict(os.environ, P4VASP_LANGUAGE=code, PYTHONPATH=str(ROOT/'lib'))
-    with tempfile.TemporaryDirectory() as home:
-        env['HOME'] = home
-        run = subprocess.run([sys.executable, '-c', GUI, str(ROOT), home], env=env,
-                             capture_output=True, text=True, timeout=240)
-    line = [l for l in run.stdout.splitlines() if l.startswith('RESULT ')]
-    assert run.returncode == 0 and line, run.stdout[-2000:]+run.stderr[-3000:]
-    labels, names, combo, active, rtl = eval(line[0][7:])
-    assert combo == ['English', '简体中文', '繁體中文', 'Español', 'हिन्दी', 'العربية', 'Français',
-                     'Português', 'Русский', '日本語', 'Deutsch'] and active == 'en', (combo, active)
-    assert rtl == (code == 'ar'), (code, rtl)
-    return labels, names
-
-
 def main():
     check_catalog()
     check_lookup()
     check_settings_value()
-    if os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY') or os.environ.get('GDK_BACKEND') == 'broadway':
-        (zh, zh_names), (en, en_names) = check_window('zh_CN'), check_window('en')
-        assert en_names == ['Analysis', 'General', 'About'], en_names
-        assert zh_names == ['分析', '常规', '关于'], zh_names
-        assert 'Settings' in en and 'File' in en and '设置' in zh and '文件' in zh, (zh, en)
-        # Same items in the same order; the Chinese community items (QQ群 ...) are already Chinese.
-        assert len(zh) == len(en) and zh[:7] == ['文件', '编辑', '结构', '数据库', '分析', '设置', '关于'], (zh, en)
-        tw, tw_names = check_window('zh_TW')
-        assert tw_names == ['分析', '一般', '關於'] and tw[:7] == ['檔案', '編輯', '結構', '資料庫', '分析', '設定', '關於'], (tw, tw_names)
-        ar, ar_names = check_window('ar')
-        assert ar_names[0] == 'التحليل' and ar[0] == 'ملف', (ar, ar_names)
-    else:
-        print('no display: main-window check skipped')
     print('i18n OK')
 
 

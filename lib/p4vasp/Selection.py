@@ -27,7 +27,6 @@ import re
 import traceback
 from p4vasp.setutils import *
 from p4vasp import *
-from p4vasp.applet import *
 from collections import *
 
 t_all           = re.compile("^\\s*all")
@@ -75,6 +74,17 @@ class SelectionListener:
     def notifyAtomSelection(self, sel,origin):
         pass
 
+_listeners=[]
+
+def addSelectionListener(listener):
+    """Register a SelectionListener told when the global selection changes."""
+    if listener not in _listeners:
+        _listeners.append(listener)
+
+def removeSelectionListener(listener):
+    if listener in _listeners:
+        _listeners.remove(listener)
+
 class Selection(UserList):
     def __init__(self, l=[],struct=None,*,index_base=1):
         UserList.__init__(self)
@@ -101,7 +111,7 @@ class Selection(UserList):
     def notify(self,origin):
         global _selection
         if id(self)==id(_selection):
-            for x in applets():
+            for x in list(_listeners):
                 if isinstance(x,SelectionListener):
                     if id(x)!=id(origin):
                         x.notifyAtomSelection(self,origin)

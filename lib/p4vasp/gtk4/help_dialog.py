@@ -12,7 +12,7 @@ from p4vasp.i18n import tr
 # (title, kind, rows): 'keys' = [(keys, action)], 'commands' = [(command, what it does)], 'text' = [paragraph]
 SECTIONS = [
     (tr('Start'), 'text', [
-        tr('Open: “Open” at the top left (Ctrl+O), drag a file or folder into the window, or run p4v.py --v2 FILE-OR-FOLDER in a terminal. Each file gets a tab; the groups on the left (Structure, Modeling, Input files, Analysis) act on the current tab.'),
+        tr('Open: “Open” at the top left (Ctrl+O), drag a file or folder into the window, or run p4v.py FILE-OR-FOLDER in a terminal. Each file gets a tab; the groups on the left (Structure, Modeling, Input files, Analysis) act on the current tab.'),
         tr('Find a function: type its name or an English keyword in the search box at the top (Ctrl+K). Settings (Main menu › Settings…, Ctrl+,): theme, accent color, default sphere size, POTCAR library, Materials Project key, element colors and radii. Main menu › Copy structure summary for AI…: copies the composition and cell of the current structure (optionally with POSCAR and INCAR) to paste into any AI chat.'),
     ]),
     (tr('Global shortcuts'), 'keys', [
@@ -50,11 +50,11 @@ SECTIONS = [
         (tr('Export image… / Export CSV…'), tr('PNG (2× pixels), SVG and PDF use the current range; CSV has all the data')),
     ]),
     (tr('Open files from a terminal'), 'commands', [
-        ('p4v.py --v2', tr('Open the V2 main window')),
-        ('p4v.py --v2 POSCAR', tr('Open a structure (CONTCAR and *.vasp work too)')),
-        ('p4v.py --v2 vasprun.xml', tr('Open a calculation: structure, energy, DOS, bands…')),
-        ('p4v.py --v2 .', tr('Open the current folder (finds vasprun.xml, OUTCAR, POSCAR… by the 1.x rules)')),
-        ('p4v.py --v2 --check', tr('Only check that GTK4 / libadwaita can open a window, then quit')),
+        ('p4v.py', tr('Open the main window')),
+        ('p4v.py POSCAR', tr('Open a structure (CONTCAR and *.vasp work too)')),
+        ('p4v.py vasprun.xml', tr('Open a calculation: structure, energy, DOS, bands…')),
+        ('p4v.py .', tr('Open the current folder (finds vasprun.xml, OUTCAR, POSCAR… by the 1.x rules)')),
+        ('p4v.py --check', tr('Only check that GTK4 / libadwaita can open a window, then quit')),
         ('p4v --version', tr('Print the p4vasp version')),
     ]),
     (tr('Command-line tools (no window, same as 1.x)'), 'commands', [

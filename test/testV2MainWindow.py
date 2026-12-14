@@ -172,6 +172,5 @@ window.activate_action('win.close-tab', None); pump()
 assert window.tabs.get_n_pages() == 1 and window.tabs.get_selected_page() is window.welcome_page
 assert window.info.get_row_at_index(0).get_title() == '未打开结构'
 
-assert not gtk4.gtk3_loaded(), 'GTK3 loaded in V2'
 app.activate_action('quit', None); pump()
 print('V2 main window: OK', flush=True)

@@ -14,11 +14,8 @@ spectrum, selected atoms, window, smoothing, limit, skip and reload, and the
 messages for a vasprun.xml without force constants. Under Broadway or Xvfb only.
 Optional argv[1]: screenshot folder.
 """
-import json
 import math
-import os
 from pathlib import Path
-import subprocess
 import sys
 import tempfile
 
@@ -154,30 +151,8 @@ values = vac_data.vac(vac_data.velocities(trajectory, atoms=[0]))
 wavenumbers, intensity = vac_data.spectrum(values, trajectory['potim'], 'hann')
 peak = wavenumbers[int(np.argmax(intensity[1:]))+1]
 assert abs(peak-1/(PERIOD*1e-15)/vac_data.LIGHT) < wavenumbers[1], (peak, wavenumbers[1])
-if os.environ.get('DISPLAY'):  # the 1.x functions need GTK3, so they run in their own process
-    script = work/'vac1x.py'
-    script.write_text(
-        'import json, sys, importlib\nimport numpy as np\nfrom p4vasp.gtk3 import Gtk\n'
-        'm = importlib.import_module("p4vasp.applet.VACApplet")\n'
-        'v = np.array(json.load(open(sys.argv[1])))\nvac = m.give_vac(v)\n'
-        'out = dict(vac=list(vac), sg=m.savitzky_golay_filter(list(np.abs(np.fft.fft(vac))), 3, 2, 3))\n'
-        'for k in (1, 2, 3): out["w%d" % k] = list(m.window_function(vac, k))\nprint(json.dumps(out))\n')
-    sample = np.random.default_rng(3).normal(size=(40, 5, 3))
-    sample[:, 2] = 0
-    (work/'v.json').write_text(json.dumps(sample.tolist()))
-    environment = dict(os.environ, PYTHONPATH=os.pathsep.join(sys.path))
-    environment.pop('GDK_BACKEND', None)
-    result = subprocess.run([sys.executable, str(script), str(work/'v.json')], capture_output=True, text=True,
-                            env=environment, timeout=120)
-    old = json.loads(result.stdout.strip().splitlines()[-1])
-    mine = vac_data.vac(sample)
-    assert np.abs(mine-old['vac']).max() < 1e-12
-    for k, name in ((1, 'bartlett'), (2, 'hann'), (3, 'welch')):
-        assert np.abs(vac_data.window(40, name)-old['w%d' % k]).max() < 1e-12
-    assert np.abs(np.array(vac_data.savitzky_golay(np.abs(np.fft.fft(mine)), 3, 2, 3))-old['sg']).max() < 1e-9
-    print('PASS vac data equal to the 1.x VACApplet functions (GTK3 process)')
-else:
-    print('SKIP 1.x VACApplet comparison: needs an X display for GTK3')
+# The 1.x VACApplet functions (vac, window, Savitzky-Golay) were compared value by value
+# while 1.x was on this branch (2026-12-13, differences < 1e-9); 1.x now lives on p4vasp-py3.
 print('PASS vac data: positions, POTIM, skip, nearest image, selection, spectrum peak')
 
 # ---- the pages ------------------------------------------------------------------
