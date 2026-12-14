@@ -8,6 +8,7 @@ The INCAR / POSCAR text, the XYZ library and the SMILES worker are the 1.x
 GTK-free modules (single_atom_inputs, gas_phase_inputs, smiles_builder).
 """
 import html
+from p4vasp.i18n import tr
 import os
 import re
 import shlex
@@ -18,9 +19,9 @@ from p4vasp.gtk4 import Adw, Gio, GLib, Gtk
 from p4vasp import structure_ops
 from p4vasp.element_data import NUMBERS, PERIODS, SYMBOLS
 
-PAGES = (('atom', '单原子'), ('molecule', '分子'), ('bulk', '体相'), ('surface', '表面'),
-         ('adsorption', '吸附'), ('neb', 'NEB'), ('relax', '预优化'))
-LIBRARY_STATUS = {'Ready': '可用', 'Confirm charge / multiplicity': '请确认电荷和多重度'}
+PAGES = (('atom', tr('monatomic')), ('molecule', tr('Molecule')), ('bulk', tr('Bulk')), ('surface', tr('surface')),
+         ('adsorption', tr('adsorption')), ('neb', 'NEB'), ('relax', tr('Pre-relax')))
+LIBRARY_STATUS = {'Ready': tr('Ready'), 'Confirm charge / multiplicity': tr('Please check the charge and multiplicity')}
 
 
 def caption(text, css='dim-label'):
@@ -57,17 +58,17 @@ class InstallHint(Gtk.Box):
         path = Path(p4vasp.p4vasp_home).resolve()/'install'/script
         self.command = ''
         if bundled_worker() is not None:
-            text = '%s 已随程序附带，不需要另装。' % dependency
+            text = tr('%s comes with the program; nothing to install.') % dependency
         elif sys.platform != 'win32' and not getattr(sys, 'frozen', False) and path.is_file():
             self.command = 'bash '+shlex.quote(str(path))+(' '+args if args else '')
-            text = '缺少 %s？在终端运行这条命令安装，然后重试：' % dependency
+            text = tr('Missing %s? Run this command in a terminal to install it, then try again:') % dependency
         else:
-            text = '缺少 %s；这个版本没有附带安装脚本，请按安装说明安装。' % dependency
+            text = tr('Missing %s; this version has no install script, so follow the installation guide.') % dependency
         self.append(caption(text))
         if self.command:
             line = Gtk.Box(spacing=6)
             self.entry = Gtk.Entry(text=self.command, editable=False, hexpand=True)
-            self.copy_button = Gtk.Button(label='复制')
+            self.copy_button = Gtk.Button(label=tr('Copy'))
             self.copy_button.connect('clicked', lambda *_: self.copy())
             line.append(self.entry)
             line.append(self.copy_button)
@@ -75,7 +76,7 @@ class InstallHint(Gtk.Box):
 
     def copy(self):
         self.get_clipboard().set(self.command)
-        self.copy_button.set_label('已复制')
+        self.copy_button.set_label(tr('Copied'))
 
 
 class InputFolderDialog(Adw.Dialog):
@@ -88,9 +89,9 @@ class InputFolderDialog(Adw.Dialog):
         super().__init__(title=title, content_width=480, content_height=300)
         self.window, self.writer, self.done = window, writer, done
         header = Adw.HeaderBar(show_start_title_buttons=False, show_end_title_buttons=False)
-        cancel = Gtk.Button(label='取消')
+        cancel = Gtk.Button(label=tr('Cancel'))
         cancel.connect('clicked', lambda *_: self.close())
-        self.create_button = Gtk.Button(label='生成')
+        self.create_button = Gtk.Button(label=tr('Generate'))
         self.create_button.add_css_class('suggested-action')
         self.create_button.connect('clicked', lambda *_: self.create())
         header.pack_start(cancel)
@@ -100,11 +101,11 @@ class InputFolderDialog(Adw.Dialog):
         self.name = Gtk.Entry(text=folder_name, hexpand=True)
         self.name.connect('activate', lambda *_: self.create())
         self.folder = Gtk.Entry(text=str(folder or Path.home()), hexpand=True)
-        browse = Gtk.Button(label='浏览…')
+        browse = Gtk.Button(label=tr('Browse…'))
         browse.connect('clicked', lambda *_: self.browse())
-        grid.attach(Gtk.Label(label='文件夹名', xalign=0), 0, 0, 1, 1)
+        grid.attach(Gtk.Label(label=tr('Folder name'), xalign=0), 0, 0, 1, 1)
         grid.attach(self.name, 1, 0, 2, 1)
-        grid.attach(Gtk.Label(label='保存在', xalign=0), 0, 1, 1, 1)
+        grid.attach(Gtk.Label(label=tr('Save in'), xalign=0), 0, 1, 1, 1)
         grid.attach(self.folder, 1, 1, 1, 1)
         grid.attach(browse, 2, 1, 1, 1)
         grid.attach(caption(summary), 0, 2, 3, 1)
@@ -117,7 +118,7 @@ class InputFolderDialog(Adw.Dialog):
         self.set_focus(self.name)
 
     def browse(self):
-        dialog = Gtk.FileDialog(title='选择保存位置', modal=True)
+        dialog = Gtk.FileDialog(title=tr('Choose where to save'), modal=True)
         current = Path(self.folder.get_text().strip()).expanduser()
         if current.is_dir():
             dialog.set_initial_folder(Gio.File.new_for_path(str(current)))
@@ -147,7 +148,7 @@ class PeriodicDialog(Adw.Dialog):
     """周期表: click an element to choose it."""
 
     def __init__(self, chosen, current=None):
-        super().__init__(title='选择元素', content_width=760)
+        super().__init__(title=tr('Choose an element'), content_width=760)
         self.buttons = {}
         grid = Gtk.Grid(column_spacing=2, row_spacing=2, column_homogeneous=True, row_homogeneous=True,
                         margin_top=8, margin_bottom=12, margin_start=12, margin_end=12)
@@ -155,7 +156,7 @@ class PeriodicDialog(Adw.Dialog):
             for symbol, column in period:
                 label = Gtk.Label(use_markup=True, justify=Gtk.Justification.CENTER,
                                   label='<span size="small">%d</span>\n<b>%s</b>' % (NUMBERS[symbol], symbol))
-                button = Gtk.Button(child=label, tooltip_text='%s（%d 号）' % (symbol, NUMBERS[symbol]),
+                button = Gtk.Button(child=label, tooltip_text=tr('%s (No. %d)') % (symbol, NUMBERS[symbol]),
                                     width_request=38, height_request=40)
                 if symbol == current:
                     button.add_css_class('suggested-action')
@@ -219,7 +220,7 @@ class ModelPage(Gtk.Box):
                                     wrap_mode=Gtk.WrapMode.WORD_CHAR)
         scroller = Gtk.ScrolledWindow(min_content_height=220, child=self.preview)
         scroller.add_css_class('card')
-        self.expander = Gtk.Expander(label='INCAR 预览', child=scroller)
+        self.expander = Gtk.Expander(label=tr('INCAR preview'), child=scroller)
         self.box.append(self.expander)
 
     def actions(self):
@@ -228,9 +229,9 @@ class ModelPage(Gtk.Box):
         self.status.add_css_class('caption')
         self.box.append(self.status)
         line = Gtk.Box(spacing=6, homogeneous=True, margin_top=4)
-        self.open_button = Gtk.Button(label='在新标签打开', tooltip_text='在新的文档标签里显示，可编辑、测量、导出图片和另存为')
+        self.open_button = Gtk.Button(label=tr('Open in a new tab'), tooltip_text=tr('Shows it in a new document tab, where you can edit, measure, export images and save as'))
         self.open_button.connect('clicked', lambda *_: self.open_tab())
-        self.generate_button = Gtk.Button(label='生成计算文件夹…', tooltip_text='新建文件夹，写入 INCAR、KPOINTS、POSCAR')
+        self.generate_button = Gtk.Button(label=tr('Generate calculation folder…'), tooltip_text=tr('Creates a folder and writes INCAR, KPOINTS and POSCAR'))
         self.generate_button.add_css_class('suggested-action')
         self.generate_button.connect('clicked', lambda *_: self.generate())
         line.append(self.open_button)
@@ -244,11 +245,11 @@ class ModelPage(Gtk.Box):
         else:
             self.status.remove_css_class('error')
 
-    def folder_dialog(self, title, folder_name, summary, writer, created, written='INCAR、KPOINTS、POSCAR'):
+    def folder_dialog(self, title, folder_name, summary, writer, created, written=tr('INCAR, KPOINTS, POSCAR')):
         def done(target):
             self.directory = target.parent
             created(target)
-            self.window.toast('已在 %s 生成 %s' % (target, written), '打开 POSCAR', 'win.open-recent',
+            self.window.toast(tr('In %s, generated %s') % (target, written), tr('Open POSCAR'), 'win.open-recent',
                               str(target/'POSCAR'))
         self.dialog = InputFolderDialog(self.window, title, folder_name, self.directory or Path.cwd(), summary,
                                         writer, done)
@@ -258,7 +259,7 @@ class ModelPage(Gtk.Box):
 
 class SingleAtomPage(ModelPage):
     """单原子 (1.x single atom + Single atom dialog): element, NIST reference, settings, inputs."""
-    title = '单原子'
+    title = tr('monatomic')
 
     def __init__(self, window):
         super().__init__(window)
@@ -267,13 +268,13 @@ class SingleAtomPage(ModelPage):
         self.symbol = None
         self.saved = {}  # settings used for each element's last generated folder (1.x input_settings)
         self._updating = False
-        self.box.append(caption('孤立原子的计算：INCAR、Gamma 1×1×1 KPOINTS、原子在盒子中心的 POSCAR。'))
+        self.box.append(caption(tr('Isolated-atom calculation: INCAR, Gamma 1×1×1 KPOINTS, and a POSCAR with the atom at the box center.')))
 
-        self.heading('元素')
+        self.heading(tr('Elements'))
         line = Gtk.Box(spacing=6)
-        self.symbol_entry = Gtk.Entry(placeholder_text='元素符号，如 Fe', hexpand=True)
+        self.symbol_entry = Gtk.Entry(placeholder_text=tr('Element symbol, e.g. Fe'), hexpand=True)
         self.symbol_entry.connect('changed', lambda *_: self.symbol_typed())
-        table = Gtk.Button(label='周期表…')
+        table = Gtk.Button(label=tr('Periodic table…'))
         table.connect('clicked', lambda *_: self.periodic_table())
         line.append(self.symbol_entry)
         line.append(table)
@@ -281,29 +282,29 @@ class SingleAtomPage(ModelPage):
         self.info = self.boxed()
         self.links = Gtk.Box(spacing=12)
         self.box.append(self.links)
-        self.box.append(caption('NIST 中性自由原子参考，不强加轨道占据；带电或 DFT 状态可能不同，LS 标记可能只是近似。'))
+        self.box.append(caption(tr('NIST reference for the neutral free atom; orbital occupations are not imposed. Charged or DFT states may differ, and the LS label may be only approximate.')))
 
-        self.heading('计算设置')
+        self.heading(tr('Calculation settings'))
         group = self.boxed()
         self.charge = self.entry('0')
-        self.row(group, '电荷', self.charge)
-        self.ispin = Gtk.DropDown.new_from_strings(['1 不自旋极化', '2 自旋极化'])
+        self.row(group, tr('Charge'), self.charge)
+        self.ispin = Gtk.DropDown.new_from_strings([tr('1 no spin polarization'), tr('2 spin-polarized')])
         self.ispin.set_selected(1)
         self.row(group, 'ISPIN', self.ispin)
-        self.magmom = self.entry('', placeholder='可选')
-        self.magmom.set_tooltip_text('初始磁矩，不是最终磁矩；不固定自旋且留空时不写 MAGMOM')
-        self.use_reference = Gtk.Button(label='用原子 2S')
+        self.magmom = self.entry('', placeholder=tr('Optional'))
+        self.magmom.set_tooltip_text(tr('Initial magnetic moment, not the final one; left empty without fixed spin, no MAGMOM is written'))
+        self.use_reference = Gtk.Button(label=tr('Atomic 2S'))
         self.use_reference.connect('clicked', lambda *_: self.apply_reference())
         self.row(group, 'MAGMOM (μB)', self.magmom, self.use_reference)
         self.constrain = Gtk.Switch()
-        self.row(group, '固定自旋（NUPDOWN）', self.constrain, subtitle='固定 N↑ − N↓；MAGMOM 留空时取 NUPDOWN')
+        self.row(group, tr('Fix spin (NUPDOWN)'), self.constrain, subtitle=tr('Fixes N↑ − N↓; MAGMOM takes NUPDOWN when left empty'))
         self.nupdown = self.entry('', placeholder='N↑ − N↓')
         self.row(group, 'NUPDOWN', self.nupdown)
-        self.zval = self.entry('', placeholder='可选')
-        self.zval.set_tooltip_text('所选 POTCAR 的 ZVAL；填了才能算 NELECT 并检查电子数奇偶')
+        self.zval = self.entry('', placeholder=tr('Optional'))
+        self.zval.set_tooltip_text(tr('ZVAL of the chosen POTCAR; needed to compute NELECT and check electron-count parity'))
         self.row(group, 'POTCAR ZVAL', self.zval)
         self.cell = [self.entry(value, 4) for value in (13, 14, 15)]
-        self.row(group, '盒子 x y z (Å)', *self.cell)
+        self.row(group, tr('Box x y z (Å)'), *self.cell)
         self.moment_note = caption('')
         self.box.append(self.moment_note)
         self.preview_box()
@@ -341,25 +342,24 @@ class SingleAtomPage(ModelPage):
         spin, multiplicity = ref.get('spin'), ref.get('multiplicity')
         while (item := self.info.get_row_at_index(0)) is not None:
             self.info.remove(item)
-        for title, markup in (('元素', html.escape('%s（%d 号）' % (ref.get('name', symbol), NUMBERS[symbol]))),
-                              ('质量 (u)', html.escape(element[2] or '未知')),
-                              ('基态电子组态', config_markup(ref.get('configuration', '未知'))),
-                              ('基态能级', term_markup(ref.get('term', '未知'))),
-                              ('S（由 LS 标记）', '未知' if spin is None else '%g' % spin),
-                              ('多重度 2S + 1', '未知' if multiplicity is None else str(multiplicity)),
-                              ('常温常压相', html.escape(crystal.get('ambient_phase', '未知'))),
-                              ('固体结构', html.escape(crystal.get('structure', '未知')))):
+        for title, markup in ((tr('Elements'), html.escape(tr('%s (No. %d)') % (ref.get('name', symbol), NUMBERS[symbol]))),
+                              (tr('Mass (u)'), html.escape(element[2] or tr('Unknown'))),
+                              (tr('Ground-state configuration'), config_markup(ref.get('configuration', tr('Unknown')))),
+                              (tr('Ground level'), term_markup(ref.get('term', tr('Unknown')))),
+                              (tr('S (from the LS label)'), tr('Unknown') if spin is None else '%g' % spin),
+                              (tr('Multiplicity 2S + 1'), tr('Unknown') if multiplicity is None else str(multiplicity)),
+                              (tr('Phase at room conditions'), html.escape(crystal.get('ambient_phase', tr('Unknown')))),
+                              (tr('Solid structure'), html.escape(crystal.get('structure', tr('Unknown'))))):
             item = Adw.ActionRow(title=title, subtitle=markup, subtitle_selectable=True)
             item.add_css_class('property')
             self.info.append(item)
         while (child := self.links.get_first_child()) is not None:
             self.links.remove(child)
-        self.links.append(Gtk.LinkButton(label='NIST 原子参考', uri=ref.get('source', {}).get('url', 'https://physics.nist.gov/asd')))
-        self.links.append(Gtk.LinkButton(label='晶体结构参考', uri=crystal.get('url', 'https://aflow.org/p/struk_A.html')))
-        atomic = '未知' if spin is None else '%g μB' % (2*spin)
-        preset = (element[7]+' μB') if element[7] else '未设置'
-        self.moment_note.set_text('“用原子 2S”：NIST 中性自由原子 LS 自旋，2S = %s。设置里的元素磁矩预设：%s（另一来源）。'
-                                  '两者都不保证 DFT 收敛后的磁矩。' % (atomic, preset))
+        self.links.append(Gtk.LinkButton(label=tr('NIST atomic reference'), uri=ref.get('source', {}).get('url', 'https://physics.nist.gov/asd')))
+        self.links.append(Gtk.LinkButton(label=tr('Crystal structure reference'), uri=crystal.get('url', 'https://aflow.org/p/struk_A.html')))
+        atomic = tr('Unknown') if spin is None else '%g μB' % (2*spin)
+        preset = (element[7]+' μB') if element[7] else tr('Unset')
+        self.moment_note.set_text(tr('“Atomic 2S”: LS spin of the NIST neutral free atom, 2S = %s. Element magnetic moment preset in Settings: %s (a different source). Neither guarantees the converged DFT moment.') % (atomic, preset))
         saved = self.saved.get(symbol, {})
         self._updating = True
         try:
@@ -402,14 +402,14 @@ class SingleAtomPage(ModelPage):
         spin = self.ispin.get_selected()+1
         target = self.nupdown.get_text() if spin == 2 and self.constrain.get_active() else None
         if target is not None and not target.strip():
-            raise ValueError('固定自旋时请填 NUPDOWN')
+            raise ValueError(tr('Enter NUPDOWN when the spin is fixed'))
         return dict(charge=self.charge.get_text(), ispin=spin, magmom=self.magmom.get_text() if spin == 2 else None,
                     nupdown=target, zval=self.zval.get_text(), cell=[field.get_text() for field in self.cell])
 
     def contents(self):
         from p4vasp.single_atom_inputs import input_contents
         if self.symbol is None:
-            raise ValueError('先选元素：输入元素符号或点“周期表…”')
+            raise ValueError(tr('Choose an element first: type its symbol or click “Periodic table…”'))
         return input_contents(self.symbol, self.config, self.request())
 
     def update(self):
@@ -432,8 +432,8 @@ class SingleAtomPage(ModelPage):
                 ready = False
             else:
                 self.preview.get_buffer().set_text(files['INCAR'])
-                self.set_status('带电模板：选好 POTCAR 后在 INCAR 里补上 NELECT 再运行。'
-                                if 'SET_AFTER_POTCAR' in files['INCAR'] else '%s 单原子：设置可用。' % self.symbol)
+                self.set_status(tr('Charged template: after choosing the POTCAR, add NELECT to the INCAR before running.')
+                                if 'SET_AFTER_POTCAR' in files['INCAR'] else tr('Single %s atom: settings are ready.') % self.symbol)
                 ready = True
             self.open_button.set_sensitive(ready)
             self.generate_button.set_sensitive(ready)
@@ -447,7 +447,7 @@ class SingleAtomPage(ModelPage):
         except Exception as error:
             self.set_status(short_error(error), error=True)
             return None
-        return self.window.open_structure(structure, '%s 单原子' % self.symbol, self.directory)
+        return self.window.open_structure(structure, tr('Single %s atom') % self.symbol, self.directory)
 
     def generate(self):
         from p4vasp.single_atom_inputs import settings_values, write_contents
@@ -461,16 +461,16 @@ class SingleAtomPage(ModelPage):
 
         def created(target):
             self.saved[symbol] = settings_values(symbol, request)
-            self.set_status('已在 %s 生成 INCAR、KPOINTS、POSCAR。%s' % (target, '运行 VASP 前请补上 NELECT。' if pending else ''))
-        return self.folder_dialog('生成单原子计算 · %s' % symbol, symbol+'_single_atom',
-                                  '新建文件夹，写入 INCAR、Gamma 1×1×1 KPOINTS 和原子居中的 POSCAR。' +
-                                  ('\n带电模板：选好 POTCAR 后补上 NELECT。' if pending else ''),
+            self.set_status(tr('Generated INCAR, KPOINTS and POSCAR in %s. %s') % (target, tr('Add NELECT before running VASP.') if pending else ''))
+        return self.folder_dialog(tr('Generate single-atom calculation · %s') % symbol, symbol+'_single_atom',
+                                  tr('Creates a folder with INCAR, Gamma 1×1×1 KPOINTS and a POSCAR with the atom centered.') +
+                                  (tr('\nCharged template: add NELECT after choosing the POTCAR.') if pending else ''),
                                   lambda parent, name: write_contents(files, parent, name), created)
 
 
 class MoleculePage(ModelPage):
     """分子 (1.x gas phase): XYZ library or SMILES (RDKit), charge, multiplicity, box, inputs."""
-    title = '分子'
+    title = tr('Molecule')
 
     def __init__(self, window, folder=None):
         super().__init__(window)
@@ -482,18 +482,17 @@ class MoleculePage(ModelPage):
         self.smiles_settings = ('0', '1')
         self.task = None
         self._filling = False
-        self.box.append(caption('分子库里的 XYZ 文件（坐标 Å，每个文件一帧），或输入 SMILES 由 RDKit 生成 3D 构型并用力场预优化。'
-                                '分子几何保持不变，只放进盒子中心。'))
+        self.box.append(caption(tr('XYZ files from the molecule library (coordinates in Å, one frame per file), or enter SMILES to have RDKit build a 3D geometry and pre-relax it with a force field. The molecular geometry is kept and only placed at the box center.')))
 
-        self.heading('分子库')
+        self.heading(tr('Molecule library'))
         self.library = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
         self.library.add_css_class('boxed-list')
         self.library.connect('row-selected', lambda *_: self._filling or self.load_selection())
         self.box.append(self.library)
         line = Gtk.Box(spacing=6, homogeneous=True)
-        self.refresh_button = Gtk.Button(label='刷新')
+        self.refresh_button = Gtk.Button(label=tr('Refresh'))
         self.refresh_button.connect('clicked', lambda *_: self.refresh())
-        self.folder_button = Gtk.Button(label='打开库文件夹', tooltip_text=str(self.folder))
+        self.folder_button = Gtk.Button(label=tr('Open library folder'), tooltip_text=str(self.folder))
         self.folder_button.connect('clicked', lambda *_: self.open_folder())
         line.append(self.refresh_button)
         line.append(self.folder_button)
@@ -501,11 +500,11 @@ class MoleculePage(ModelPage):
 
         self.heading('SMILES')
         line = Gtk.Box(spacing=6)
-        self.smiles_entry = Gtk.Entry(placeholder_text='如 CCO（乙醇）', hexpand=True)
+        self.smiles_entry = Gtk.Entry(placeholder_text=tr('e.g. CCO (ethanol)'), hexpand=True)
         self.smiles_entry.connect('activate', lambda *_: self.build_smiles())
-        self.build_button = Gtk.Button(label='生成 3D')
+        self.build_button = Gtk.Button(label=tr('Build 3D'))
         self.build_button.connect('clicked', lambda *_: self.build_smiles())
-        self.cancel_button = Gtk.Button(label='取消', sensitive=False)
+        self.cancel_button = Gtk.Button(label=tr('Cancel'), sensitive=False)
         self.cancel_button.connect('clicked', lambda *_: self.cancel_smiles())
         for widget in (self.smiles_entry, self.build_button, self.cancel_button):
             line.append(widget)
@@ -514,14 +513,14 @@ class MoleculePage(ModelPage):
         self.install_hint.set_visible(False)
         self.box.append(self.install_hint)
 
-        self.heading('计算设置')
+        self.heading(tr('Calculation settings'))
         group = self.boxed()
         self.charge = self.entry('0')
         self.multiplicity = self.entry('1')
-        self.row(group, '电荷', self.charge)
-        self.row(group, '多重度 2S + 1', self.multiplicity)
+        self.row(group, tr('Charge'), self.charge)
+        self.row(group, tr('Multiplicity 2S + 1'), self.multiplicity)
         self.cell = [self.entry('', 4) for _ in range(3)]
-        self.row(group, '盒子 Lx Ly Lz (Å)', *self.cell, subtitle='默认：分子尺寸加两侧各 6 Å，至少 13 × 14 × 15')
+        self.row(group, tr('Box Lx Ly Lz (Å)'), *self.cell, subtitle=tr('Default: molecule size plus 6 Å on each side, at least 13 × 14 × 15'))
         self.preview_box()
         self.actions()
         for widget in (self.charge, self.multiplicity, *self.cell):
@@ -556,19 +555,19 @@ class MoleculePage(ModelPage):
                 found = scan_library(self.folder)
             except OSError as error:
                 found = []
-                self.set_status('读不了分子库：%s' % short_error(error), error=True)
+                self.set_status(tr('Cannot read the molecule library: %s') % short_error(error), error=True)
             for path, molecule, error in found:
                 if molecule is None:
-                    self.add_row(path.name, '读不了：'+error, None).set_sensitive(False)
+                    self.add_row(path.name, tr('Cannot read: ')+error, None).set_sensitive(False)
                     continue
                 ready = molecule.charge is not None and molecule.multiplicity is not None
                 status = LIBRARY_STATUS['Ready' if ready else 'Confirm charge / multiplicity']
-                item = self.add_row(molecule.name, '%s · %d 个原子 · %s' % (path.name, len(molecule.symbols), status),
+                item = self.add_row(molecule.name, tr('%s · %d atoms · %s') % (path.name, len(molecule.symbols), status),
                                     molecule)
                 if old is not None and old == molecule:
                     restore = item
             if self.generated is not None:
-                item = self.add_row(self.generated.name, 'SMILES · %d 个原子 · 力场预优化的初始构型' % len(self.generated.symbols),
+                item = self.add_row(self.generated.name, tr('SMILES · %d atoms · initial geometry pre-relaxed with a force field') % len(self.generated.symbols),
                                     self.generated)
                 if old is self.generated:
                     restore = item
@@ -580,7 +579,7 @@ class MoleculePage(ModelPage):
             self.molecule = None
             self.load_selection()
         elif not found and self.generated is None:
-            self.set_status('分子库里没有 XYZ 文件；放进库文件夹后点“刷新”。')
+            self.set_status(tr('The molecule library has no XYZ files; put some in the library folder and click “Refresh”.'))
 
     def select(self, molecule):
         for item in self.rows():
@@ -624,16 +623,16 @@ class MoleculePage(ModelPage):
         try:
             return tuple(float(field.get_text()) for field in self.cell)
         except ValueError:
-            raise ValueError('盒子长度请填三个数（Å）')
+            raise ValueError(tr('Enter three numbers for the box lengths (Å)'))
 
     def values(self):
         """(molecule, charge, multiplicity, cell) after the 1.x checks."""
         from p4vasp.gas_phase_inputs import input_contents
         if self.molecule is None:
-            raise ValueError('先在分子库里选一个分子，或用 SMILES 生成')
+            raise ValueError(tr('Choose a molecule from the library first, or build one from SMILES'))
         charge, multiplicity = self.charge.get_text().strip(), self.multiplicity.get_text().strip()
         if not charge or not multiplicity:
-            raise ValueError('请填电荷和多重度（文件或 SMILES 没有给出）')
+            raise ValueError(tr('Enter the charge and multiplicity (the file or SMILES does not give them)'))
         cell = self.lengths()
         files = input_contents(self.molecule, charge, multiplicity, cell)
         return self.molecule, charge, multiplicity, cell, files
@@ -651,11 +650,11 @@ class MoleculePage(ModelPage):
         else:
             self.preview.get_buffer().set_text(files['INCAR'])
             if molecule.path is None:
-                text = self.generated_note+' 请确认电荷和多重度。'
+                text = self.generated_note+tr(' Please check the charge and multiplicity.')
             else:
-                text = '%s：几何保持不变，不加原子也不重排。请确认电荷、多重度和盒子。' % molecule.name
+                text = tr('%s: geometry kept as is, with no atoms added or reordered. Please check the charge, multiplicity and box.') % molecule.name
             if int(charge):
-                text += ' 带电模板：选好 POTCAR 后在 INCAR 里补上 NELECT。'
+                text += tr(' Charged template: after choosing the POTCAR, add NELECT to the INCAR.')
             self.set_status(text)
             ready = True
         self.open_button.set_sensitive(ready and not busy)
@@ -670,7 +669,7 @@ class MoleculePage(ModelPage):
         except Exception as error:
             self.set_status(short_error(error), error=True)
             return None
-        return self.window.open_structure(structure, '%s 分子' % molecule.name, self.directory)
+        return self.window.open_structure(structure, tr('%s molecule') % molecule.name, self.directory)
 
     def generate(self):
         from p4vasp.gas_phase_inputs import write_inputs
@@ -683,11 +682,11 @@ class MoleculePage(ModelPage):
         stem = re.sub(r'[^A-Za-z0-9_-]+', '_', stem).strip('_') or 'molecule'
         pending = int(charge) != 0
         return self.folder_dialog(
-            '生成气相分子计算 · %s' % molecule.name, stem+'_gas_phase',
-            '新建文件夹，写入 INCAR、KPOINTS、POSCAR。盒子 %s Å，分子几何不变。%s' % (
-                ' × '.join('%g' % x for x in cell), '\n带电模板：选好 POTCAR 后补上 NELECT。' if pending else ''),
+            tr('Generate gas-phase molecule calculation · %s') % molecule.name, stem+'_gas_phase',
+            tr('Creates a folder with INCAR, KPOINTS and POSCAR. Box %s Å; the molecular geometry is unchanged. %s') % (
+                ' × '.join('%g' % x for x in cell), tr('\nCharged template: add NELECT after choosing the POTCAR.') if pending else ''),
             lambda parent, name: write_inputs(molecule, charge, multiplicity, cell, parent, name),
-            lambda target: self.set_status('已在 %s 生成 INCAR、KPOINTS、POSCAR。' % target))
+            lambda target: self.set_status(tr('Generated INCAR, KPOINTS and POSCAR in %s.') % target))
 
     # ---- SMILES ---------------------------------------------------------------------
     def set_busy(self, busy):
@@ -703,13 +702,13 @@ class MoleculePage(ModelPage):
             return None
         text = self.smiles_entry.get_text().strip()
         if not text:
-            self.set_status('请输入 SMILES，例如 CCO。', error=True)
+            self.set_status(tr('Enter a SMILES string, e.g. CCO.'), error=True)
             return None
         task = SmilesTask(text, lambda result, error: GLib.idle_add(self.smiles_finished, task, result, error))
         self.task = task
         self.install_hint.set_visible(False)
         self.set_busy(True)
-        self.set_status('正在生成 3D 构型并用力场优化…')
+        self.set_status(tr('Building the 3D geometry and optimizing it with a force field…'))
         task.start()
         return task
 
@@ -717,7 +716,7 @@ class MoleculePage(ModelPage):
         if self.task is not None:
             self.task.cancel()
             self.cancel_button.set_sensitive(False)
-            self.set_status('正在取消…')
+            self.set_status(tr('Canceling…'))
 
     def smiles_finished(self, task, result, error):
         from p4vasp.smiles_builder import molecule_from_result
@@ -726,7 +725,7 @@ class MoleculePage(ModelPage):
         self.task = None
         self.set_busy(False)
         if task.cancelled.is_set():
-            error = '已取消 SMILES 生成。'
+            error = tr('SMILES build canceled.')
         if not error:
             try:
                 self.generated = molecule_from_result(result)
@@ -735,12 +734,12 @@ class MoleculePage(ModelPage):
         if error:
             missing = re.search(r'rdkit|no module|not found|scientific', error, re.I)
             self.install_hint.set_visible(bool(missing))
-            self.set_status('SMILES 生成失败：%s' % error, error=True)
+            self.set_status(tr('SMILES build failed: %s') % error, error=True)
             return GLib.SOURCE_REMOVE
         # Charge from the SMILES (formal charge); multiplicity 1 unless radicals leave it to the user.
         radical = result.get('warning', '').lower().count('radical')
         self.smiles_settings = (str(int(result.get('charge') or 0)), '' if radical else '1')
-        self.generated_note = ('%s 力场收敛（%.6g kcal/mol），取 %d 个收敛构象中能量最低的；这是初始构型，不是 DFT 结果。%s' % (
+        self.generated_note = (tr('%s force field converged (%.6g kcal/mol); took the lowest-energy of %d converged conformers. This is a starting geometry, not a DFT result. %s') % (
             result['forcefield'], result['energy'], result['converged_conformers'], result.get('warning', ''))).strip()
         self.molecule = None
         self.refresh()
@@ -805,12 +804,12 @@ class ModelPanel(Gtk.Box):
         def go(name):
             self.window.select_section('model')
             self.show(name)
-        search.add('单原子', '建模', lambda: go('atom'), 'single atom isolated element periodic 孤立原子 周期表 元素')
-        search.add('分子 / SMILES', '建模', lambda: go('molecule'), 'molecule gas phase smiles xyz rdkit 气相 分子库')
-        search.add('生成计算文件夹（单原子 / 分子）', '建模', lambda: go('atom'), 'incar kpoints poscar inputs 输入')
-        search.add('体相（ASE 晶体）', '建模', lambda: go('bulk'), 'bulk crystal ase fcc bcc hcp 晶体 体相')
-        search.add('Materials Project 导入', '建模', lambda: go('bulk'), 'materials project mp import 导入 数据库')
-        search.add('表面（切表面、slab）', '建模', lambda: go('surface'), 'surface slab miller vacuum 表面 真空 切面')
-        search.add('吸附（放置分子）', '建模', lambda: go('adsorption'), 'adsorption adsorbate site 吸附 吸附位 顶位 桥位 空位')
-        search.add('AI 预优化（机器学习力场）', '建模', lambda: go('relax'), 'relax mlip mace uma machine learning force field 预优化 力场')
-        search.add('NEB（插值中间像）', '建模', lambda: go('neb'), 'neb idpp interpolation images transition 过渡态 插值 中间像')
+        search.add(tr('monatomic'), tr('Modeling'), lambda: go('atom'), 'single atom isolated element periodic 孤立原子 周期表 元素')
+        search.add(tr('Molecule / SMILES'), tr('Modeling'), lambda: go('molecule'), 'molecule gas phase smiles xyz rdkit 气相 分子库')
+        search.add(tr('Generate calculation folder (single atom / molecule)'), tr('Modeling'), lambda: go('atom'), 'incar kpoints poscar inputs 输入')
+        search.add(tr('Bulk (ASE crystals)'), tr('Modeling'), lambda: go('bulk'), 'bulk crystal ase fcc bcc hcp 晶体 体相')
+        search.add(tr('Materials Project import'), tr('Modeling'), lambda: go('bulk'), 'materials project mp import 导入 数据库')
+        search.add(tr('Surface (cut a slab)'), tr('Modeling'), lambda: go('surface'), 'surface slab miller vacuum 表面 真空 切面')
+        search.add(tr('Adsorption (place molecules)'), tr('Modeling'), lambda: go('adsorption'), 'adsorption adsorbate site 吸附 吸附位 顶位 桥位 空位')
+        search.add(tr('AI pre-relax (machine-learning force field)'), tr('Modeling'), lambda: go('relax'), 'relax mlip mace uma machine learning force field 预优化 力场')
+        search.add(tr('NEB (interpolate images)'), tr('Modeling'), lambda: go('neb'), 'neb idpp interpolation images transition 过渡态 插值 中间像')
