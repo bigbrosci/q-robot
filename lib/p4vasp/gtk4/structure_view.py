@@ -288,6 +288,11 @@ class StructureView(SelectionRenderer, ModeRenderer, Gtk.DrawingArea):
             self.zoom = self.default_zoom
             self.queue_draw()
 
+    def refresh_elements(self):
+        """Element colors / radii changed in 设置: reread them, keep camera, repeats, hidden atoms and selection."""
+        if self.data is not None:
+            self.show_frame(self.data)
+
     def set_sphere_size(self, size):
         """Sphere size multiplier as in 1.x (1×–3×; radius factor = size/2)."""
         self.radius_factor = size/2.

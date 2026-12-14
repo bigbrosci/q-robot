@@ -13,7 +13,7 @@ from p4vasp.gtk4.window import TITLE, MainWindow  # noqa: F401  (TITLE re-export
 APP_ID = 'io.github.p4vasp.P4vasp'
 ACCELS = {'app.quit': ['<Control>q'], 'win.open': ['<Control>o'], 'win.close-tab': ['<Control>w'],
           'win.search': ['<Control>k'], 'win.undo': ['<Control>z'], 'win.redo': ['<Control><Shift>z'],
-          'win.save-as': ['<Control>s']}
+          'win.save-as': ['<Control>s'], 'win.settings': ['<Control>comma']}
 
 
 def apply_appearance():
@@ -25,6 +25,40 @@ def apply_appearance():
         value = 'system'
     scheme = {'light': Adw.ColorScheme.FORCE_LIGHT, 'dark': Adw.ColorScheme.FORCE_DARK}
     Adw.StyleManager.get_default().set_color_scheme(scheme.get(value, Adw.ColorScheme.DEFAULT))
+
+
+_accent = {}
+
+
+def apply_accent():
+    """Settings › Appearance › accent color, shared with 1.x; blue keeps the libadwaita default."""
+    from p4vasp.gtk4 import Gdk, Gtk
+    display = Gdk.Display.get_default()
+    if display is None:
+        return None
+    provider = _accent.get('provider')
+    if provider is None:
+        provider = _accent['provider'] = Gtk.CssProvider()
+        Gtk.StyleContext.add_provider_for_display(display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    css = ''
+    try:
+        from p4vasp.general_settings import accent, dark_mode_active
+        from p4vasp.gtk4.settings_dialog import accent_rgb, hex_color
+        name = accent()
+        if name != 'blue':
+            color = hex_color(accent_rgb(name, dark_mode_active()))
+            if (Adw.get_major_version(), Adw.get_minor_version()) >= (1, 6):
+                css = ':root { --accent-bg-color: %s; --accent-color: %s; }' % (color, color)
+            else:
+                css = '@define-color accent_bg_color %s;\n@define-color accent_color %s;' % (color, color)
+    except Exception:
+        css = ''
+    if hasattr(provider, 'load_from_string'):
+        provider.load_from_string(css)
+    else:
+        provider.load_from_data(css, -1)
+    _accent['css'] = css
+    return css
 
 
 class P4vaspApp(Adw.Application):
@@ -51,9 +85,18 @@ class P4vaspApp(Adw.Application):
             return self.window.confirm_quit(destroy)
         destroy()
 
+    def dark_changed(self):
+        apply_accent()
+        if self.window is not None:
+            from p4vasp.gtk4.settings_dialog import redraw
+            redraw(self.window)
+
     def do_activate(self):
         if self.window is None:
             apply_appearance()
+            apply_accent()
+            # “跟随系统”: the accent and the structure-view palette follow light / dark changes
+            Adw.StyleManager.get_default().connect('notify::dark', lambda *_: self.dark_changed())
             self.window = MainWindow(self)
             if self.paths:
                 self.window.open_paths(self.paths)

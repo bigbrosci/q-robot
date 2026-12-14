@@ -70,6 +70,9 @@ class MainWindow(Adw.ApplicationWindow):
         section.append('关闭标签', 'win.close-tab')
         menu.append_section(None, section)
         section = Gio.Menu()
+        section.append('设置…', 'win.settings')
+        menu.append_section(None, section)
+        section = Gio.Menu()
         section.append('帮助与社区', 'win.community')
         section.append('使用教程', 'win.tutorial')
         section.append('关于 p4vasp', 'win.about')
@@ -164,6 +167,8 @@ class MainWindow(Adw.ApplicationWindow):
         add('community', lambda: community.community_dialog().present(self))
         add('tutorial', lambda: community.tutorial_dialog().present(self))
         add('about', lambda: community.about_dialog().present(self))
+        add('settings', lambda: self.show_settings())
+        add('settings-page', self.show_settings, 's')
         add('undo', lambda: self.undo(False))
         add('redo', lambda: self.undo(True))
         add('save-as', self.save_as)
@@ -208,6 +213,8 @@ class MainWindow(Adw.ApplicationWindow):
             for tool in tools.split('、'):
                 if tool and '（' not in tool:
                     s.add('%s（%s）' % (tool, phase), title, lambda n=name: self.select_section(n), name)
+        s.add('设置', '设置', lambda: self.show_settings('general'), 'settings preferences 主题 强调色 球大小 potcar materials project key')
+        s.add('元素颜色与半径', '设置', lambda: self.show_settings('elements'), 'elements color radius 元素 颜色 半径 magmom potcar')
         s.add('帮助与社区', '帮助', lambda: self.activate_action('win.community', None), 'qq 微信 公众号 community')
         s.add('使用教程', '帮助', lambda: self.activate_action('win.tutorial', None), 'tutorial')
         s.add('关于 p4vasp', '帮助', lambda: self.activate_action('win.about', None), 'about version')
@@ -316,7 +323,8 @@ class MainWindow(Adw.ApplicationWindow):
         row(options, '显示晶胞', self.cell_switch)
         row(options, '显示化学键', self.bond_switch)
         row(options, '透视', self.perspective_switch)
-        self.sphere_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 1., 3., .1)
+        from p4vasp.resource_data import SPHERE_SIZE_RANGE
+        self.sphere_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, *SPHERE_SIZE_RANGE, .1)
         self.sphere_scale.set_size_request(130, -1)
         self.sphere_scale.set_value(2.)
         self.sphere_scale.connect('value-changed', lambda *_: self._on_view(lambda v: v.set_sphere_size(self.sphere_scale.get_value())))
@@ -559,6 +567,34 @@ class MainWindow(Adw.ApplicationWindow):
     def current_document(self):
         page = self.tabs.get_selected_page()
         return getattr(page.get_child(), 'document', None) if page else None
+
+    def show_settings(self, page='general'):
+        """主菜单 › 设置… (Ctrl+,); one settings window at a time."""
+        from p4vasp.gtk4.settings_dialog import SettingsDialog
+        dialog = getattr(self, 'settings_dialog', None)
+        if dialog is None:
+            dialog = self.settings_dialog = SettingsDialog(self)
+            dialog.connect('closed', lambda d: setattr(self, 'settings_dialog', None) if self.settings_dialog is d else None)
+            dialog.show_page(page)
+            dialog.present(self)
+        else:
+            dialog.show_page(page)
+        return dialog
+
+    def structure_views(self):
+        views = []
+        for index in range(self.tabs.get_n_pages()):
+            child = self.tabs.get_nth_page(index).get_child()
+            if isinstance(child, StructureView):
+                views.append(child)
+        return views
+
+    def refresh_elements(self):
+        """设置 › 元素 saved: reread colors / radii for new documents and redraw open tabs."""
+        import p4vasp.util
+        p4vasp.util.atomtypes_ = None
+        for view in self.structure_views():
+            view.refresh_elements()
 
     def current_view(self):
         page = self.tabs.get_selected_page()

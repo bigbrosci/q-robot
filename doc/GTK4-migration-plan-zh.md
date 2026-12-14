@@ -212,13 +212,25 @@ GTK3 → GTK4 不兼容的写法：
 
 第 6 批说明：界面在 `gtk4/dynamics_page.py`（`PhononPage`、`VacPage`），算法在不含 GTK 的 `p4vasp/phonon_data.py` 与 `p4vasp/vac_data.py`。声子：数据同 1.x（vasprun.xml 的 `primitive_cell`、初始结构作超胞、`force_constants`），动力学矩阵、最短周期矢量（相等的取平均）、本征值和按 1.x 方式跟踪各支都照搬，只是用 numpy 组矩阵；测试里与 1.x `PhononsCalculation` 比较，频率相同（< 1e-7），3×3×3 超胞时各支顺序也相同；2×2×2 有相等最短矢量时数值相同，交叉处支的编号可能不同（跟踪算法依赖本征值的原始顺序）；单原子弹簧链与解析式一致。路径：1.x 读计算文件夹的 DYNA（Phonon k-points path 面板编辑，GLUT 窗口只用来看），V2 在页上用表格编辑（起点、kx ky kz、终点、kx ky kz，添加 / 删除段，每段点数），可“保存 DYNA…”写回 1.x 格式，没有 DYNA 时默认 Γ → X。与 1.x 的差别：横轴用笛卡尔倒空间距离（1/Å，不含 2π，同 V2 能带；1.x 用倒格子分数坐标的长度，非立方晶胞会变形），段与段不相连时不加距离、标签写成“X|U”（1.x 会把跳跃也算进距离）；纵轴换算成 THz（假定 VASP 的 eV/Å² 与 amu），可选 cm⁻¹、meV 或 1.x 原值 √λ；摘要给出最低频率并标出虚频。VAC：与 1.x 相同（中心差分速度、各原子 cos 平均并归一、窗函数矩形 / Bartlett / Hann / Welch、Savitzky–Golay 平滑、ν = i/(N·c·Δt)、强度 2/W·|F|·0.7；测试里在单独的 GTK3 进程调用 1.x 的函数比较，误差 < 1e-12）；可只算结构标签里选中的原子。与 1.x 的差别：新增“穿过晶胞边界时取最近像”（默认开，1.x 直接用折回的坐标，原子穿过晶胞面时会出现假的速度尖峰，关掉即同 1.x）；VAC 与谱分开显示（1.x 还有上下两图同时显示）；只用当前标签的 vasprun.xml（1.x 默认把已打开的全部计算接起来）；谱的横轴上限可改（1.x 固定 5000 cm⁻¹）。画图组件的上边距加大一点，图注不再碰到标题。未验证：真实 VASP 声子计算（`force_constants` 的符号与单位按 1.x 的假定）、真实 MD、长轨迹的读取时间、Mac / Windows、文件对话框实际点选。
 
-**其他**
-- [ ] 设置（`general_settings.py`，含元素数据、MP key）
-- [ ] 帮助、使用教程、社区、致谢（`HelpApplet`、`help_page`、`community`、`acknowledgment`）
-- [ ] 数据库与资源（`DBApplet`、`ResourceHubApplet`）
-- [ ] 信息、提交、系统列表、每日状态（`InfoApplet`、`CommitApplet`、`system_list`、`daily_status`）
-- [ ] 聊天上下文复制（`ChatContextApplet`、`chat_context.py`）——与 AI 助手面板合并还是保留，届时问用户
-- [ ] macOS 专门处理（`gtk3/macos.py`）在 GTK4 下逐条复查，多数可删
+**其他**（用户 2026-12-14 决定：全部按助手建议；顺序 设置 → 帮助与快捷键、致谢、资源 → 重新读取、AI 结构摘要）
+
+| # | 旧面板 | 决定 | 状态 |
+|---|---|---|---|
+| 1 | 设置 › General（`gtk3/general_settings.py`：POTCAR 库、默认球大小、MP key、主题、强调色） | 搬，作“设置”窗口（主菜单、Ctrl+,） | 第 1 批完成：“常规”页，改了立即生效，不用保存按钮 |
+| 2 | 设置 › Elements（`gtk3/element_table.py`、`gtk3/potcar.ElementPotential`） | 搬，作设置窗口第二页 | 第 1 批完成：“元素”页周期表与元素编辑（质量、显示半径、颜色、默认 MAGMOM / U / J、默认 POTCAR） |
+| 3 | 侧栏 Help（`HelpApplet`、`gtk3/help_page.py`：鼠标、键盘、命令行） | 搬，作“帮助与快捷键”窗口，内容按 V2 操作重写 | 第 2 批 |
+| 4 | About › About / License / Acknowledgment / Community、使用教程（`acknowledgment.py`、`community.py`） | 合并：关于（含 GPL）、社区、教程阶段 1 已有，致谢表放进“关于” | 第 2 批 |
+| 5 | Database › Databases / Useful tools / Useful links（`ResourceHubApplet`） | 合并成一个“资源”窗口三页；点卡片用浏览器打开，保留复制网址与编辑列表 | 第 2 批 |
+| 6 | 旧 SQL 数据库（`LegacyDBApplet`、`CommitApplet`，1.x 已无入口） | 不要 | — |
+| 7 | 打开的计算列表（`system_list`）、状态栏 System / Selection | 不要（V2 用标签页与选中摘要） | — |
+| 8 | 底部每日一句与任务 / 错误提示（`daily_status`） | 不要（每日一句在欢迎页，提示用提示条） | — |
+| 9 | File › Reload data | 搬：标签菜单“重新读取”（F5） | 第 3 批 |
+| 10 | AI chat（`ChatContextApplet`、`chat_context.py`） | 先搬简单版：“复制给 AI 的结构摘要”菜单项，沿用 1.x 格式；阶段 4 并进 AI 面板 | 第 3 批 |
+| 11 | macOS 专门处理（`gtk3/macos.py`，GTK3 + FLTK 用） | 不搬；阶段 5 在 Mac 实测时再看要不要启动时切到前台 | 阶段 5 |
+
+（Info 已在结构组定为不要；K 点查看器放阶段 3；`GraphWindowApplet` 是 1.x 的测试面板，不在菜单里，不搬。）
+
+第 1 批说明：界面在 `gtk4/settings_dialog.py`（`SettingsDialog` = `Adw.PreferencesDialog`，`GeneralPage`、`ElementsPage`、`ElementEditor`、`PotcarChoice`），文件与 1.x 相同（`~/.p4vasp/resources` 个人覆盖、`~/.p4vasp/mp_api_key`、`~/.p4vasp/backups`），两版互相读得到。与 1.x 的差别：“常规”页改了立即保存（1.x 要点 Save）；球大小停 0.6 秒或关窗口时才写一次，免得每步都留备份；POTCAR 库选了没有势的文件夹时不保存并提示；MP key 按回车或 ✓ 保存，清空再保存即删除。强调色：1.x 用自己的 GTK3 CSS，V2 改 libadwaita 的强调色（≥ 1.6 用 CSS 变量，1.5 用 `@define-color`；蓝色 = libadwaita 默认，不覆盖），结构视图背景色调同 1.x；“跟随系统”时系统切深浅色后强调色与结构视图跟着重画。元素编辑保存后不用重启：清掉元素表缓存，新打开的结构和已打开的标签都用新颜色和半径（标签保留视角、重复、隐藏和选择）；1.x 要重启。元素编辑里的默认 POTCAR 用“常规”页的库，保存时不改库设置（1.x 编辑器有自己的库选择，保存时会把它记成默认库）。“显示”页球大小滑块范围改为与设置相同的 0.5–5（原 1–3，设置里的大值会被截断）。未验证：真实 POTCAR 库、Mac / Windows 上的强调色（libadwaita 1.6+ 的 CSS 变量路径只在代码里按版本选择，本机是 1.5）、文件对话框实际点选。
 
 ### 阶段 3：GLArea 3D 视图
 
@@ -273,6 +285,7 @@ GTK3 → GTK4 不兼容的写法：
 | 2026-12-13 | 加“旧功能不默认全搬”与“替换什么、保留什么”；阶段 0 完成（云端 Linux） | 云端 Linux、系统 Python 3.12：testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过，截图核对；无 GTK4 的 Python 3.13 正确 SKIP；testWelcomeGtk（GTK3）、`p4v.py --version`、依赖目录检查、testDependencySnapshot 通过。Mac/Windows 未验证 |
 | 2026-12-13 | Windows 上 `p4v.py --v2 --check` | 用户报告：MSYS2 UCRT64，worktree `~/p4vasp-gtk4`（gtk4 分支），GTK 4.24.1、libadwaita 1.10.0，输出 OK。未打包 |
 | 2026-12-13 | 阶段 1 完成（云端 Linux） | 云端 Linux、系统 Python 3.12、GTK 4.14.5 / libadwaita 1.5.0：testV2MainWindow、testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过；截图核对欢迎页、结构标签、社区对话框；1.x 回归 testWelcomeGtk、testCommunityGtk、testModernLook、testStructureViewSelection 通过，拖动结果与改动前逐值相同（合成事件对比）；testAIAssistant 通过（2 跳过）。Mac、Windows 未运行阶段 1 |
+| 2026-12-14 | 阶段 2 其他组：用户按建议定 11 项（3 批）；第 1 批“设置”（常规、元素）完成 | 云端 Linux：testV2Settings（新，HOME 指向临时文件夹）及其余 18 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --v2 --check` OK；截图核对浅色 / 深色、强调色、周期表与元素编辑。未改 1.x 文件 |
 | 2026-12-14 | 阶段 2 分析组第 6 批（声子色散 + k 点路径表格、VAC）完成，分析组全部处理完 | 云端 Linux：testV2Dynamics（新：弹簧模型声子与 1.x `PhononsCalculation` 一致、合成 MD 的 VAC 与 1.x 函数一致）及其余 17 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --v2 --check` OK；截图核对声子色散与振动谱。未改 1.x 文件 |
 | 2026-12-14 | 阶段 2 分析组第 5 批（STM 二维）完成 | 云端 Linux：testV2Stm（新，合成 PARCHG；恒流与逐点照搬的 1.x 算法一致）及其余 16 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --v2 --check` OK；截图核对恒流与恒高图。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 分析组第 4 批（局域势、介电函数）完成 | 云端 Linux：testV2Potential（新，合成 LOCPOT 与两个介电函数）及其余 15 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --v2 --check` OK；截图核对两张图。未改 1.x 文件 |
