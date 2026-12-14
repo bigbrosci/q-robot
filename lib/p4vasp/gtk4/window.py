@@ -312,6 +312,25 @@ class MainWindow(Adw.ApplicationWindow):
             steps.append(widget)
         self.step_box = steps
         self.frame_box.append(steps)
+        # Arrows (1.x Control › Arrows): forces or displacement of the shown frame
+        self.arrow_box = Gtk.Box(spacing=6)
+        self.arrow_box.append(Gtk.Label(label=tr('Arrows'), xalign=0))
+        self.arrow_kinds = [None]
+        self.arrow_choice = Gtk.DropDown.new_from_strings([tr('None')])
+        self.arrow_choice.set_hexpand(True)
+        self.arrow_choice.connect('notify::selected', lambda *_: self._arrow_chosen())
+        self.arrow_box.append(self.arrow_choice)
+        self.arrow_spin = Gtk.SpinButton.new_with_range(.1, 20., .1)
+        self.arrow_spin.set_digits(1)
+        self.arrow_spin.set_value(1.)
+        self.arrow_spin.set_tooltip_text(tr('Arrow length ×'))
+        self.arrow_spin.connect('value-changed', lambda *_: self._on_view(lambda v: v.set_arrows(v.arrows, self.arrow_spin.get_value())))
+        self.arrow_box.append(self.arrow_spin)
+        self.frame_box.append(self.arrow_box)
+        self.arrow_info = Gtk.Label(xalign=0, wrap=True)
+        self.arrow_info.add_css_class('caption')
+        self.arrow_info.add_css_class('dim-label')
+        self.frame_box.append(self.arrow_info)
         box.append(self.frame_box)
         self.play_source = None
 
@@ -452,6 +471,7 @@ class MainWindow(Adw.ApplicationWindow):
             self.frame_choice.set_selected(keys.index(current[0]) if current[0] in keys else 0)
             self.frame_box.set_visible(len(frames) > 1)
             self._sync_steps(view)
+            self._sync_arrows(view)
         finally:
             self._syncing = False
         self.edit_panel.refresh()
@@ -553,6 +573,55 @@ class MainWindow(Adw.ApplicationWindow):
         self.step_scale.set_value(step)
         self.step_label.set_text('%d / %d' % (step+1, count))
 
+    # ---- arrows ----------------------------------------------------------------------------
+    ARROW_LABELS = {'forces': 'Forces', 'from_initial': 'Step - Initial', 'to_final': 'Final - Step'}
+
+    def _sync_arrows(self, view):
+        """Offer the arrow kinds of the current tab's file and show its choice."""
+        from p4vasp import arrow_data
+        kinds = arrow_data.available(view.document) if view is not None else []
+        self.arrow_kinds = [None]+kinds
+        self.arrow_choice.set_model(Gtk.StringList.new([tr('None')]+[tr(self.ARROW_LABELS[k]) for k in kinds]))
+        kind = view.arrow_kind if view is not None and view.arrow_kind in kinds else None
+        self.arrow_choice.set_selected(self.arrow_kinds.index(kind))
+        self.arrow_spin.set_value(view.arrow_scale if view is not None else 1.)
+        self.arrow_box.set_visible(bool(kinds))
+        if view is not None and view.arrow_kind is not None:
+            self.update_arrows(view)  # the frame or the structure may have changed (edits, reload)
+        self._arrow_info(view)
+
+    def _arrow_chosen(self):
+        view = self.current_view()
+        if self._syncing or view is None:
+            return
+        index = self.arrow_choice.get_selected()
+        view.arrow_kind = self.arrow_kinds[index] if 0 <= index < len(self.arrow_kinds) else None
+        self.update_arrows(view)
+
+    def update_arrows(self, view):
+        """Recompute the arrows of view's shown frame (after a frame change or a new choice)."""
+        from p4vasp import arrow_data
+        vectors = None
+        if view.arrow_kind is not None:
+            key, step = getattr(view, 'frame', ('initial', 0))
+            try:
+                vectors = arrow_data.vectors(view.document, key, step, view.arrow_kind, documents.frame_data)
+            except Exception as error:
+                self.toast(tr('Cannot read this frame: %s') % error)
+        view.set_arrows(vectors)
+        if view is self.current_view():
+            self._arrow_info(view)
+
+    def _arrow_info(self, view):
+        from p4vasp import arrow_data
+        text = ''
+        if view is not None and view.arrow_kind is not None:
+            best = arrow_data.largest(view.arrows, view.hidden)
+            unit = 'eV/Å' if view.arrow_kind == 'forces' else 'Å'
+            text = tr('Longest: %.3g %s (atom %d)') % (best[0], unit, best[1]) if best else tr('No arrows for this frame')
+        self.arrow_info.set_text(text)
+        self.arrow_info.set_visible(bool(text))
+
     def _frame_chosen(self):
         if self._syncing:
             return
@@ -578,12 +647,16 @@ class MainWindow(Adw.ApplicationWindow):
         view.frame = (key, step)
         was_editable, view.editable = view.editable, key == 'initial'
         view.show_frame(data)
+        self.update_arrows(view)
         if was_editable != view.editable:
             for page in (self.edit_panel, self.rotate_page, self.move_page):
                 page.refresh()
         self.measure_page.refresh()
         self._syncing = True
         try:
+            keys = [k for k, _ in self.frame_keys]
+            if key in keys and self.frame_choice.get_selected() != keys.index(key):
+                self.frame_choice.set_selected(keys.index(key))  # Play switches to the trajectory
             self._sync_steps(view)
         finally:
             self._syncing = False

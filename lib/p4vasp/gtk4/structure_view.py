@@ -69,6 +69,9 @@ class StructureView(SelectionRenderer, ModeRenderer, Gtk.Overlay):
         self.editable = False      # the window sets this while the initial structure is shown
         self.on_edit = None        # callable(operation, argument) for Delete / arrows / Ctrl+drag
         self.atom_drag = None      # (atoms, scale, rotation, displacement) during Ctrl+drag
+        self.arrows = None         # per-atom Cartesian vectors (p4vasp.arrow_data), drawn × arrow_scale
+        self.arrow_kind = None     # 'forces' / 'from_initial' / 'to_final' (the window fills arrows)
+        self.arrow_scale = 1.
         self.set_hexpand(True)
         self.set_vexpand(True)
         self.set_focusable(True)
@@ -376,6 +379,61 @@ class StructureView(SelectionRenderer, ModeRenderer, Gtk.Overlay):
     def set_perspective(self, value):
         self.perspective = bool(value)
         self.queue_draw()
+
+    # ---- arrows (1.x Control › Arrows) ----------------------------------------------------
+    def set_arrows(self, vectors, scale=None):
+        self.arrows = list(vectors) if vectors else None
+        if scale is not None:
+            self.arrow_scale = float(scale)
+        self.queue_draw()
+
+    def arrow_colors(self):
+        """(arrow, halo): dark green with a light halo on light scenes, the 1.x light green on dark ones."""
+        r, g, b = self.background_rgb()[:3]
+        if .2126*r+.7152*g+.0722*b > .5:
+            return (0., .55, .2), (1., 1., 1., .85)
+        return (.5, 1., .5), (0., 0., 0., .6)
+
+    def draw_arrows(self, cr):
+        """Arrow from each shown atom (every periodic copy) to atom + arrow_scale × vector, on top of the scene."""
+        if not self.data or not self.arrows:
+            return
+        positions = self.display_positions()
+        ends = [[p[j]+self.arrow_scale*self.arrows[i][j] for j in range(3)] if i < len(self.arrows) else p
+                for i, p in zip(self.indices, positions)]
+        starts, tips = self.project_all(positions), self.project_all(ends)
+        color, halo = self.arrow_colors()
+        shapes = []
+        for i, (x, y, _), (a, b, _) in zip(self.indices, starts, tips):
+            length = math.hypot(a-x, b-y)
+            if i in self.hidden or length < 1.:
+                continue
+            ux, uy = (a-x)/length, (b-y)/length
+            head = min(11., .45*length)
+            bx, by = a-ux*head, b-uy*head
+            half = head*.45
+            shapes.append(((x, y), (bx, by), [(a, b), (bx-uy*half, by+ux*half), (bx+uy*half, by-ux*half)]))
+        for width, source in ((4.5, halo), (2., color)):
+            cr.set_source_rgba(*source) if len(source) == 4 else cr.set_source_rgb(*source)
+            cr.set_line_width(width)
+            cr.set_line_join(1)  # round
+            for start, base, triangle in shapes:
+                cr.move_to(*start)
+                cr.line_to(*base)
+                cr.stroke()
+                cr.move_to(*triangle[0])
+                for point in triangle[1:]:
+                    cr.line_to(*point)
+                cr.close_path()
+                if width > 3:
+                    cr.stroke()
+                else:
+                    cr.fill()
+        cr.set_line_join(0)
+
+    def draw_annotations(self, cr):
+        self.draw_arrows(cr)  # under the legend and info line, over the scene (GL or Cairo)
+        super().draw_annotations(cr)
 
     def on_draw(self, widget, cr):
         if self.renderer == 'gl':  # the GL area drew the scene; add the 2D marks on top

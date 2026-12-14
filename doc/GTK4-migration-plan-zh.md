@@ -247,7 +247,7 @@ GTK3 → GTK4 不兼容的写法：
 | 2 | 鼠标：旋转、缩放、平移、拾取（`VisNavDrawer`） | 合并：与 Cairo 视图同一套手势 | 第 1 批完成 |
 | 3 | 默认视图 | 显卡可用时默认 GL，不可用（无驱动、远程桌面）自动退回 Cairo 并提示；“显示”页可手动切换 | 第 1 批完成 |
 | 4 | 等值面：CHG / CHGCAR / ELFCAR / LOCPOT / PARCHG，减去文件、等值 min / avg / max、降采样、111 / 222、画成点、正负面 | 搬，放进“显示”页；三角形用 numpy 重写或小改 C++，做时再定 | 第 3 批 |
-| 5 | 箭头：Forces、Step − Initial、Final − Step、长短 | 搬，GL 与 Cairo 都画 | 第 2 批 |
+| 5 | 箭头：Forces、Step − Initial、Final − Step、长短 | 搬，GL 与 Cairo 都画 | 第 2 批完成 |
 | 6 | 轨迹播放 | 不另做，GL 视图沿用已有帧控制 | 随第 1 批完成 |
 | 7 | 多个 3D 窗口、固定 / 嵌入切换 | 不要，已由标签页取代 | — |
 | 8 | STM 窗口（`VisSlideDrawer`） | 搬“分析”组 STM 时再定，可能用 2D 图 | 分析组 |
@@ -258,6 +258,8 @@ GTK3 → GTK4 不兼容的写法：
 云端只有 Xvfb + Mesa 软件渲染：能测功能和截图，测不了真显卡速度与 Mac / Windows 的 GL 环境，需要用户本机 `--v2` 验证。
 
 第 1 批说明（2026-12-14）：`gtk4/structure_view.StructureView` 改为 `Gtk.Overlay`，主子控件是 GL 区域（`gtk4/gl_view.GLStructureArea`）或 Cairo 画布；相机、选择、拾取、编辑和帧都还在视图里，两种画法共用，所以结构组各页、导出图片和测试不用改。GL 画法：不含 GTK 的 `p4vasp/gl_scene.py` 用与 Cairo 相同的投影（`ModeRenderer.project`）算出每个球、键、晶胞线的屏幕位置和像素大小，着色器把每个画成一个实例化的方片（impostor），按 Cairo 球的渐变上色并写逐像素深度，所以球与球、键、晶胞线按真实深度相交；4× 多重采样加 alpha-to-coverage 让边缘平滑；固定原子的叉画在球的着色器里。选择圈、Shift 框、图例和底部信息仍由叠在上面的透明 Cairo 画布画。支持桌面 GL 3.2+ 核心模式（macOS 4.1）和 OpenGL ES 3.0（GTK 在 Mesa / X11 上选的就是 ES 3.2）；PyOpenGL 按 GTK 上下文类型选 EGL / GLX 平台。缺 PyOpenGL、建不了上下文、着色器或驱动出错时，该标签自动换成 Cairo，Toast 说明原因一次，此后新标签都用 Cairo，“显示”页的“OpenGL 视图”开关变灰并写明原因（Broadway 后端没有 GL，测试里实际走这条路）。开关对所有标签生效，选择存到设置 `structure_renderer`（`gl` / `cairo`）；环境变量 `P4VASP_V2_RENDERER=cairo` 可临时强制 Cairo。与 Cairo 的差别：Cairo 按中点深度从后往前画，键会画在球上、晶胞线总在最后面；GL 按真实深度，埋在球里的键看不见，朝向观察者的晶胞边会从球前面穿出。`ModeRenderer.on_draw` 末尾的图例与信息行拆成 `draw_annotations`（1.x `gtk3/mode_view` 画面不变）。未验证：真显卡速度、Mac（Homebrew GTK4）、Windows（MSYS2）的 GL 上下文、Wayland、高分屏（缩放 2）下的线宽。
+
+第 2 批说明（2026-12-14）：“显示”页“结构帧”下新增一行“箭头”：无 / 力 / 步 - 初态 / 末态 - 步（沿用 1.x 的名称与译名，只列出该文件有的）和长度倍数（0.1–20，默认 1，同 1.x），下面一行写最长箭头的大小与原子序号（单位 eV/Å 或 Å，不计隐藏原子）。数据在不含 GTK 的 `p4vasp/arrow_data.py`：力取 vasprun.xml 当前离子步；位移按显示帧与初态 / 末态逐原子相减。箭头跟随帧切换和播放，每个周期性副本都画，隐藏原子不画；GL 与 Cairo 都由视图上的 Cairo 层画在场景上面（同 1.x Cairo Show，不被球挡住），浅色背景用深绿加白边，深色背景用 1.x 的浅绿。与 1.x 的差别：位移取最近的周期像（原子越过晶胞边界时不再出现横穿晶胞的长箭头）；最终结构的力取最后一个离子步（1.x 取第一个离子步，是 1.x 的错误，未在 1.x 修）；1.x FLTK 窗口的三维箭头（圆柱 + 圆锥）不再有。导出图片仍不含箭头（同 1.x）。顺带修复：从初始结构按播放时，“结构帧”下拉框现在会跟着显示“离子步”。
 
 ### 阶段 4：AI 助手面板
 
@@ -287,6 +289,7 @@ GTK3 → GTK4 不兼容的写法：
 
 | 日期 | 内容 | 证据 |
 |---|---|---|
+| 2026-12-14 | 阶段 3 第 2 批（箭头：力、步 - 初态、末态 - 步、长度）完成 | 云端 Linux：testV2Arrows（新，合成 6 步 vasprun.xml）在 Xvfb（GL）与 gtk4-broadwayd（Cairo）下通过，其余 V2 测试同样两种后端通过；截图核对箭头与面板。真实 vasprun.xml、Mac / Windows 未验证 |
 | 2026-12-14 | 阶段 3 第 1 批（GL 结构视图、鼠标、自动退回 Cairo、“显示”页开关）完成 | 云端 Linux、Mesa llvmpipe（GTK 选 OpenGL ES 3.2，4× 采样）：testV2GlView（新）及其余 22 个 V2 测试在 Xvfb（默认 GL）与 gtk4-broadwayd（无 GL，自动退回）下全部通过；原子中心颜色 GL 与 Cairo 最大相差 3/255；1728 原子 / 4752 键时场景数组 4 ms、软件渲染一帧约 26 ms（Cairo 34 ms）；截图核对。1.x testModernLook、testStructureViewSelection、testCairoShowGtk 通过。真显卡、Mac、Windows、Wayland 未验证 |
 | 2026-12-14 | V2 多语言（用户决定与 1.x 相同的 11 种语言）：合并 1.1.0／1.1.1 后分 9 批把 V2 界面文字改为英文原文加 `tr()`，方法见 `doc/GTK3-migration.md`「V2 (GTK4)」；另修两处偶发崩溃（1.1.1 SWIG 所有权；V2 只在 GTK 主线程做垃圾回收） | 云端 Linux、Xvfb：22 个 V2 测试（含新 testV2Language：英文窗口无中文残留、阿拉伯语自右向左）与 testI18n 通过；英文、阿拉伯语截图人工核对；Mac／Windows 未验证 |
 | 2026-12-13 | 写本清单；用户确认草图布局 | 助手只读普查（第 1 节）；未改任何 GTK 代码 |
