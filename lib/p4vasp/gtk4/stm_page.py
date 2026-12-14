@@ -9,15 +9,16 @@ atoms of the top layer can be drawn on it. Zoom, pan, export (PNG / SVG / PDF,
 CSV of the grid) and the value under the pointer come from the plot tab.
 """
 import os
+from p4vasp.i18n import punct, sentence, tr
 
 from p4vasp import plot_model, stm_data
 from p4vasp.gtk4 import Gtk
 from p4vasp.gtk4.analysis_panel import AnalysisPage
 from p4vasp.gtk4.model_panel import caption
 
-MODES = (('current', '恒流（等密度面的高度）'), ('height', '恒高（一个网格平面上的密度）'))
-DIRECTIONS = (('X', '沿 a（X）'), ('Y', '沿 b（Y）'), ('Z', '沿 c（Z）'))
-INTERPOLATIONS = (('linear', '线性'), ('cubic', '三次'))
+MODES = (('current', tr('Constant current (height of the isodensity surface)')), ('height', tr('Constant height (density on one grid plane)')))
+DIRECTIONS = (('X', tr('Along a (X)')), ('Y', tr('Along b (Y)')), ('Z', tr('Along c (Z)')))
+INTERPOLATIONS = (('linear', tr('Linear')), ('cubic', tr('Cubic spline')))
 TIP_GAP = 2.0  # Å above the highest atom: first constant-height plane
 
 
@@ -39,10 +40,9 @@ def spin(low, high, step, value, digits=0):
 
 
 class StmPage(AnalysisPage):
-    title = 'STM（二维）'
+    title = tr('STM (2D)')
     key = plot_key = 'stm'
-    intro = ('部分电荷密度 PARCHG 的 STM 图，和 1.x 的 STM 相同：恒流取等密度面的高度，恒高取一个网格平面上的密度；'
-             '图在中间的新标签里，滚轮缩放、拖动平移，指针处显示数值。三维 STM 放在阶段 3。')
+    intro = (tr('STM image from the partial charge density PARCHG, as 1.x STM: constant current takes the height of the isodensity surface, constant height the density on one grid plane; the image opens in a new tab in the centre, scroll to zoom, drag to pan, and the value under the pointer is shown. 3D STM is planned for stage 3.'))
 
     def __init__(self, window, panel):
         super().__init__(window, panel)
@@ -51,31 +51,31 @@ class StmPage(AnalysisPage):
         self.cache = {}
         self.colors = {}
         self.last_axes = None
-        self.heading('数据')
+        self.heading(tr('Data'))
         group = self.boxed()
         self.file = Gtk.DropDown.new_from_strings([])
         self.file.connect('notify::selected', lambda *_: self.choose_file())
-        self.row(group, '文件', self.file)
+        self.row(group, tr('File'), self.file)
         self.mode = Gtk.DropDown.new_from_strings([label for _, label in MODES])
         self.mode.connect('notify::selected', lambda *_: self.mode_changed())
-        self.row(group, '模式', self.mode)
+        self.row(group, tr('Mode'), self.mode)
         self.direction = Gtk.DropDown.new_from_strings([label for _, label in DIRECTIONS])
         self.direction.set_selected(2)
         self.direction.connect('notify::selected', lambda *_: self.direction_changed())
-        self.row(group, '针尖方向', self.direction)
+        self.row(group, tr('Tip direction'), self.direction)
 
         self.current_group = self.boxed()
         self.iso_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
         self.iso_scale.set_size_request(150, -1)
         self.iso_scale.set_draw_value(False)
         self.iso_scale.connect('value-changed', lambda *_: self.iso_from_scale())
-        self.iso_entry = Gtk.Entry(width_chars=10, tooltip_text='等值密度；回车确认')
+        self.iso_entry = Gtk.Entry(width_chars=10, tooltip_text=tr('Isodensity; press Enter to apply'))
         self.iso_entry.connect('activate', lambda *_: self.iso_from_entry())
-        self.row(self.current_group, '等值密度', self.iso_scale, self.iso_entry,
-                 subtitle='滑块同 1.x：σ·exp(−0.15·s)，σ 为整个文件的标准差')
+        self.row(self.current_group, tr('Isodensity'), self.iso_scale, self.iso_entry,
+                 subtitle=tr('Slider as 1.x: σ·exp(−0.15·s), σ being the standard deviation of the whole file'))
         self.interpolation = Gtk.DropDown.new_from_strings([label for _, label in INTERPOLATIONS])
         self.interpolation.connect('notify::selected', lambda *_: self.redraw())
-        self.row(self.current_group, '高度插值', self.interpolation)
+        self.row(self.current_group, tr('Height interpolation'), self.interpolation)
 
         self.height_group = self.boxed()
         self.plane_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 1, 1)
@@ -84,48 +84,48 @@ class StmPage(AnalysisPage):
         self.plane_scale.connect('value-changed', lambda *_: (self.update_plane_label(), self.redraw()))
         self.plane_label = caption('')
         self.plane_label.set_wrap(False)
-        self.row(self.height_group, '针尖高度', self.plane_scale, self.plane_label)
+        self.row(self.height_group, tr('Tip height'), self.plane_scale, self.plane_label)
 
-        self.heading('显示')
+        self.heading(tr('Show'))
         group = self.boxed()
         self.auto = Gtk.Switch(active=True)
         self.auto.connect('notify::active', lambda *_: (self.update_limits_sensitive(), self.redraw()))
-        self.row(group, '范围取图的最小–最大', self.auto)
+        self.row(group, tr('Range from the image minimum–maximum'), self.auto)
         self.lo_entry = Gtk.Entry(width_chars=10)
         self.hi_entry = Gtk.Entry(width_chars=10)
         for entry in (self.lo_entry, self.hi_entry):
             entry.connect('activate', lambda *_: self.redraw())
-        self.row(group, '下限 / 上限', self.lo_entry, self.hi_entry, subtitle='关掉上面的开关后可改；回车确认')
+        self.row(group, tr('Lower / upper limit'), self.lo_entry, self.hi_entry, subtitle=tr('Editable after turning off the switch above; press Enter to apply'))
         self.contrast = Gtk.DropDown.new_from_strings([label for _, label in plot_model.CLAMPS])
         self.contrast.connect('notify::selected', lambda *_: self.redraw())
-        self.row(group, '对比度函数', self.contrast)
+        self.row(group, tr('Contrast function'), self.contrast)
         self.inverse = Gtk.Switch()
         self.inverse.connect('notify::active', lambda *_: self.redraw())
-        self.row(group, '反色', self.inverse)
+        self.row(group, tr('Invert colors'), self.inverse)
         self.repeat1, self.repeat2 = spin(1, 20, 1, 2), spin(1, 20, 1, 2)
         for button in (self.repeat1, self.repeat2):
             button.connect('value-changed', lambda *_: self.redraw())
-        self.row(group, '重复晶胞', self.repeat1, Gtk.Label(label='×'), self.repeat2)
+        self.row(group, tr('Repeat cell'), self.repeat1, Gtk.Label(label='×'), self.repeat2)
         self.atoms_switch = Gtk.Switch(active=True)
         self.atoms_switch.connect('notify::active', lambda *_: self.redraw())
         self.depth = spin(0, 20, 0.1, 1.0, 1)
         self.depth.connect('value-changed', lambda *_: self.redraw())
-        self.row(group, '画出表层原子', self.atoms_switch, subtitle='最高原子以下这个厚度内的原子（Å）')
-        self.row(group, '表层厚度（Å）', self.depth)
+        self.row(group, tr('Draw surface atoms'), self.atoms_switch, subtitle=tr('Atoms within this thickness below the highest atom (Å)'))
+        self.row(group, tr('Surface thickness (Å)'), self.depth)
 
-        self.heading('后处理')
+        self.heading(tr('Postprocessing'))
         group = self.boxed()
         self.upsample = spin(1, 4, 1, 1)
         self.upsample.connect('value-changed', lambda *_: self.redraw())
-        self.row(group, '插值倍数', self.upsample, subtitle='周期三次插值，每格分成几份（1 = 不插值）')
+        self.row(group, tr('Interpolation factor'), self.upsample, subtitle=tr('Periodic cubic interpolation, subdivisions per grid cell (1 = none)'))
         self.sigma = spin(0, 3, 0.05, 0, 2)
         self.sigma.connect('value-changed', lambda *_: self.redraw())
-        self.row(group, '高斯平滑 σ（Å）', self.sigma, subtitle='0 = 不平滑；在图的平面内平滑')
+        self.row(group, tr('Gaussian smoothing σ (Å)'), self.sigma, subtitle=tr('0 = no smoothing; smooths within the image plane'))
 
         self.summary = caption('', css='body')
         self.summary.set_selectable(True)
         self.box.append(self.summary)
-        self.draw_button = Gtk.Button(label='画图')
+        self.draw_button = Gtk.Button(label=tr('Plot'))
         self.draw_button.add_css_class('suggested-action')
         self.draw_button.connect('clicked', lambda *_: self.update_plot(select=True))
         self.box.append(self.draw_button)
@@ -135,14 +135,14 @@ class StmPage(AnalysisPage):
     # ---- data ---------------------------------------------------------------
     def folder_of(self, document):
         if not document.get('path'):
-            raise ValueError('新建的结构没有计算文件。')
+            raise ValueError(tr('A new structure has no calculation files.'))
         return os.path.dirname(document['path'])
 
     def read(self, document):
         folder = self.folder_of(document)
         names = charge_files(folder)
         if not names:
-            raise ValueError('STM 要用部分电荷密度 PARCHG（LPARD = .TRUE.，当前文件旁边没有）。')
+            raise ValueError(tr('STM needs the partial charge density PARCHG (LPARD = .TRUE.; none next to the current file).'))
         name = self.file_name if self.file_name in names else names[0]
         volume = stm_data.read(os.path.join(folder, name))
         volume['files'] = names
@@ -212,7 +212,7 @@ class StmPage(AnalysisPage):
             return
         axis, n = self.axis(), self.plane()
         length = stm_data.frame(self.data, axis)['length']
-        self.plane_label.set_text('%.2f Å（平面 %d）' % (n*length/self.data['grid'][axis], n))
+        self.plane_label.set_text(tr('%.2f Å (plane %d)') % (n*length/self.data['grid'][axis], n))
 
     def plane(self):
         return int(round(self.plane_scale.get_value()))
@@ -229,7 +229,7 @@ class StmPage(AnalysisPage):
         try:
             value = float(self.iso_entry.get_text())
         except ValueError:
-            self.window.toast('等值密度要填数字。')
+            self.window.toast(tr('The isodensity must be a number.'))
             return
         self.isovalue = value
         self.redraw()
@@ -252,15 +252,15 @@ class StmPage(AnalysisPage):
         if key not in self.cache:
             if mode == 'current':
                 raw, found = stm_data.current_plane(self.data, axis, self.isovalue, cubic=cubic, with_found=True)
-                label = '高度 (Å)'
-                what = '恒流，等值密度 %.4g（%s插值，从真空平面 %d 往下找）' % (
-                    self.isovalue, '三次' if cubic else '线性', stm_data.vacuum_plane(self.data, axis))
+                label = tr('Height (Å)')
+                what = tr('Constant current, isodensity %.4g (%s interpolation, searching down from vacuum plane %d)') % (
+                    self.isovalue, tr('Cubic spline') if cubic else tr('Linear'), stm_data.vacuum_plane(self.data, axis))
                 if not found.all():
-                    what += '；%d 个点找不到这么大的密度，高度记为 0，可把等值密度调小' % (found.size-int(found.sum()))
+                    what += tr('; %d points never reach this density and get height 0; try a smaller isodensity') % (found.size-int(found.sum()))
             else:
                 raw = stm_data.height_plane(self.data, axis, self.plane())
-                label = '密度（文件原值）'
-                what = '恒高，%s' % self.plane_label.get_text()
+                label = tr('Density (raw file values)')
+                what = tr('Constant height, %s') % self.plane_label.get_text()
             geometry = stm_data.frame(self.data, axis)
             values = stm_data.smooth(stm_data.upsample(raw, upsample), geometry['u'], geometry['v'], sigma)
             self.cache = {key: (values, label, what)}  # one entry: the grid can be large
@@ -275,7 +275,7 @@ class StmPage(AnalysisPage):
         try:
             return float(self.lo_entry.get_text()), float(self.hi_entry.get_text())
         except ValueError:
-            raise ValueError('下限和上限要填数字。')
+            raise ValueError(tr('The lower and upper limits must be numbers.'))
 
     def color(self, symbol):
         if symbol not in self.colors:
@@ -322,19 +322,19 @@ class StmPage(AnalysisPage):
                                  plot_model.CLAMPS[self.contrast.get_selected()][0], self.inverse.get_active(), label)
         first, second = stm_data.IN_PLANE[self.axis()]
         self.update_summary(values, what)
-        return plot_model.Plot('%s · STM（%s）' % (self.document['title'], os.path.basename(self.path)),
-                               'x (Å，沿 %s)' % 'abc'[first], 'y (Å)', self.atom_series(image),
-                               note=what.split('（')[0], image=image)
+        return plot_model.Plot(tr('%s · STM (%s)') % (self.document['title'], os.path.basename(self.path)),
+                               tr('x (Å, along %s)') % 'abc'[first], 'y (Å)', self.atom_series(image),
+                               note=what.split(punct(' ('))[0], image=image)
 
     def plot_title(self):
         return '%s · STM' % self.document['title']
 
     def update_summary(self, values=None, what=''):
         data = self.data
-        lines = ['%s：网格 %d × %d × %d，%d 个原子。' % (os.path.basename(self.path), *data['grid'], len(data['symbols']))]
+        lines = [tr('%s: grid %d × %d × %d, %d atoms.') % (os.path.basename(self.path), *data['grid'], len(data['symbols']))]
         if values is not None:
             low, high, average, sigma = stm_data.statistics(values)
-            lines.append('%s。' % what)
-            lines.append('图上：最小 %.6g，最大 %.6g，平均 %.6g，σ %.6g（%d × %d 点）。' % (
+            lines.append(sentence(what))
+            lines.append(tr('On the image: min %.6g, max %.6g, mean %.6g, σ %.6g (%d × %d points).') % (
                 low, high, average, sigma, *values.shape))
         self.summary.set_text('\n'.join(lines))

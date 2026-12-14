@@ -91,6 +91,11 @@ def punct(text):
     return text
 
 
+def sentence(text):
+    """End a sentence with the language's full stop (。 in Chinese and Japanese)."""
+    return text + ('。' if language() in ('zh_CN', 'zh_TW', 'ja') else '.')
+
+
 def catalog_path(code='zh_CN'):
     import p4vasp
     return Path(p4vasp.p4vasp_home)/'data'/'i18n'/(code+'.json')
