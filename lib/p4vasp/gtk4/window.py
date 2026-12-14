@@ -66,7 +66,9 @@ class MainWindow(Adw.ApplicationWindow):
         section = Gio.Menu()
         section.append('打开文件…', 'win.open')
         section.append('另存为 POSCAR…', 'win.save-as')
+        section.append('重新读取', 'win.reload')
         section.append('导出图片…', 'win.export-image')
+        section.append('复制给 AI 的结构摘要…', 'win.ai-summary')
         section.append('关闭标签', 'win.close-tab')
         menu.append_section(None, section)
         section = Gio.Menu()
@@ -121,6 +123,12 @@ class MainWindow(Adw.ApplicationWindow):
         for name, (title, tools, phase) in PLANNED.items():
             page = Adw.StatusPage(title=title, description='%s\n\n%s 搬入 V2；现在请用 1.x 界面（p4v.py）。' % (tools, phase))
             page.add_css_class('compact')
+            if name == 'ai':
+                button = Gtk.Button(label='复制给 AI 的结构摘要…', action_name='win.ai-summary', halign=Gtk.Align.CENTER,
+                                    tooltip_text='现在就能用：把当前结构的摘要复制下来，粘贴到任意 AI 聊天里')
+                button.add_css_class('pill')
+                page.set_child(button)
+                self.ai_summary_button = button
             self.panel.add_named(page, name)
 
         body = Gtk.Box()
@@ -171,6 +179,8 @@ class MainWindow(Adw.ApplicationWindow):
         add('about', lambda: community.about_dialog().present(self))
         add('settings', lambda: self.show_settings())
         add('help', lambda: self.show_help())
+        add('reload', lambda: self.reload_document())
+        add('ai-summary', lambda: self.show_ai_summary())
         add('resources', lambda: self.show_resources())
         add('settings-page', self.show_settings, 's')
         add('undo', lambda: self.undo(False))
@@ -219,6 +229,8 @@ class MainWindow(Adw.ApplicationWindow):
                     s.add('%s（%s）' % (tool, phase), title, lambda n=name: self.select_section(n), name)
         s.add('设置', '设置', lambda: self.show_settings('general'), 'settings preferences 主题 强调色 球大小 potcar materials project key')
         s.add('元素颜色与半径', '设置', lambda: self.show_settings('elements'), 'elements color radius 元素 颜色 半径 magmom potcar')
+        s.add('重新读取当前文件', '文件', lambda: self.reload_document(), 'reload refresh f5 刷新 重新读')
+        s.add('复制给 AI 的结构摘要', '文件', lambda: self.show_ai_summary(), 'ai chat chatgpt claude 摘要 context prompt')
         s.add('帮助与快捷键', '帮助', lambda: self.show_help(), 'help shortcuts keyboard mouse 快捷键 鼠标 命令行 command')
         s.add('资源：数据库、工具、链接', '帮助', lambda: self.show_resources(), 'database tools links 数据库 网站 resources')
         s.add('帮助与社区', '帮助', lambda: self.activate_action('win.community', None), 'qq 微信 公众号 community')
@@ -608,6 +620,90 @@ class MainWindow(Adw.ApplicationWindow):
         dialog.connect('closed', lambda d: setattr(self, name, None) if getattr(self, name, None) is d else None)
         dialog.present(self)
         return dialog
+
+    def show_ai_summary(self):
+        """复制给 AI 的结构摘要 (1.x AI chat) for the current tab."""
+        from p4vasp.gtk4.chat_dialog import ChatContextDialog
+        dialog = self._single('ai_summary_dialog', lambda: ChatContextDialog(self))
+        dialog.capture()
+        return dialog
+
+    # ---- 重新读取 (F5) -----------------------------------------------------------------
+    def reload_target(self):
+        """(document, view) to reread: the current tab's file, or the calculation behind a plot tab."""
+        document = self.analysis_document()
+        return document, (self.structure_view_of(document) if document is not None else None)
+
+    def reload_document(self):
+        """Read the current tab's file again in place (1.x File › Reload data); asks before dropping edits."""
+        document, view = self.reload_target()
+        if document is None or view is None:
+            self.toast('没有可重新读取的文件：先打开一个文件')
+            return None
+        if document['path'] is None:
+            self.toast('%s 是新建的结构，没有文件可重新读取' % document['title'])
+            return None
+        if not document.get('modified'):
+            return self._reread(document, view)
+        dialog = Adw.AlertDialog(heading='放弃修改并重新读取？',
+                                 body='%s 的初始结构改过还没有保存，重新读取会丢掉这些修改。' % document['title'])
+        dialog.add_response('cancel', '取消')
+        dialog.add_response('reload', '重新读取')
+        dialog.set_response_appearance('reload', Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.set_close_response('cancel')
+        dialog.connect('response', lambda d, r: self._reread(document, view) if r == 'reload' else None)
+        dialog.present(self)
+        self.reload_dialog = dialog
+        return dialog
+
+    def _reread(self, document, view):
+        self.loading += 1
+        self.set_status('正在重新读取 %s …' % document['path'])
+        path = document['path']
+
+        def work():
+            try:
+                result, error = documents.load(path), None
+            except Exception as problem:  # reported; the tab keeps the old data
+                result, error = None, problem
+            GLib.idle_add(self._reread_done, document, view, result, error)
+        threading.Thread(target=work, daemon=True).start()
+        return None
+
+    def _reread_done(self, document, view, result, error):
+        self.loading -= 1
+        if error is not None:
+            self.toast('重新读取失败，标签保留原来的内容：%s' % error)
+            self.set_status('重新读取 %s 失败' % document['path'])
+            return GLib.SOURCE_REMOVE
+        old_frames = {key: count for key, _, count in document['frames']}
+        key, step = view.frame
+        document.clear()
+        document.update(result)  # same dict: plot tabs and analysis tabs stay linked to it
+        frames = {k: count for k, _, count in document['frames']}
+        if key not in frames:
+            key, step = 'initial', 0
+        step = min(step, frames[key]-1)
+        page = self.tabs.get_page(view)
+        page.set_title(document['title'])
+        selected = self.tabs.get_selected_page() is page
+        if selected:
+            self.refresh_panel()
+            self.show_frame(key, step)
+        else:
+            view.frame = (key, step)
+            view.editable = key == 'initial'
+            view.show_frame(documents.frame_data(document, key, step))
+        for child in self.analysis_panel.analysis_pages():
+            if child.document is document:
+                child.data = None  # stale: reread when shown
+                if self.plot_tab(document, child.plot_key) is not None or child.get_mapped():
+                    child.load(force=True)
+        added = sum(frames.values()) - sum(old_frames.values())
+        more = '，多了 %d 帧' % added if added > 0 else ''
+        self.set_status('已重新读取 %s（%d 个原子%s）' % (document['path'], len(document['data']['symbols']), more))
+        self.toast('已重新读取 %s%s' % (document['title'], more))
+        return GLib.SOURCE_REMOVE
 
     def structure_views(self):
         views = []

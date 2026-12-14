@@ -304,6 +304,15 @@ class AnalysisPanel(Gtk.Box):
     def show(self, name):
         self.stack.set_visible_child_name(name)
 
+    def analysis_pages(self):
+        """Every AnalysisPage in the stack (重新读取 marks their data stale)."""
+        pages, child = [], self.stack.get_first_child()
+        while child is not None:
+            if isinstance(child, AnalysisPage):
+                pages.append(child)
+            child = child.get_next_sibling()
+        return pages
+
     def refresh(self):
         """The current tab changed: file hints of the list, or reload the open page."""
         page = self.stack.get_visible_child()
