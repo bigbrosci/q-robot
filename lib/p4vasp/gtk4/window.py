@@ -865,7 +865,7 @@ class MainWindow(Adw.ApplicationWindow):
     def plot_tab(self, source, key):
         for index in range(self.tabs.get_n_pages()):
             child = self.tabs.get_nth_page(index).get_child()
-            if isinstance(child, PlotTab) and child.source is source and child.plot_key == key:
+            if getattr(child, 'plot_key', None) == key and getattr(child, 'source', None) is source:  # PlotTab, ReciprocalTab
                 return child
         return None
 
@@ -883,6 +883,23 @@ class MainWindow(Adw.ApplicationWindow):
         if select:
             self.tabs.set_selected_page(self.tabs.get_page(tab))
         self.set_status(punct('%s: %s') % (title, plot.title))
+        return tab
+
+    def open_reciprocal(self, source, scene, title, select=True):
+        """分析 · k-points and Brillouin zone: show scene in the source's reciprocal tab, creating it."""
+        from p4vasp.gtk4.reciprocal_view import ReciprocalTab
+        tab = self.plot_tab(source, ReciprocalTab.plot_key)
+        if tab is None:
+            tab = ReciprocalTab(self, source, scene, title.replace(' · ', '_').replace(' ', '_'))
+            page = self.tabs.append(tab)
+            page.set_title(title)
+            page.set_icon(Gio.ThemedIcon.new('globe-symbolic'))
+            page.set_tooltip(GLib.markup_escape_text(source.get('path') or source['title']))
+        else:
+            tab.set_scene(scene)
+        if select:
+            self.tabs.set_selected_page(self.tabs.get_page(tab))
+        self.set_status(title)
         return tab
 
     def set_status(self, text):

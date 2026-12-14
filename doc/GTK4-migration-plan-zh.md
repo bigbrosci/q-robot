@@ -197,7 +197,7 @@ GTK3 → GTK4 不兼容的写法：
 | 9 | 声子色散（`PhononDispersionApplet`） | 搬，路径用表格编辑；GLUT 路径窗口不搬；动手前先查 1.x 路径来源 | 第 6 批完成：路径来源查明为计算文件夹的 DYNA（1.x Phonon k-points path 编辑），V2 在页上用表格编辑并存回 DYNA |
 | 10 | VAC（`VACApplet`） | 搬，放最后一批 | 第 6 批完成；分析组 13 项全部处理完 |
 | 11 | STM（`STMWindowApplet`、`STMWindowControlApplet`、`stm_view.py`） | 先做二维图；三维放阶段 3 | 第 5 批完成（二维） |
-| 12 | K 点查看器（独立 GLUT 程序） | 放阶段 3 | 阶段 3 |
+| 12 | K 点查看器（独立 GLUT 程序） | 放阶段 3 | 阶段 3 第 4 批完成（“k 点与布里渊区”） |
 | 13 | 命令行分析工具 | 不变 | — |
 
 第 1 批说明：画图组件 `p4vasp/plot_model.py`（不含 GTK）：`Series` / `Plot`、整齐刻度、`draw()` 画到任意 Cairo 上下文（白底、网格、曲线裁在图框内、坐标轴、标题、注释、两条以上时显示图例，文字用 PangoCairo 以显示中文），`export()` 按扩展名写 PNG（2 倍像素）/ SVG / PDF / CSV。`gtk4/plot_view.py`：`PlotView`（滚轮缩放，Shift 只缩横轴、Ctrl 只缩纵轴；拖动平移；双击适合全部；指针下的数据点显示在标签底部）与 `PlotTab`（适合全部、导出图片…、导出 CSV…；属性 `source` 而不是 `document`，窗口不把它当结构标签）。`window.open_plot / plot_tab / analysis_document / structure_view_of`。入口列表与收敛页在 `gtk4/analysis_panel.py`，收敛数据在不含 GTK 的 `p4vasp/convergence_data.py`（后台线程读）。收敛数据只在 vasprun.xml 里：打开同一文件夹的 POSCAR / CONTCAR 时读旁边的 vasprun.xml。曲线定义与 1.x 相同：能量为每个离子步的 TOTEN（`FREE_ENERGY_SEQUENCE`）；“力（全部原子）”为每个原子合力 |F| 的平均和最大（1.x Forces convergence）；“可动自由度的力分量”为选择性动力学未固定坐标上 |Fx|、|Fy|、|Fz| 的平均和最大，没有选择性动力学时用全部坐标——这就是 1.x 的 Selected forces convergence，它与选中原子无关（助手 2026-12-13 读源码发现，名称易误解）；新增“选中原子的力”，原子取自该文件结构标签的选择。“重新读取”读计算中最新的离子步。未验证：真实大体系 vasprun.xml 的读取速度、Mac / Windows、导出对话框实际点选。用户 2026-12-13 要求坐标轴标签与刻度字体要大：刻度 13 pt、轴标签与标题 15 pt、图例 13 pt（`plot_model.SIZES`），边距相应加大。
@@ -251,7 +251,7 @@ GTK3 → GTK4 不兼容的写法：
 | 6 | 轨迹播放 | 不另做，GL 视图沿用已有帧控制 | 随第 1 批完成 |
 | 7 | 多个 3D 窗口、固定 / 嵌入切换 | 不要，已由标签页取代 | — |
 | 8 | STM 窗口（`VisSlideDrawer`） | 搬“分析”组 STM 时再定，可能用 2D 图 | 分析组 |
-| 9 | K 点查看器（独立 GLUT 程序） | 分析组再定；倾向合并为 GL 视图的一种显示（布里渊区 + K 点） | 分析组未涉及（声子路径已改为表格，不再需要它编辑路径）；仍待用户定 |
+| 9 | K 点查看器（独立 GLUT 程序） | 用户 2026-12-14 定：合并为 GL 视图的一种显示（布里渊区 + K 点），从“分析”打开 | 第 4 批完成 |
 | 10 | 振动动画 | 1.x 本来不用 OpenGL，搬“分析”组振动时一起做 | 分析组第 3 批已做（结构标签里用 Cairo 播放） |
 | 11 | 删除 FLTK、GLUT 与旧 C++ 画图代码 | V2 成为默认版本后再删 | 以后 |
 
@@ -262,6 +262,8 @@ GTK3 → GTK4 不兼容的写法：
 第 2 批说明（2026-12-14）：“显示”页“结构帧”下新增一行“箭头”：无 / 力 / 步 - 初态 / 末态 - 步（沿用 1.x 的名称与译名，只列出该文件有的）和长度倍数（0.1–20，默认 1，同 1.x），下面一行写最长箭头的大小与原子序号（单位 eV/Å 或 Å，不计隐藏原子）。数据在不含 GTK 的 `p4vasp/arrow_data.py`：力取 vasprun.xml 当前离子步；位移按显示帧与初态 / 末态逐原子相减。箭头跟随帧切换和播放，每个周期性副本都画，隐藏原子不画；GL 与 Cairo 都由视图上的 Cairo 层画在场景上面（同 1.x Cairo Show，不被球挡住），浅色背景用深绿加白边，深色背景用 1.x 的浅绿。与 1.x 的差别：位移取最近的周期像（原子越过晶胞边界时不再出现横穿晶胞的长箭头）；最终结构的力取最后一个离子步（1.x 取第一个离子步，是 1.x 的错误，未在 1.x 修）；1.x FLTK 窗口的三维箭头（圆柱 + 圆锥）不再有。导出图片仍不含箭头（同 1.x）。顺带修复：从初始结构按播放时，“结构帧”下拉框现在会跟着显示“离子步”。
 
 第 3 批说明（2026-12-14）：“显示”页新增“等值面”一节（`gtk4/iso_panel.IsoPanel`）：文件下拉框列出结构旁的 CHG / CHGCAR / ELFCAR / LOCPOT / PARCHG（及 `名字*`），“文件…”可开别处的文件；“减去文件…”显示两文件之差（如差分电荷密度，网格须相同）；等值输入框（回车应用）与 最小 / 平均 / 最大 按钮；三个方向的降采样（默认 2，自动降为网格数的约数）与 111 / 222；画成点；负等值面（−等值，红色，正面蓝色）开关；状态行给三角形数、网格与 min / avg / max。设置按标签页各自保存。三角形用 numpy 重写（不改 C++，不需在各设备重编译）：不含 GTK 的 `p4vasp/iso_mesh.py`，读文件用共用的 `volumetric_data`，按 1.x 的六面体拆 6 个四面体逐格插值，周期边界，法向取网格梯度，读与算在后台线程，新请求取代旧的。GL 视图用实例化绘制在每个显示的晶胞复制里各画一次（双面光照），Cairo 视图按深度画平涂三角形（拖动时不画面，松手再画）。与 1.x 的差别：降采样取合并格点的平均值（1.x 求和，数值随倍数变大，V2 的等值与原文件单位相同）；默认等值为（降采样后的）平均值；负面可关掉（1.x 总是画 ±）；1.x `isosurface.py`（导出图片用）不变；V2 导出图片还不含等值面。未验证：真实 CHGCAR（大网格的速度与内存）、真显卡、Mac / Windows、文件对话框实际点选。
+
+第 4 批说明（2026-12-14，用户：K 点合并进 GL）：“分析”的“电子结构”组新增“k 点与布里渊区”（`gtk4/reciprocal_view.ReciprocalPage`），点“显示”在中间开一个三维标签（`ReciprocalTab`，属性 `source`，结构面板不把它当结构）。标签里是 GL 结构视图的子类 `ReciprocalView`：“原子”是 Γ、k 点（绿）、高对称点（橙）、可选倒格点（蓝），“晶胞线”是第一布里渊区的棱（红，同 1.x），“键”是路径，标签与 b1 b2 b3 箭头画在叠层上；鼠标与结构视图相同，空格选点在状态栏显示坐标与权重；GL 不可用时同样自动用 Cairo；可保存 PNG。计算在不含 GTK 的 `p4vasp/brillouin.py`：倒格矢含 2π（同 KSPACING），先约化基矢，取中点比其他格点都近 Γ 的倒格矢为面，三面求交得顶点、两面共有得棱；k 点依次取 vasprun.xml（计算用的列表与权重）、IBZKPT、KPOINTS（显式列表、line 模式、Γ / Monkhorst-Pack 网格展开为全部点；全自动长度方式和笛卡尔坐标不显示并说明）；默认把 k 点平移进第一布里渊区；路径为 line 模式 KPOINTS 的能带路径或 DYNA 的声子路径（原胞坐标，需要 vasprun.xml 的原胞）。与 1.x 的差别：不再是单独的 GLUT 窗口；1.x 只在 supercell 模式画 k 点并且总用 supercell 的倒格矢，V2 总按计算晶胞的倒格矢换成笛卡尔坐标，再画在所选晶胞（结构晶胞或原胞）的布里渊区里；新增 IBZKPT / KPOINTS 来源、能带路径与高对称点标签、平移进第一布里渊区、选点看坐标、保存 PNG；倒格点只画 Γ 的 26 个近邻。测过的晶格：简单立方、fcc、bcc、六方、三斜（面数、顶点数、体积、欧拉公式）。未验证：真实 vasprun.xml（含原胞与 DYNA）、真显卡、Mac / Windows、保存对话框实际点选。
 
 ### 阶段 4：AI 助手面板
 
@@ -291,6 +293,7 @@ GTK3 → GTK4 不兼容的写法：
 
 | 日期 | 内容 | 证据 |
 |---|---|---|
+| 2026-12-14 | 阶段 3 第 4 批（K 点查看器合并进 GL 视图：分析 › k 点与布里渊区）完成 | 云端 Linux：testV2Kpoints（新：五种晶格的布里渊区、折回、KPOINTS 三种格式、fcc 的 IBZKPT 与 line 模式路径、窗口、选点、开关、GL / Cairo 像素、保存 PNG）在 Xvfb（GL）与 gtk4-broadwayd（Cairo）下通过，全部 26 个 V2 测试两种后端通过，1.x testI18n 通过；截图核对。真实 vasprun.xml、真显卡、Mac / Windows 未验证 |
 | 2026-12-14 | 阶段 3 第 3 批（等值面：文件 / 减去文件 / 等值 / 降采样 / 点 / 正负面）完成，阶段 3 的 GL 视图、箭头、等值面三批做完 | 云端 Linux：testV2Isosurface（新，合成 POSCAR / CHGCAR / LOCPOT）在 Xvfb（GL）与 gtk4-broadwayd（Cairo）下通过，其余 24 个 V2 测试、testV2Language（en / ar）、1.x testIsosurface、testI18n 通过；高斯球面半径与面积与解析值相差 < 0.1%；截图核对 GL / Cairo / LOCPOT 正负面 / 点。真实 CHGCAR、真显卡、Mac / Windows 未验证 |
 | 2026-12-14 | 阶段 3 第 2 批（箭头：力、步 - 初态、末态 - 步、长度）完成 | 云端 Linux：testV2Arrows（新，合成 6 步 vasprun.xml）在 Xvfb（GL）与 gtk4-broadwayd（Cairo）下通过，其余 V2 测试同样两种后端通过；截图核对箭头与面板。真实 vasprun.xml、Mac / Windows 未验证 |
 | 2026-12-14 | 阶段 3 第 1 批（GL 结构视图、鼠标、自动退回 Cairo、“显示”页开关）完成 | 云端 Linux、Mesa llvmpipe（GTK 选 OpenGL ES 3.2，4× 采样）：testV2GlView（新）及其余 22 个 V2 测试在 Xvfb（默认 GL）与 gtk4-broadwayd（无 GL，自动退回）下全部通过；原子中心颜色 GL 与 Cairo 最大相差 3/255；1728 原子 / 4752 键时场景数组 4 ms、软件渲染一帧约 26 ms（Cairo 34 ms）；截图核对。1.x testModernLook、testStructureViewSelection、testCairoShowGtk 通过。真显卡、Mac、Windows、Wayland 未验证 |

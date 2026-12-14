@@ -4,7 +4,7 @@ Decisions of 2026-12-13 (user: 按建议): the 1.x analysis overview becomes thi
 entry list, which says for the current tab's folder whether the needed file is
 there; plots open as tabs in the centre (`plot_view`), controls stay here.
 Batches 1–6 brought every entry (收敛, DOS / 能带 / d 带, 振动 + 热化学, 局域势 +
-介电, STM 二维, 声子色散 + VAC); an entry with a batch name would be one still to
+介电, STM 二维, 声子色散 + VAC); stage 3 added K 点与布里渊区 (gtk4/reciprocal_view.py); an entry with a batch name would be one still to
 migrate, shown dimmed with a hint to use 1.x.
 """
 import os
@@ -19,7 +19,9 @@ from p4vasp.gtk4.model_panel import ModelPage, caption, short_error
 ENTRIES = (
     (tr('Electronic structure'), (('dos', tr('DOS and Bands'), ('vasprun.xml',), None,
                   'dos bands pdos ldos fat band 态密度 能带 局域态密度 投影 胖能带'),
-                 ('dband', tr('d-band center'), ('vasprun.xml', 'DOSCAR'), None, 'd-band center width filling pymatgen d带 带中心'))),
+                 ('dband', tr('d-band center'), ('vasprun.xml', 'DOSCAR'), None, 'd-band center width filling pymatgen d带 带中心'),
+                 ('kpoints', tr('k-points and Brillouin zone'), ('vasprun.xml', 'IBZKPT', 'KPOINTS'), None,
+                  'k-points brillouin zone reciprocal ibzkpt kpoints path K 点 布里渊区 倒空间 倒格子 高对称点'))),
     (tr('Structure relaxation'), (('convergence', tr('Energy and force convergence'), ('vasprun.xml',), None,
                   'convergence energy forces relax 收敛 能量 力 离子步'),)),
     (tr('Vibrations'), (('vibrations', tr('Vibrational modes and thermochemistry'), ('OUTCAR',), None,
@@ -281,6 +283,9 @@ class AnalysisPanel(Gtk.Box):
         self.stack.add_named(self.dos_page, 'dos')
         self.dband_page = DbandPage(window, self)
         self.stack.add_named(self.dband_page, 'dband')
+        from p4vasp.gtk4.reciprocal_view import ReciprocalPage
+        self.reciprocal_page = ReciprocalPage(window, self)
+        self.stack.add_named(self.reciprocal_page, 'kpoints')
         from p4vasp.gtk4.vibration_page import VibrationPage
         self.vibration_page = VibrationPage(window, self)
         self.stack.add_named(self.vibration_page, 'vibrations')
