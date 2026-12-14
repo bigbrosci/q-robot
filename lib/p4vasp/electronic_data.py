@@ -12,11 +12,12 @@ Same sources and sums as the 1.x Electronic applet (vasprun.xml through SystemPM
 Runs in a worker thread (the partial DOS is read lazily, as in 1.x).
 """
 import math
+from p4vasp.i18n import tr
 
-ORBITALS = (('all', '全部轨道'), ('s', 's'), ('p', 'p'), ('d', 'd'), ('f', 'f'),
+ORBITALS = (('all', tr('All orbitals')), ('s', 's'), ('p', 'p'), ('d', 'd'), ('f', 'f'),
             ('px', 'px'), ('py', 'py'), ('pz', 'pz'),
             ('dxy', 'dxy'), ('dyz', 'dyz'), ('dxz', 'dxz'), ('dz2', 'dz²'), ('dx2', 'dx²−y²'))
-SPINS = (('sum', '上 + 下（合计）'), ('split', '上下分开（下为负）'), ('up', '只要自旋上'), ('down', '只要自旋下'))
+SPINS = (('sum', tr('Up + down (sum)')), ('split', tr('Up and down separately (down negative)')), ('up', tr('Spin up only')), ('down', tr('Spin down only')))
 GAMMA = {'G', 'GAMMA', 'Γ', r'\GAMMA', 'GM'}
 
 
@@ -46,10 +47,10 @@ def load_dos(system):
     notes = []
     if efermi is None:
         efermi = 0.
-        notes.append('没有费米能，按 0 eV 画')
+        notes.append(tr('No Fermi energy; plotted with 0 eV'))
     total = system.TOTAL_DOS
     if total is None or not len(total):
-        raise ValueError('这个计算没有 DOS（vasprun.xml 里没有 <dos>）。')
+        raise ValueError(tr('This calculation has no DOS (no <dos> in vasprun.xml).'))
     rows = [np.asarray(list(total[s]), dtype=float) for s in range(len(total))]
     energies = rows[0][:, 0]-efermi
     partial, fields = None, []
@@ -60,7 +61,7 @@ def load_dos(system):
     except Exception:
         partial = None
     if partial is None:
-        notes.append('没有投影 DOS（需要 LORBIT ≥ 10），只能画总 DOS')
+        notes.append(tr('No projected DOS (needs LORBIT ≥ 10); only the total DOS can be drawn'))
     spins = len(partial[0]) if partial is not None else len(rows)
     return dict(efermi=float(efermi), energies=energies.tolist(), total=[r[:, 1].tolist() for r in rows],
                 partial=partial, fields=fields, nions=len(partial) if partial is not None else 0,
@@ -71,16 +72,16 @@ def dos_curve(dos, atoms, orbital, spin, scale=1.):
     """(values, values_down or None): summed |partial DOS| for atoms (0-based; None = all)."""
     import numpy as np
     if dos['partial'] is None:
-        raise ValueError('这个计算没有投影 DOS（需要 LORBIT ≥ 10）。')
+        raise ValueError(tr('This calculation has no projected DOS (needs LORBIT ≥ 10).'))
     columns = fields_for(dos['fields'], orbital)
     if not columns:
-        raise ValueError('投影 DOS 里没有 %s 轨道（有：%s）。' % (orbital, ' '.join(dos['fields'])))
+        raise ValueError(tr('The projected DOS has no %s orbital (available: %s).') % (orbital, ' '.join(dos['fields'])))
     atoms = range(dos['nions']) if atoms is None else atoms
     bad = [i+1 for i in atoms if not 0 <= i < dos['nions']]
     if bad:
-        raise ValueError('原子 %s 不在这个计算里（共 %d 个）。' % (' '.join(map(str, bad)), dos['nions']))
+        raise ValueError(tr('Atom %s is not in this calculation (%d atoms in total).') % (' '.join(map(str, bad)), dos['nions']))
     if not atoms:
-        raise ValueError('没有原子。')
+        raise ValueError(tr('No atoms.'))
     index = [c+1 for c in columns]
     used = channels(dos['spins'], spin)
     sums = []
@@ -133,11 +134,11 @@ def load_bands(system, kpoints_text=None):
     notes = []
     if efermi is None:
         efermi = 0.
-        notes.append('没有费米能，按 0 eV 画')
+        notes.append(tr('No Fermi energy; plotted with 0 eV'))
     eigenvalues = system.EIGENVALUES_L
     kpoints = system.KPOINT_LIST
     if eigenvalues is None or kpoints is None or not len(kpoints):
-        raise ValueError('这个计算没有本征值或 k 点（vasprun.xml 里没有 <eigenvalues>）。')
+        raise ValueError(tr('This calculation has no eigenvalues or k-points (no <eigenvalues> in vasprun.xml).'))
     try:
         division = system.KPOINT_DIVISIONS
         division = int(division) if division else None
@@ -157,13 +158,13 @@ def load_bands(system, kpoints_text=None):
     if division is not None:
         ends.append(track)
     else:
-        notes.append('KPOINTS 不是 line mode：横轴是 k 点的顺序连线，不是能带路径')
+        notes.append(tr('KPOINTS is not in line mode: the x axis joins the k-points in order, not a band path'))
     bands = np.asarray([[[row[0] for row in eigenvalues[s][k]] for k in range(len(eigenvalues[s]))]
                         for s in range(len(eigenvalues))], dtype=float)-efermi
     segments = kpoint_labels(kpoints_text) if kpoints_text and division else None
     positions = [0.]+ends
     if segments is not None and len(segments) != len(ends):
-        notes.append('KPOINTS 的段数和计算不一致，不标高对称点')
+        notes.append(tr('The number of KPOINTS segments does not match the calculation; high-symmetry points are not labelled'))
         segments = None
     ticks = tick_labels(positions, segments) if segments else [(p, '') for p in positions] if division else []
     projected = None
@@ -181,10 +182,10 @@ def band_weights(bands, atoms, orbital, spin):
     import numpy as np
     projected = bands['projected']
     if projected is None:
-        raise ValueError('这个计算没有投影本征值（需要 LORBIT ≥ 10），不能画胖能带。')
+        raise ValueError(tr('This calculation has no projected eigenvalues (needs LORBIT ≥ 10), so fat bands cannot be drawn.'))
     columns = fields_for(bands['fields'], orbital)
     if not columns:
-        raise ValueError('投影本征值里没有 %s 轨道。' % orbital)
+        raise ValueError(tr('The projected eigenvalues have no %s orbital.') % orbital)
     atoms = list(range(bands['nions'])) if atoms is None else [i for i in atoms if 0 <= i < bands['nions']]
     channel = min(spin, len(projected)-1)
     weights = []
@@ -196,17 +197,17 @@ def band_weights(bands, atoms, orbital, spin):
 
 
 def curve_name(atoms, symbols, orbital, spin, spins):
-    """Short Chinese name: 原子 / 元素, 轨道, 自旋."""
+    """Short curve name: atoms or elements, orbital, spin."""
     if atoms is None:
-        who = '全部原子'
+        who = tr('All atoms')
     else:
         elements = sorted({symbols[i] for i in atoms if i < len(symbols)})
         every = [i for i, s in enumerate(symbols) if s in elements]
-        who = ' '.join(elements) if sorted(atoms) == every else '原子 ' + compact(atoms)
+        who = ' '.join(elements) if sorted(atoms) == every else tr('Atoms ') + compact(atoms)
     label = dict(ORBITALS)[orbital]
     text = who if orbital == 'all' else '%s %s' % (who, label)
     if spins == 2 and spin in ('up', 'down'):
-        text += '（上）' if spin == 'up' else '（下）'
+        text += tr(' (up)') if spin == 'up' else tr(' (down)')
     return text
 
 

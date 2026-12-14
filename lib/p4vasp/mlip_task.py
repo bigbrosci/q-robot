@@ -13,12 +13,13 @@ import subprocess
 import sys
 import tempfile
 import threading
+from p4vasp.i18n import tr
 
-MODELS = (('mace-mp-medium', 'MACE-MP medium（默认）'), ('mace-mp-small', 'MACE-MP small（更快）'),
+MODELS = (('mace-mp-medium', tr('MACE-MP medium (default)')), ('mace-mp-small', tr('MACE-MP small (faster)')),
           ('mace-mp-medium-mpa-0', 'MACE-MP medium MPA-0'), ('mace-mp-medium-omat-0', 'MACE-MP medium OMAT-0'),
-          ('uma-s-1p1', 'UMA s-1p1（Meta，需授权）'), ('emt', 'EMT（ASE 测试势，只用于测试）'))
-TASKS = (('oc20', 'oc20 表面＋吸附物'), ('omat', 'omat 体相'), ('omol', 'omol 分子'), ('odac', 'odac MOF'),
-         ('omc', 'omc 分子晶体'))
+          ('uma-s-1p1', tr('UMA s-1p1 (Meta, license required)')), ('emt', tr('EMT (ASE test potential, for testing only)')))
+TASKS = (('oc20', tr('oc20 surface + adsorbate')), ('omat', tr('omat bulk')), ('omol', tr('omol molecule')), ('odac', 'odac MOF'),
+         ('omc', tr('omc molecular crystal')))
 OPTIMIZERS = ('BFGS', 'LBFGS', 'FIRE')
 DEVICES = ('auto', 'cpu', 'cuda')
 MAX_FRAMES = 300  # longer trajectories are thinned evenly (first and last kept)
@@ -35,27 +36,27 @@ def options(model, task=None, fmax='0.05', steps='500', optimizer='BFGS', cell=F
     from p4vasp.mlip_launcher import backend_of
     backend = backend_of(model)
     if backend is None:
-        raise ValueError('未知模型 %s。' % model)
+        raise ValueError(tr('Unknown model %s.') % model)
     try:
         fmax = float(str(fmax).strip())
     except ValueError:
-        raise ValueError('fmax 要是数字（eV/Å）。') from None
+        raise ValueError(tr('fmax must be a number (eV/Å).')) from None
     if not fmax > 0:
-        raise ValueError('fmax 要大于 0。')
+        raise ValueError(tr('fmax must be greater than 0.'))
     try:
         steps = int(str(steps).strip())
     except ValueError:
-        raise ValueError('最多步数要是整数。') from None
+        raise ValueError(tr('The maximum number of steps must be an integer.')) from None
     if steps < 0:
-        raise ValueError('最多步数不能是负数。')
+        raise ValueError(tr('The maximum number of steps cannot be negative.'))
     if single and cell:
-        raise ValueError('只算单点时不能同时优化晶胞。')
+        raise ValueError(tr('A single-point calculation cannot also relax the cell.'))
     if optimizer not in OPTIMIZERS or device not in DEVICES:
-        raise ValueError('优化器或设备不对。')
+        raise ValueError(tr('Invalid optimizer or device.'))
     args = ['--model', model]
     if backend == 'fairchem':
         if task not in dict(TASKS):
-            raise ValueError('%s 要选任务（task）：表面＋吸附物用 oc20，体相用 omat，分子用 omol。' % model)
+            raise ValueError(tr('%s needs a task: oc20 for surface + adsorbate, omat for bulk, omol for molecules.') % model)
         args += ['--task', task]
     args += ['--fmax', repr(fmax), '--steps', str(steps), '--optimizer', optimizer, '--device', device]
     if cell:
@@ -117,7 +118,7 @@ class RelaxTask:
         try:
             return json.loads(lines[-1]), self.process.returncode
         except (IndexError, ValueError):
-            raise RuntimeError('预优化进程没有给出结果（退出码 %s）：%s' % (self.process.returncode,
+            raise RuntimeError(tr('The pre-relaxation process gave no result (exit code %s): %s') % (self.process.returncode,
                                                                      (stderr or output).strip()[-400:])) from None
 
     def run(self):
@@ -127,7 +128,7 @@ class RelaxTask:
             backend = self.request['backend']
             python = self.python or find_python(backend)
             if python is None:
-                raise RuntimeError('这个模型需要 %s 环境，还没有安装。运行 bash install/install-mlip.sh %s --cpu' % (
+                raise RuntimeError(tr('This model needs the %s environment, which is not installed yet. Run bash install/install-mlip.sh %s --cpu') % (
                     install_target(backend), install_target(backend)))
             self.folder = Path(tempfile.mkdtemp(prefix='p4v-relax-'))
             source = self.folder/'POSCAR'
@@ -136,17 +137,17 @@ class RelaxTask:
                        '-o', str(self.folder/'POSCAR_mlip')]
             response, code = self.call(command)
             if code or not response.get('ok'):
-                raise RuntimeError(response.get('error') or '预优化失败。')
+                raise RuntimeError(response.get('error') or tr('Pre-relaxation failed.'))
             result = dict(response['result'], warnings=response.get('warnings', []), folder=str(self.folder),
                           input_text=self.poscar)
             if not self.request['single']:
                 frames, code = self.call([python, '-I', str(FRAMES_SCRIPT), result['trajectory']])
                 if code or not frames.get('ok'):
-                    raise RuntimeError('读不了优化轨迹：%s' % frames.get('error'))
+                    raise RuntimeError(tr('Cannot read the relaxation trajectory: %s') % frames.get('error'))
                 result.update(frames=frames['frames'], frame_steps=frames['steps'],
                               output_text=Path(result['output']).read_text(encoding='utf-8'))
         except Exception as exc:
-            error = '已取消。' if self.cancelled.is_set() else str(exc)
+            error = tr('Canceled.') if self.cancelled.is_set() else str(exc)
             result = None
             self.discard()
         self.callback(result, error)

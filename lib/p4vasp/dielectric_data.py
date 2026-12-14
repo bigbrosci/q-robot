@@ -4,6 +4,8 @@ Same source as the 1.x Dielectric function applet: every <dielectricfunction>
 of vasprun.xml (SystemPM DIELECTRIC_FUNCTIONS and _COMMENTS), its real and
 imaginary arrays with the fields energy, xx, yy, zz, xy, yz, zx.
 """
+
+from p4vasp.i18n import tr
 COMPONENTS = ('xx', 'yy', 'zz', 'xy', 'yz', 'zx')
 
 
@@ -20,13 +22,13 @@ def read(system):
     result = []
     for index, (imag, real) in enumerate(functions):
         comment = comments[index].strip() if index < len(comments) and comments[index] else ''
-        result.append(dict(title=comment or '介电函数 %d' % (index+1), real=_columns(real), imag=_columns(imag)))
+        result.append(dict(title=comment or tr('Dielectric function %d') % (index+1), real=_columns(real), imag=_columns(imag)))
     if not result:
-        raise ValueError('这个 vasprun.xml 没有介电函数（要用 LOPTICS = .TRUE. 或线性响应计算）。')
+        raise ValueError(tr('This vasprun.xml has no dielectric function (needs LOPTICS = .TRUE. or a linear-response calculation).'))
     for function in result:
         for part in ('real', 'imag'):
             if 'energy' not in function[part]:
-                raise ValueError('%s 没有能量列。' % function['title'])
+                raise ValueError(tr('%s has no energy column.') % function['title'])
     return result
 
 

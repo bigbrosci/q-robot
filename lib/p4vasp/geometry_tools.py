@@ -14,8 +14,9 @@ Conventions (2026-12-13, V2):
 import math
 
 from p4vasp.atom_movement import _physical_basis, _stored_delta
+from p4vasp.i18n import tr
 
-REFERENCE_KINDS = (('first', '第一个'), ('last', '最后一个'), ('average', '平均'), ('mass', '质心'))
+REFERENCE_KINDS = (('first', tr('First')), ('last', tr('Last')), ('average', tr('Avg')), ('mass', tr('Center of mass')))
 
 
 def _sub(a, b):
@@ -85,13 +86,13 @@ def summary(symbols, images, points):
     """One line for the last measurement: distance (2 atoms), angle (3) or dihedral (4+)."""
     names = ['%s%d' % (symbols[i], i) for i, _ in images]
     if len(points) == 2:
-        return '距离 %s–%s = %.4f Å' % (names[0], names[1], distance(*points))
+        return tr('Distance %s–%s = %.4f Å') % (names[0], names[1], distance(*points))
     if len(points) == 3:
         value = angle(*points)
-        return '角 %s–%s–%s = %s' % (*names, '无定义' if value is None else '%.2f°' % value)
+        return tr('Angle %s–%s–%s = %s') % (*names, tr('undefined') if value is None else '%.2f°' % value)
     if len(points) >= 4:
         value = dihedral(*points[-4:])
-        return '二面角 %s = %s' % ('–'.join(names[-4:]), '无定义' if value is None else '%.2f°' % value)
+        return tr('Dihedral %s = %s') % ('–'.join(names[-4:]), tr('undefined') if value is None else '%.2f°' % value)
     return ''
 
 
@@ -99,11 +100,11 @@ def table_text(symbols, images, points, kind):
     """Tab-separated text of the Z-matrix or distance table (for the clipboard)."""
     labels = ['%d %s' % (i, symbols[i]) for i, _ in images]
     if kind == 'distances':
-        lines = ['\t'.join(['原子']+labels)]
+        lines = ['\t'.join([tr('Atom')]+labels)]
         for label, row in zip(labels, distance_table(points)):
             lines.append('\t'.join([label]+['%.6f' % x for x in row]))
     else:
-        lines = ['原子\t距离 (Å)\t角 (°)\t二面角 (°)']
+        lines = [tr('Atoms\tDistance (Å)\tAngle (°)\tDihedral (°)')]
         for label, row in zip(labels, zmatrix(points)):
             lines.append('\t'.join([label]+['' if x is None else '%.6f' % x for x in row]))
     return '\n'.join(lines)+'\n'
@@ -113,14 +114,14 @@ def table_text(symbols, images, points, kind):
 def reference_point(points, masses, kind):
     """First, last, average or mass-weighted centre of points (Å)."""
     if not points:
-        raise ValueError('没有原子')
+        raise ValueError(tr('No atoms'))
     if kind == 'first':
         return list(points[0])
     if kind == 'last':
         return list(points[-1])
     if kind == 'mass':
         if any(m is None or not m > 0 for m in masses):
-            raise ValueError('有原子缺少质量，无法求质心')
+            raise ValueError(tr('Some atoms have no mass, so the center of mass cannot be computed'))
         total = sum(masses)
         return [sum(m*p[j] for m, p in zip(masses, points))/total for j in range(3)]
     return [sum(p[j] for p in points)/len(points) for j in range(3)]
@@ -135,23 +136,23 @@ def lattice_axis(structure, axis):
 def _check_vector(vector, what):
     vector = [float(x) for x in vector]
     if len(vector) != 3 or not all(math.isfinite(x) for x in vector):
-        raise ValueError('%s无效' % what)
+        raise ValueError(tr('%s is invalid') % what)
     return vector
 
 
 def _check_atoms(structure, atoms):
     atoms = sorted(set(int(i) for i in atoms))
     if not atoms:
-        raise ValueError('没有要处理的原子')
+        raise ValueError(tr('No atoms to process'))
     if any(i < 0 or i >= len(structure) for i in atoms):
-        raise ValueError('原子序号超出结构（结构已变，请重新取组）')
+        raise ValueError(tr('Atom index outside the structure (the structure changed; take the group again)'))
     return atoms
 
 
 def move_atoms(structure, atoms, vector):
     """Translate atoms by a Cartesian vector (Å) (1.x Move atoms › Move)."""
     atoms = _check_atoms(structure, atoms)
-    delta = _stored_delta(structure, _physical_basis(structure), _vector(_check_vector(vector, '位移')))
+    delta = _stored_delta(structure, _physical_basis(structure), _vector(_check_vector(vector, tr('Displacement'))))
     for i in atoms:
         structure[i] = structure[i]+delta
 
@@ -163,7 +164,7 @@ def copy_atoms(structure, atoms, vector):
     Returns the indices of the copies in the new structure.
     """
     atoms = _check_atoms(structure, atoms)
-    delta = _stored_delta(structure, _physical_basis(structure), _vector(_check_vector(vector, '位移')))
+    delta = _stored_delta(structure, _physical_basis(structure), _vector(_check_vector(vector, tr('Displacement'))))
     new = [(structure.speciesIndex(i), structure[i]+delta) for i in atoms]
     for species, position in new:
         index = structure.appendAtom(species, position)
@@ -180,14 +181,14 @@ def copy_atoms(structure, atoms, vector):
 def rotate_atoms(structure, images, center, axis, degrees):
     """Rotate the picked copies of atoms about the line through center along axis (Å, degrees)."""
     atoms = _check_atoms(structure, [i for i, _ in images])
-    center = _check_vector(center, '旋转中心')
-    axis = _check_vector(axis, '旋转轴')
+    center = _check_vector(center, tr('Rotation center'))
+    axis = _check_vector(axis, tr('Rotation axis'))
     length = _norm(axis)
     if length < 1e-12:
-        raise ValueError('旋转轴长度为 0')
+        raise ValueError(tr('The rotation axis has length 0'))
     degrees = float(degrees)
     if not math.isfinite(degrees):
-        raise ValueError('角度无效')
+        raise ValueError(tr('Invalid angle'))
     unit = [x/length for x in axis]
     cosine, sine = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
     basis = _physical_basis(structure)

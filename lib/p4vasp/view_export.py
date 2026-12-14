@@ -14,6 +14,7 @@ choosing zoom_r <= 1. The scene uses the replay convention of `render_recipe`
 so the saved POSCAR + view.json + script reproduce the same picture.
 """
 import itertools
+from p4vasp.i18n import tr
 
 DEPTH_LIMIT = 20.  # camera units; the renderer clips orthographic scenes at ±30
 
@@ -30,7 +31,7 @@ def view_state(view):
     """
     data = view.data
     if not data:
-        raise ValueError('先打开一个结构')
+        raise ValueError(tr('Open a structure first'))
     width, height = max(1, view.get_allocated_width()), max(1, view.get_allocated_height())
     cell = [list(map(float, v)) for v in data['cell']]
     count = len(data['positions'])
@@ -40,7 +41,7 @@ def view_state(view):
     elements = list(data['symbols'])
     hidden = sorted(i for i in view.hidden if i < count)
     if len(hidden) == count:
-        raise ValueError('没有可见的原子')
+        raise ValueError(tr('No visible atoms'))
     images = [tuple(n[i]-counts[i]//2 for i in range(3)) for n in itertools.product(*(range(c) for c in counts))]
     origins = [tuple(_lattice(cell, image)) for image in images]
     positions, labels = [], []
@@ -55,7 +56,7 @@ def view_state(view):
     rotation = [list(map(float, row)) for row in view.rotation]
     pixels = view.projection_scale()          # pixels per Å at the view centre
     if not pixels > 0:
-        raise ValueError('结构视图还没有显示出来')
+        raise ValueError(tr('The structure view is not shown yet'))
     depth = max(1., max(abs(sum(rotation[2][j]*(p[j]-center[j]) for j in range(3))) for p in positions))
     zoom = min(1., DEPTH_LIMIT/depth)
     scale = pixels/zoom                        # render scale: pixels per camera unit
@@ -80,7 +81,7 @@ def render_size(camera, width):
     """Output height for a chosen width, keeping the view's aspect ratio."""
     height = max(32, round(width*camera['height']/camera['width']))
     if height > 8192:
-        raise ValueError('图片太高：减小宽度或把视图拉宽')
+        raise ValueError(tr('Image too tall: reduce the width or widen the view'))
     return int(width), int(height)
 
 

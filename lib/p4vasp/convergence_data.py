@@ -9,12 +9,13 @@ Same sources and definitions as the 1.x applets (vasprun.xml through SystemPM):
 - 选中原子 (new in V2): average and maximum of |F| over the chosen atoms.
 """
 import math
+from p4vasp.i18n import punct, tr
 
 
 def read(system):
     """Plain lists from a SystemPM (runs in a worker thread): energies, forces, selective flags."""
     if system is None:
-        raise ValueError('没有计算数据。')
+        raise ValueError(tr('No calculation data.'))
     try:
         energies = system.FREE_ENERGY_SEQUENCE
     except Exception:
@@ -31,7 +32,7 @@ def read(system):
         forces = []
     energies = [float(e) for e in energies] if energies is not None else []
     if not energies and not any(forces):
-        raise ValueError('这个文件没有离子步的能量和力（只有 vasprun.xml 里有）。')
+        raise ValueError(tr('This file has no ionic-step energies and forces (only vasprun.xml has them).'))
     selective = None
     try:
         structure = system.INITIAL_STRUCTURE
@@ -85,13 +86,13 @@ def summary(data):
     parts = []
     energies = data['energies']
     if energies:
-        parts.append('%d 个离子步，最后能量 %.6f eV' % (len(energies), energies[-1]))
+        parts.append(tr('%d ionic steps, final energy %.6f eV') % (len(energies), energies[-1]))
         if len(energies) > 1:
-            parts.append('最后一步变化 %.2e eV' % (energies[-1]-energies[-2]))
+            parts.append(tr('last-step change %.2e eV') % (energies[-1]-energies[-2]))
     forces = atom_forces(data)
     if forces:
-        parts.append('最后最大力 %.4f eV/Å' % forces[-1][2])
+        parts.append(tr('final maximum force %.4f eV/Å') % forces[-1][2])
     if data['selective'] is not None:
         fixed = sum(1 for flags in data['selective'] if not any(flags))
-        parts.append('%d 个原子完全固定' % fixed)
-    return '；'.join(parts)
+        parts.append(tr('%d atoms fully fixed') % fixed)
+    return punct('; ').join(parts)

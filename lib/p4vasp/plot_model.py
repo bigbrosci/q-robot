@@ -11,6 +11,7 @@ drawn under the series with equal axis scales and a colour bar.
 import csv
 import io
 import math
+from p4vasp.i18n import tr
 
 PALETTE = ((0.13, 0.40, 0.80), (0.90, 0.45, 0.10), (0.15, 0.60, 0.30), (0.80, 0.15, 0.20),
            (0.50, 0.30, 0.70), (0.45, 0.35, 0.25), (0.85, 0.35, 0.65), (0.40, 0.40, 0.40))
@@ -21,7 +22,7 @@ SIZES = dict(tick=13, label=15, title=15, note=12, legend=13)
 SIDE_FRACTION = 0.3  # width share of the side panel (DOS beside bands)
 COLORBAR = 96  # room at the right for the colour bar of an image
 # 1.x STM contrast functions (cp4vasp VisSlideDrawer clamps) of x = (value − lo)/(hi − lo)
-CLAMPS = (('threshold', '线性截断'), ('cos', '余弦'), ('atan', '反正切'), ('fermi', '费米'))
+CLAMPS = (('threshold', tr('Linear clipping')), ('cos', tr('Cosine')), ('atan', tr('Arcus tangens')), ('fermi', tr('Fermi')))
 
 
 class Series:
@@ -148,15 +149,15 @@ class Plot:
             n, m = image.values.shape
             (ux, uy), (vx, vy) = image.u, image.v
             cells = [(i, j) for j in range(m) for i in range(n)]
-            columns += [('图像: %s' % (self.xlabel or 'x'), [i/n*ux+j/m*vx for i, j in cells]),
-                        ('图像: %s' % (self.ylabel or 'y'), [i/n*uy+j/m*vy for i, j in cells]),
-                        ('图像: %s' % (image.label or '值'), [float(image.values[i, j]) for i, j in cells])]
+            columns += [(tr('Image: %s') % (self.xlabel or 'x'), [i/n*ux+j/m*vx for i, j in cells]),
+                        (tr('Image: %s') % (self.ylabel or 'y'), [i/n*uy+j/m*vy for i, j in cells]),
+                        (tr('Image: %s') % (image.label or tr('value')), [float(image.values[i, j]) for i, j in cells])]
         for plot in (self, self.side):
             for s in (plot.series if plot is not None else ()):
                 columns.append(('%s: %s' % (s.name, plot.xlabel or 'x'), s.x))
                 columns.append(('%s: %s' % (s.name, plot.ylabel or 'y'), s.y))
                 if s.weights is not None:
-                    columns.append(('%s: 权重' % s.name, s.weights))
+                    columns.append((tr('%s: weight') % s.name, s.weights))
         writer.writerow([name for name, _ in columns])
         for row in range(max((len(values) for _, values in columns), default=0)):
             writer.writerow([repr(values[row]) if row < len(values) else '' for _, values in columns])
@@ -543,5 +544,5 @@ def export(plot, path, view=None, width=960, height=600):
         with open(path, 'w', encoding='utf-8', newline='') as stream:
             stream.write(plot.csv())
     else:
-        raise ValueError('文件名要以 .png、.svg、.pdf 或 .csv 结尾')
+        raise ValueError(tr('The file name must end in .png, .svg, .pdf or .csv'))
     return kind

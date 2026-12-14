@@ -5,6 +5,7 @@ is used (spin-polarised files repeat the grid after it, as 1.x also reads the
 first block); values are as written (1.x does not divide by the volume either).
 """
 import warnings
+from p4vasp.i18n import tr
 
 
 def _numbers(line, kind=float):
@@ -38,7 +39,7 @@ def read(path):
             grid_line = next(lines)
         grid = _numbers(grid_line, int)
         if len(grid) != 3 or min(grid) < 1:
-            raise ValueError('网格行不对：%s' % grid_line.strip())
+            raise ValueError(tr('Bad grid line: %s') % grid_line.strip())
         count = grid[0]*grid[1]*grid[2]
         # only the first block counts (spin-polarised files repeat the grid after it);
         # (numpy pads a short read with garbage when given count, so parse and cut instead)
@@ -46,7 +47,7 @@ def read(path):
             warnings.simplefilter('ignore')  # text after the numbers (augmentation lines)
             flat = np.fromstring(stream.read(), dtype=float, sep=' ')[:count]
     if flat.size < count:
-        raise ValueError('文件不完整：应有 %d 个格点值，只有 %d 个。' % (count, flat.size))
+        raise ValueError(tr('Incomplete file: %d grid values expected, only %d found.') % (count, flat.size))
     if scale < 0:  # negative scale is the cell volume
         scale = (-scale/abs(np.linalg.det(lattice)))**(1./3)
     lattice = lattice*scale

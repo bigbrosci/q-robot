@@ -20,10 +20,11 @@ and masses in amu, √λ is in units of √(eV/Å²/amu) = 9.8227·10¹³ rad/s,
 15.6333 THz in ordinary frequency.
 """
 import math
+from p4vasp.i18n import tr
 
 THZ = 15.633302  # THz per √(eV/Å²/amu) (ν = ω/2π)
 UNITS = (('THz', 'THz', THZ), ('cm-1', 'cm⁻¹', THZ*33.35641), ('meV', 'meV', THZ*4.135667696),
-         ('raw', '√(eV/Å²/amu)（1.x 原值）', 1.))
+         ('raw', tr('√(eV/Å²/amu) (1.x raw values)'), 1.))
 
 
 # ---- reading ------------------------------------------------------------------
@@ -43,14 +44,14 @@ def read(system):
     has_primitive = any(e.getAttribute('name') == 'primitive_cell' for e in structures)
     primitive = system.PRIMITIVE_STRUCTURE if has_primitive else None  # 1.x fails noisily without one
     if primitive is None or not len(primitive):
-        raise ValueError('vasprun.xml 里没有原胞（primitive_cell）：要用 VASP 的声子计算（有力常数）的结果。')
+        raise ValueError(tr('vasprun.xml has no primitive cell (primitive_cell): use the result of a VASP phonon calculation (with force constants).'))
     supercell = system.INITIAL_STRUCTURE
     constants = system.FORCE_CONSTANTS
     if constants is None:
-        raise ValueError('vasprun.xml 里没有力常数（force_constants）。')
+        raise ValueError(tr('vasprun.xml has no force constants (force_constants).'))
     fc = np.array(_nested(constants), dtype=float)
     if fc.ndim != 4 or fc.shape[0] != len(primitive) or fc.shape[1] != len(supercell) or fc.shape[2:] != (3, 3):
-        raise ValueError('力常数的形状 %s 与原胞 %d 个原子、超胞 %d 个原子不符。'
+        raise ValueError(tr('The force-constant shape %s does not match %d atoms in the primitive cell and %d in the supercell.')
                          % (fc.shape, len(primitive), len(supercell)))
     masses, symbols = [], []
     for i in range(len(primitive)):
@@ -91,7 +92,7 @@ class Model:
             same = np.all(np.abs(difference-np.round(difference)) < tiny, axis=1)
             species[same & (species < 0)] = mu
         if (species < 0).any():
-            raise ValueError('超胞里有 %d 个原子对不上原胞原子。' % int((species < 0).sum()))
+            raise ValueError(tr('%d supercell atoms do not match any primitive-cell atom.') % int((species < 0).sum()))
         own = np.abs(fc).sum(axis=(2, 3)).argmax(axis=1)  # 1.x: largest force constants = the atom itself
         masses_super = np.array(data['masses'])[species]
         shifts = np.array([[x, y, z] for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1)]) @ s_lattice
@@ -130,7 +131,7 @@ class Model:
         for k in path:
             values = np.linalg.eigvals(self.dynamical_matrix(k))
             if np.abs(values.imag).max() > 1e-5*max(1., np.abs(values.real).max()):
-                raise ValueError('动力学矩阵不是厄米的（力常数有问题）。')
+                raise ValueError(tr('The dynamical matrix is not Hermitian (the force constants are faulty).'))
             values = list(values.real)
             if last is None:
                 delta = [0.]*len(values)
@@ -162,7 +163,7 @@ def read_dyna(path, lattice=None):
     with open(path, errors='replace') as stream:
         lines = stream.read().splitlines()
     if len(lines) < 4:
-        raise ValueError('DYNA 太短。')
+        raise ValueError(tr('DYNA is too short.'))
     coordinates = lines[2].strip()
     size = int(lines[3].split()[0])
     segments, final = [], ''
@@ -178,13 +179,13 @@ def read_dyna(path, lattice=None):
         else:
             final = label
     if not segments:
-        raise ValueError('DYNA 里没有路径段。')
+        raise ValueError(tr('DYNA has no path segments.'))
     for index in range(len(segments)-1):  # 1.x reads only the last end label; the next start names the end
         segments[index][2] = segments[index+1][0]
     segments[-1][2] = final
     if coordinates[:1].lower() in 'ck':
         if lattice is None:
-            raise ValueError('笛卡尔坐标的 DYNA 需要原胞。')
+            raise ValueError(tr('A DYNA in Cartesian coordinates needs the primitive cell.'))
         to_fractional = np.asarray(lattice, dtype=float)  # k_frac = A·k_cart (1.x convertToReciprocal)
         segments = [[a, tuple(to_fractional @ np.array(k1)), b, tuple(to_fractional @ np.array(k2))]
                     for a, k1, b, k2 in segments]

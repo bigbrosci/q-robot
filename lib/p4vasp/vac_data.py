@@ -14,8 +14,9 @@ coming back through the other does not give a false velocity spike (1.x uses
 the wrapped positions as they are).
 """
 import math
+from p4vasp.i18n import tr
 
-WINDOWS = (('rect', '矩形（不加窗）'), ('bartlett', 'Bartlett'), ('hann', 'Hann'), ('welch', 'Welch'))
+WINDOWS = (('rect', tr('Rectangular (no window)')), ('bartlett', 'Bartlett'), ('hann', 'Hann'), ('welch', 'Welch'))
 LIGHT = 2.997925e10  # cm/s
 
 
@@ -24,10 +25,10 @@ def read(system, skip=0):
     import numpy as np
     sequence = system.STRUCTURE_SEQUENCE_L
     if sequence is None or len(sequence) == 0:
-        raise ValueError('这个 vasprun.xml 没有离子步的结构。')
+        raise ValueError(tr('This vasprun.xml has no ionic-step structures.'))
     count = len(sequence)
     if skip >= count-2:
-        raise ValueError('一共 %d 步，跳过 %d 步后不够算速度（至少要剩 3 步）。' % (count, skip))
+        raise ValueError(tr('%d steps in total; after skipping %d there are too few to compute velocities (at least 3 must remain).') % (count, skip))
     lattices, fractional = [], []
     for index in range(skip, count):
         structure = sequence[index]
@@ -72,7 +73,7 @@ def vac(v):
         cosines = np.where((norms[0][None, :] > 0) & (norms > 0), dots/(norms[0][None, :]*norms), 0.)
     result = cosines.sum(axis=1)/v.shape[1]
     if result[0] == 0:
-        raise ValueError('所选原子在第一步没有速度。')
+        raise ValueError(tr('The chosen atoms have no velocity at the first step.'))
     return result/result[0]
 
 
@@ -93,7 +94,7 @@ def savitzky_golay(values, left, right, terms):
     """1.x savitzky_golay_filter: least-squares polynomial (terms coefficients) over a moving window."""
     import numpy as np
     if min(left, right, terms) < 0:
-        raise ValueError('平滑的宽度和项数不能为负。')
+        raise ValueError(tr('The smoothing widths and term count cannot be negative.'))
     if terms == 0:
         return list(values)
     values = list(values)
@@ -114,7 +115,7 @@ def spectrum(values, potim, kind='rect', smoothing=None):
     values = np.asarray(values, dtype=float)
     n = len(values)
     if n < 2:
-        raise ValueError('至少要两个 VAC 点才能做傅里叶变换。')
+        raise ValueError(tr('At least two VAC points are needed for the Fourier transform.'))
     amplitude = np.abs(np.fft.fft(values*window(n, kind)))
     if smoothing is not None:
         amplitude = np.array(savitzky_golay(amplitude, *smoothing))

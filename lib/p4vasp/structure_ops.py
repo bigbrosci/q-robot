@@ -13,24 +13,25 @@ import math
 
 from p4vasp.matrix import Vector
 from p4vasp.Structure import Structure
+from p4vasp.i18n import tr
 
 LATTICE_FIELDS = ('a', 'b', 'c', 'alpha', 'beta', 'gamma')
 # (key, label, free fields); the other fields follow from the free ones.
 CRYSTAL_SYSTEMS = (
-    ('triclinic', '三斜', LATTICE_FIELDS),
-    ('monoclinic', '单斜（α = γ = 90°）', ('a', 'b', 'c', 'beta')),
-    ('orthorhombic', '正交', ('a', 'b', 'c')),
-    ('tetragonal', '四方（a = b）', ('a', 'c')),
-    ('rhombohedral', '三方 R（a = b = c，α = β = γ）', ('a', 'alpha')),
-    ('hexagonal', '六方（a = b，γ = 120°）', ('a', 'c')),
-    ('cubic', '立方', ('a',)),
+    ('triclinic', tr('Triclinic'), LATTICE_FIELDS),
+    ('monoclinic', tr('Monoclinic (α = γ = 90°)'), ('a', 'b', 'c', 'beta')),
+    ('orthorhombic', tr('Ortho'), ('a', 'b', 'c')),
+    ('tetragonal', tr('Tetragonal (a = b)'), ('a', 'c')),
+    ('rhombohedral', tr('Trigonal R (a = b = c, α = β = γ)'), ('a', 'alpha')),
+    ('hexagonal', tr('Hexagonal (a = b, γ = 120°)'), ('a', 'c')),
+    ('cubic', tr('Cubic'), ('a',)),
 )
 
 
 def _number(value, what):
     value = float(value)
     if not math.isfinite(value):
-        raise ValueError('%s必须是有限的数' % what)
+        raise ValueError(tr('%s must be a finite number') % what)
     return value
 
 
@@ -47,14 +48,14 @@ def atom_rows(structure):
 
 
 def set_coordinate(structure, index, axis, value):
-    structure[index][axis] = _number(value, '坐标')
+    structure[index][axis] = _number(value, tr('Coordinates'))
 
 
 def set_element(structure, index, element):
     """Rename the species of atom index (all atoms of that species, as in 1.x Build)."""
     element = element.strip()
     if not element.isalpha() or len(element) > 2:
-        raise ValueError('元素符号应为一到两个字母，如 Cu、O')
+        raise ValueError(tr('An element symbol is one or two letters, such as Cu or O'))
     structure.info.getRecordForAtom(index).element = element[0].upper()+element[1:].lower()
 
 
@@ -83,7 +84,7 @@ def add_atom(structure, element, position=(0., 0., 0.)):
     """Append an atom of element (an existing species, else a new one); returns its index."""
     element = element.strip()
     if not element.isalpha() or len(element) > 2:
-        raise ValueError('元素符号应为一到两个字母，如 Cu、O')
+        raise ValueError(tr('An element symbol is one or two letters, such as Cu or O'))
     element = element[0].upper()+element[1:].lower()
     for species, record in enumerate(structure.info):
         if (record.element or '').strip().lower() == element.lower():
@@ -112,15 +113,15 @@ def lattice_basis(a, b, c, alpha, beta, gamma):
     values = [_number(v, name) for v, name in zip((a, b, c, alpha, beta, gamma), LATTICE_FIELDS)]
     a, b, c = values[:3]
     if min(a, b, c) <= 0:
-        raise ValueError('晶格长度必须大于 0')
+        raise ValueError(tr('Lattice lengths must be greater than 0'))
     alpha, beta, gamma = (math.radians(v) for v in values[3:])
     if math.sin(gamma) < 1e-8:
-        raise ValueError('γ 不能是 0° 或 180°')
+        raise ValueError(tr('γ cannot be 0° or 180°'))
     x = math.cos(beta)
     y = (math.cos(alpha)-math.cos(beta)*math.cos(gamma))/math.sin(gamma)
     z2 = 1.-x*x-y*y
     if z2 <= 1e-10:
-        raise ValueError('这组角度构不成晶胞')
+        raise ValueError(tr('These angles do not form a cell'))
     basis = ((a, 0., 0.), (b*math.cos(gamma), b*math.sin(gamma), 0.), (c*x, c*y, c*math.sqrt(z2)))
     return tuple(tuple(0. if abs(v) < 1e-12 else v for v in vector) for vector in basis)
 
@@ -159,7 +160,7 @@ def set_basis(structure, basis):
     """
     structure.correctScaling()
     for i, vector in enumerate(basis):
-        structure.basis[i] = Vector(*[_number(x, '晶格矢量') for x in vector])
+        structure.basis[i] = Vector(*[_number(x, tr('lattice vector')) for x in vector])
 
 
 # ---- multiply cell --------------------------------------------------------------------------
@@ -167,7 +168,7 @@ def multiply(structure, n1, n2, n3):
     """Replicate the cell n1×n2×n3 in place (1.x Multiply cell, simple mode)."""
     counts = [int(n) for n in (n1, n2, n3)]
     if min(counts) < 1:
-        raise ValueError('倍数必须是正整数')
+        raise ValueError(tr('Multiples must be positive integers'))
     direct = structure.isDirect()
     structure.setCartesian()
     structure.replicateCell(*counts)
@@ -179,10 +180,10 @@ def multiply_matrix(structure, matrix):
     """New lattice a_i' = Σ_j n_ij a_j (integers), in place; atoms outside and duplicates are removed."""
     numbers = [int(n) for row in matrix for n in row]
     if len(numbers) != 9:
-        raise ValueError('需要 3×3 个整数')
+        raise ValueError(tr('Needs 3×3 integers'))
     result = structure.createMultiplied(*numbers)
     if result is None or not len(result):
-        raise ValueError('新晶胞的体积为 0')
+        raise ValueError(tr('The new cell has volume 0'))
     result.toUnitCell()
     structure.setStructure(result)
 
@@ -196,7 +197,7 @@ def parse_poscar(text):
     parsed = Structure()
     parsed.parse(text)
     if not len(parsed):
-        raise ValueError('文本里没有原子坐标')
+        raise ValueError(tr('The text has no atomic coordinates'))
     return parsed
 
 
@@ -214,7 +215,7 @@ def write_xdatcar(structures, path, comment=None):
     """
     structures = list(structures)
     if not structures:
-        raise ValueError('没有可导出的帧')
+        raise ValueError(tr('No frames to export'))
 
     def header(handle, structure):
         copy = Structure(structure)
