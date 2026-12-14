@@ -35,9 +35,22 @@ def _sdk_errors():
     return {n: getattr(anthropic, n, _Never) for n in names}
 
 
+# Claude models offered in Settings (V2 AI page); any other model ID can still be saved.
+MODELS = (('claude-opus-5-5', 'Claude Opus 5.5'), ('claude-sonnet-5-5', 'Claude Sonnet 5.5'),
+          ('claude-haiku-5-5', 'Claude Haiku 5.5'), ('claude-fable-5-2', 'Claude Fable 5.2'))
+# Models with server-side refusal fallbacks (Claude Haiku 5.5 has none: the parameter is left out).
+FALLBACK_MODELS = {'claude-fable-5-2', 'claude-fable-5-1', 'claude-opus-5-5', 'claude-opus-5', 'claude-sonnet-5-5'}
+
+
 class AnthropicProvider:
     name = 'anthropic'
     FALLBACK_BETA = 'server-side-fallback-2026-07-01'
+
+    def _fallback(self):
+        """Refusal fallbacks on by default where the model has them (routed by refusal category)."""
+        if self.settings.anthropic_model in FALLBACK_MODELS:
+            return dict(betas=[self.FALLBACK_BETA], fallbacks='default')
+        return {}
 
     def __init__(self, settings, client=None):
         self.settings = settings
@@ -72,8 +85,7 @@ class AnthropicProvider:
                 response = client.beta.messages.create(
                     model=self.settings.anthropic_model, max_tokens=16000,
                     system=SYSTEM_PROMPT, tools=self._tools(toolbox), messages=self.messages,
-                    output_config={'effort': self.settings.effort},
-                    betas=[self.FALLBACK_BETA], fallbacks='default')
+                    output_config={'effort': self.settings.effort}, **self._fallback())
             except errors['AuthenticationError'] as error:
                 raise ProviderError('Claude API key missing or invalid: run `ant auth login` '
                                     'or set ANTHROPIC_API_KEY.') from error

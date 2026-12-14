@@ -44,9 +44,7 @@ SECTIONS = (
     ('ai', tr('AI assistant'), 'chat-message-new-symbolic'),
 )
 # Not yet migrated: (title, tools as in the mockup, phase that brings them).
-PLANNED = {
-    'ai': (tr('AI assistant'), tr('Cloud (Claude) and local (Ollama) models; asks before changing files'), tr('Phase 4')),
-}
+PLANNED = {}
 VIEW_BUTTONS = (('top', tr('View from top')), ('side', tr('View from side')), ('front', tr('View from front')))
 
 
@@ -121,15 +119,13 @@ class MainWindow(Adw.ApplicationWindow):
         self.panel.add_named(self.input_panel, 'input')
         self.analysis_panel = AnalysisPanel(self)
         self.panel.add_named(self.analysis_panel, 'analysis')
+        from p4vasp.gtk4.ai_panel import AiPanel
+        self.ai_panel = AiPanel(self)
+        self.ai_summary_button = self.ai_panel.summary_button
+        self.panel.add_named(self.ai_panel, 'ai')
         for name, (title, tools, phase) in PLANNED.items():
             page = Adw.StatusPage(title=title, description=tr('%s\n\nMoves to V2 in %s; for now use the 1.x interface (p4v.py).') % (tools, phase))
             page.add_css_class('compact')
-            if name == 'ai':
-                button = Gtk.Button(label=tr('Copy structure summary for AI…'), action_name='win.ai-summary', halign=Gtk.Align.CENTER,
-                                    tooltip_text=tr('Works now: copy a summary of the current structure and paste it into any AI chat'))
-                button.add_css_class('pill')
-                page.set_child(button)
-                self.ai_summary_button = button
             self.panel.add_named(page, name)
 
         body = Gtk.Box()
@@ -232,6 +228,7 @@ class MainWindow(Adw.ApplicationWindow):
         s.add(tr('Element colors and radii'), tr('Settings'), lambda: self.show_settings('elements'), 'elements color radius 元素 颜色 半径 magmom potcar')
         s.add(tr('Reload current file'), tr('File'), lambda: self.reload_document(), 'reload refresh f5 刷新 重新读')
         s.add(tr('Structure summary to copy to an AI'), tr('File'), lambda: self.show_ai_summary(), 'ai chat chatgpt claude 摘要 context prompt')
+        s.add(tr('AI assistant settings'), tr('Settings'), lambda: self.show_settings('ai'), 'ai claude ollama model effort key anthropic 模型 助手 本地')
         s.add(tr('Help and shortcuts'), tr('Help'), lambda: self.show_help(), 'help shortcuts keyboard mouse 快捷键 鼠标 命令行 command')
         s.add(tr('Resources: databases, tools, links'), tr('Help'), lambda: self.show_resources(), 'database tools links 数据库 网站 resources')
         s.add(tr('Help and community'), tr('Help'), lambda: self.activate_action('win.community', None), 'qq 微信 公众号 community')
@@ -487,6 +484,8 @@ class MainWindow(Adw.ApplicationWindow):
         self.update_selection(view)
         self.input_panel.refresh()
         self.analysis_panel.refresh()
+        if self.ai_panel.get_mapped():
+            self.ai_panel.refresh()
 
     # ---- renderer (OpenGL / Cairo) ------------------------------------------------------
     def set_renderer(self, name):

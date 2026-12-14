@@ -5,9 +5,11 @@ Same files as 1.x Settings › General / Elements (p4vasp.general_settings,
 p4vasp.resource_data, p4vasp.element_data, p4vasp.potcar, p4vasp.mp_key):
 personal values live in ~/.p4vasp and survive Git updates.  Changes on 常规
 apply at once (no Save button); the element editor saves with 保存.
+AI 助手 (p4vasp.ai.settings, ~/.p4vasp/ai_settings.json, no key in it) also applies at once.
 """
 import json
 import math
+import os
 from pathlib import Path
 
 from p4vasp.gtk4 import Adw, Gdk, Gio, GLib, Gtk
@@ -655,8 +657,110 @@ class PotcarChoice(Adw.PreferencesGroup):
         return result
 
 
+class AiPage(Adw.PreferencesPage):
+    """AI assistant: on/off, cloud or local, Claude model and effort, Ollama address and model.
+
+    Saved in ~/.p4vasp/ai_settings.json (p4vasp.ai.settings), which holds no key.
+    """
+    EFFORT_NAMES = (('low', tr('Low (fast, fewer tokens)')), ('medium', tr('Medium (default)')), ('high', tr('High')),
+                    ('xhigh', tr('Extra high')), ('max', tr('Maximum (slowest)')))
+
+    def __init__(self, owner):
+        super().__init__(title=tr('AI assistant'), icon_name='chat-message-new-symbolic')
+        from p4vasp.ai.providers import MODELS
+        from p4vasp.gtk4.ai_panel import PROVIDER_NAMES
+        self.owner = owner
+        self._loading = False
+        self.models = list(MODELS)
+        group = Adw.PreferencesGroup(description=tr('The assistant reads INCAR, KPOINTS, POSCAR, CONTCAR, OUTCAR, OSZICAR and vasprun.xml in the calculation folder (never POTCAR) and changes INCAR only after you confirm each change.'))
+        self.enabled_row = Adw.SwitchRow(title=tr('Use the AI assistant'), subtitle=tr('Off by default'))
+        self.enabled_row.connect('notify::active', lambda *_: self.save())
+        group.add(self.enabled_row)
+        self.provider_row = Adw.ComboRow(title=tr('Model'), model=Gtk.StringList.new([n for _, n in PROVIDER_NAMES]))
+        self.provider_row.connect('notify::selected', lambda *_: self.save())
+        group.add(self.provider_row)
+        self.add(group)
+
+        group = Adw.PreferencesGroup(title=tr('Cloud: Claude'))
+        self.model_row = Adw.ComboRow(title=tr('Claude model'))
+        self.model_row.connect('notify::selected', lambda *_: self.save())
+        group.add(self.model_row)
+        self.effort_row = Adw.ComboRow(title=tr('Effort'), subtitle=tr('How thoroughly the model works; higher is slower and uses more tokens'),
+                                       model=Gtk.StringList.new([n for _, n in self.EFFORT_NAMES]))
+        self.effort_row.connect('notify::selected', lambda *_: self.save())
+        group.add(self.effort_row)
+        self.key_info = Gtk.Label(xalign=0, wrap=True, selectable=True, margin_top=6)
+        self.key_info.add_css_class('caption')
+        self.key_info.add_css_class('dim-label')
+        group.add(self.key_info)
+        self.add(group)
+
+        group = Adw.PreferencesGroup(title=tr('Local: Ollama'), description=tr('A model running in Ollama (ollama.com) that supports tool calling; no key, and nothing leaves the computer when the address is this machine.'))
+        self.url_row = Adw.EntryRow(title=tr('Server address'), show_apply_button=True)
+        self.url_row.connect('apply', lambda *_: self.save())
+        group.add(self.url_row)
+        self.ollama_row = Adw.EntryRow(title=tr('Local model name'), show_apply_button=True)
+        self.ollama_row.connect('apply', lambda *_: self.save())
+        group.add(self.ollama_row)
+        self.add(group)
+        self.load()
+
+    def load(self):
+        from p4vasp.gtk4.ai_panel import PROVIDER_NAMES, load_settings
+        settings = load_settings()
+        self._loading = True
+        self.enabled_row.set_active(settings.enabled)
+        self.provider_row.set_selected([k for k, _ in PROVIDER_NAMES].index(settings.provider))
+        ids = [m for m, _ in self.models]
+        if settings.anthropic_model not in ids:
+            self.models.append((settings.anthropic_model, settings.anthropic_model))  # a model saved by hand
+        self.model_row.set_model(Gtk.StringList.new(['%s (%s)' % (name, model) for model, name in self.models]))
+        self.model_row.set_selected([m for m, _ in self.models].index(settings.anthropic_model))
+        self.effort_row.set_selected([k for k, _ in self.EFFORT_NAMES].index(settings.effort))
+        self.url_row.set_text(settings.ollama_url)
+        self.ollama_row.set_text(settings.ollama_model)
+        self._loading = False
+        self.describe_key()
+
+    def describe_key(self):
+        from p4vasp.ai.settings import key_path, saved_api_key
+        from p4vasp.gtk4.ai_panel import anthropic_missing
+        lines = []
+        if anthropic_missing():
+            lines.append(tr('The cloud assistant needs the anthropic package: pip install anthropic'))
+        if os.environ.get('ANTHROPIC_API_KEY'):
+            lines.append(tr('Key: from the ANTHROPIC_API_KEY environment variable.'))
+        elif saved_api_key():
+            lines.append(tr('Key: from %s.') % key_path())
+        else:
+            lines.append(tr('Sign in once with `ant auth login` in a terminal (recommended), or set ANTHROPIC_API_KEY, or put the key in %s (readable only by you). p4vasp never shows the key.') % key_path())
+        self.key_info.set_text('\n'.join(lines))
+
+    def save(self):
+        if self._loading:
+            return False
+        from p4vasp.gtk4.ai_panel import PROVIDER_NAMES, load_settings, save_settings
+        settings = load_settings()
+        settings.enabled = self.enabled_row.get_active()
+        settings.provider = PROVIDER_NAMES[self.provider_row.get_selected()][0]
+        settings.anthropic_model = self.models[self.model_row.get_selected()][0]
+        settings.effort = self.EFFORT_NAMES[self.effort_row.get_selected()][0]
+        settings.ollama_url = self.url_row.get_text().strip()
+        settings.ollama_model = self.ollama_row.get_text().strip() or settings.ollama_model
+        try:
+            save_settings(settings)
+        except (OSError, ValueError) as error:
+            self.owner.toast(tr('Not saved: %s') % tr(str(error)))
+            self.load()
+            return False
+        panel = getattr(self.owner.window, 'ai_panel', None) if self.owner.window is not None else None
+        if panel is not None:
+            panel.refresh()
+        return True
+
+
 class SettingsDialog(Adw.PreferencesDialog):
-    """主菜单 › 设置… (Ctrl+,): 常规 and 元素 pages."""
+    """主菜单 › 设置… (Ctrl+,): 常规, 元素 and AI 助手 pages."""
 
     def __init__(self, window, store=None):
         super().__init__(title=tr('Settings'), content_width=900, content_height=680)
@@ -665,15 +769,17 @@ class SettingsDialog(Adw.PreferencesDialog):
         self.store = store or ResourceStore()
         self.general = GeneralPage(self)
         self.elements = ElementsPage(self)
+        self.ai = AiPage(self)
         self.add(self.general)
         self.add(self.elements)
+        self.add(self.ai)
         self.connect('closed', lambda *_: self.general.flush_sphere())
 
     def parent_window(self):
         return self.window
 
     def show_page(self, name):
-        self.set_visible_page(self.elements if name == 'elements' else self.general)
+        self.set_visible_page({'elements': self.elements, 'ai': self.ai}.get(name, self.general))
 
     def toast(self, text):
         self.add_toast(Adw.Toast(title=text, timeout=4))

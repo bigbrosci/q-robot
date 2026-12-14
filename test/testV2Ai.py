@@ -1,0 +1,233 @@
+"""V2 AI 助手 (stage 4): the panel, the pending-change card and Settings › AI 助手.
+
+No network: the panel's provider is an OllamaProvider with a scripted post()
+(p4vasp.ai is tested on its own in testAIAssistant). HOME is a temporary folder,
+so ~/.p4vasp/ai_settings.json is the test's own. Checks: off by default, the
+switch and the model choice save the settings, a question with a file read, an
+INCAR change confirmed in the card (file changed, backup kept), one ignored (file
+unchanged, the model told so), the shutdown answer while a change waits, a new
+conversation, one conversation per calculation folder, an unreachable local server,
+the cloud choice without the anthropic package, the Settings page, and refusal
+fallbacks only for models that have them. Screenshots go to the first argument.
+"""
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import threading
+
+# Keep the display sockets (Broadway puts its socket in the runtime dir, which
+# falls back to ~/.cache) before HOME moves to the test's own folder.
+from gi.repository import GLib  # noqa: E402
+os.environ.setdefault('XDG_RUNTIME_DIR', GLib.get_user_runtime_dir())
+os.environ['HOME'] = tempfile.mkdtemp(prefix='p4v-v2-ai-home-')
+from gtk4_harness import gtk4_or_skip, pump, screenshot, start_app  # noqa: E402
+
+gtk4_or_skip('testV2Ai')
+from p4vasp.ai import settings as ai_settings  # noqa: E402
+from p4vasp.ai.providers import AnthropicProvider, OllamaProvider  # noqa: E402
+from p4vasp.gtk4 import documents  # noqa: E402
+from p4vasp.gtk4.ai_panel import AiPanel, anthropic_missing  # noqa: E402
+from p4vasp.gtk4.app import P4vaspApp  # noqa: E402
+
+SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(tempfile.mkdtemp(prefix='p4v-v2-ai-shots-'))
+SHOTS.mkdir(parents=True, exist_ok=True)
+documents.recent_file = lambda: Path(tempfile.mkdtemp(prefix='p4v-v2-recent-'))/'v2_recent.json'
+POSCAR = 'Cu\n3.6\n0 .5 .5\n.5 0 .5\n.5 .5 0\nCu\n1\nDirect\n0 0 0\n'
+
+
+def check(condition, message):
+    if not condition:
+        print('FAIL:', message, flush=True)
+        raise SystemExit(1)
+
+
+# ---- refusal fallbacks only where the model has them --------------------------------------
+def fallback(model):
+    return AnthropicProvider(ai_settings.AISettings(anthropic_model=model))._fallback()
+
+
+check(fallback('claude-opus-5-5') == {'betas': ['server-side-fallback-2026-07-01'], 'fallbacks': 'default'}, 'Opus 5.5 fallbacks')
+check(fallback('claude-sonnet-5-5')['fallbacks'] == 'default' and fallback('claude-fable-5-2'), 'Sonnet 5.5 / Fable 5.2 fallbacks')
+check(fallback('claude-haiku-5-5') == {}, 'Haiku 5.5 has no server-side fallback')
+
+# ---- two calculation folders ---------------------------------------------------------------
+root = Path(tempfile.mkdtemp(prefix='p4v-v2-ai-')).resolve()
+first, second = root/'relax', root/'other'
+for folder in (first, second):
+    folder.mkdir()
+    (folder/'POSCAR').write_text(POSCAR)
+(first/'INCAR').write_text('ENCUT = 400\nISIF = 3   ! full relaxation\n')
+
+# Scripted local model: each question pops replies until one has no tool calls.
+script, seen, lock = [], [], threading.Lock()
+
+
+def post(url, payload):
+    with lock:
+        seen.append(json.loads(json.dumps(payload)))
+        return {'message': script.pop(0)}
+
+
+def calls(*items):
+    return {'role': 'assistant', 'content': '', 'tool_calls': [{'function': {'name': n, 'arguments': a}} for n, a in items]}
+
+
+def text(value):
+    return {'role': 'assistant', 'content': value}
+
+
+AiPanel.provider_factory = staticmethod(lambda settings: OllamaProvider(settings, post=post))
+
+app = start_app(P4vaspApp())
+window = app.window
+window.set_default_size(1280, 820)
+pump(.4)
+window.open_paths([str(first/'POSCAR'), str(second/'POSCAR')])
+for _ in range(200):
+    pump(.05)
+    if window.loading == 0:
+        break
+
+
+def show_tab(folder):
+    for index in range(window.tabs.get_n_pages()):
+        document = getattr(window.tabs.get_nth_page(index).get_child(), 'document', None)
+        if document and document.get('path') == str(folder/'POSCAR'):
+            window.tabs.set_selected_page(window.tabs.get_nth_page(index))
+            pump(.4)
+            return
+    check(False, 'no tab for %s' % folder)
+
+
+show_tab(first)
+panel = window.ai_panel
+window.select_section('ai')
+pump(.4)
+check(panel.get_mapped() and window.ai_summary_button.get_mapped(), 'AI page and summary button shown')
+check(not ai_settings.load().enabled and not panel.enabled_row.get_active(), 'off by default')
+check(not panel.entry.get_sensitive(), 'question box on while off')
+check('关闭' in panel.state.get_text() or 'Off' in panel.state.get_text(), 'state %r' % panel.state.get_text())
+check(str(first) in panel.state.get_text(), 'folder in state')
+
+panel.enabled_row.set_active(True)
+panel.provider_row.set_selected(1)
+pump(.2)
+saved = ai_settings.load()
+check(saved.enabled and saved.provider == 'ollama', 'switch and model choice saved: %s' % saved)
+check(panel.entry.get_sensitive() and not panel.send_button.get_sensitive(), 'empty question cannot be sent')
+check('Ollama' in panel.state.get_text(), 'state %r' % panel.state.get_text())
+
+
+def ask(question, steps=80):
+    panel.entry.set_text(question)
+    check(panel.send_button.get_sensitive(), 'send off before %r' % question)
+    panel.send_button.emit('clicked')
+    for _ in range(steps):
+        pump(.05)
+        if not panel.conversation.busy or panel.conversation.pending is not None:
+            break
+
+
+def kinds():
+    return [kind for kind, _ in panel.conversation.entries]
+
+
+# A question with a file read.
+script[:] = [calls(('read_vasp_file', {'name': 'INCAR'})), text('ENCUT is 400 eV and ISIF = 3 relaxes the cell.')]
+ask('What does my INCAR do?')
+check(kinds() == ['user', 'tool', 'assistant'], 'entries %s' % panel.conversation.entries)
+check('ENCUT = 400' in seen[1]['messages'][-1]['content'], 'the file content went to the model')
+check('INCAR' in panel.conversation.entries[1][1], 'tool note %r' % panel.conversation.entries[1][1])
+check(panel.entry.get_sensitive() and not panel.spinner.get_spinning(), 'panel idle after the reply')
+
+# An INCAR change, confirmed.
+script[:] = [calls(('set_incar_tag', {'tag': 'isif', 'value': '2', 'reason': 'slab: keep the cell'})), text('ISIF is now 2.')]
+ask('Make it a fixed-cell slab')
+check(panel.conversation.pending is not None and panel.card.get_visible(), 'card not shown')
+check(not panel.entry.get_sensitive(), 'question box must wait for the card')
+check('ISIF = 2' in panel.card_title.get_text(), 'card title %r' % panel.card_title.get_text())
+body = panel.card_body.get_text()
+check('3' in body and 'slab: keep the cell' in body and 'INCAR.before-ai' in body, 'card body %r' % body)
+screenshot(window, SHOTS/'ai_card.png')
+check('ISIF = 3' in (first/'INCAR').read_text(), 'INCAR changed before confirming')
+panel.confirm_button.emit('clicked')
+for _ in range(80):
+    pump(.05)
+    if not panel.conversation.busy:
+        break
+check('ISIF = 2' in (first/'INCAR').read_text() and 'ISIF = 3' in (first/'INCAR.before-ai').read_text(), 'confirmed change')
+check(not panel.card.get_visible() and kinds()[-3:] == ['note', 'tool', 'assistant'], 'entries %s' % kinds())
+
+# An INCAR change, ignored.
+script[:] = [calls(('set_incar_tag', {'tag': 'ENCUT', 'value': '', 'reason': 'default'})), text('Kept ENCUT.')]
+ask('Remove ENCUT?')
+check(panel.card.get_visible() and 'ENCUT' in panel.card_title.get_text(), 'removal card %r' % panel.card_title.get_text())
+panel.ignore_button.emit('clicked')
+for _ in range(80):
+    pump(.05)
+    if not panel.conversation.busy:
+        break
+check('ENCUT = 400' in (first/'INCAR').read_text(), 'ignored change applied')
+check('declined' in seen[-1]['messages'][-1]['content'], 'the model was not told about the refusal')
+
+# Shutdown while a change waits: the worker gets "ignored" and the file stays.
+script[:] = [calls(('set_incar_tag', {'tag': 'NSW', 'value': '0', 'reason': 'single point'})), text('ok')]
+ask('Single point please')
+check(panel.conversation.pending is not None, 'second card not shown')
+worker_conversation = panel.conversation
+panel.shutdown()
+pump(.5)
+check('NSW' not in (first/'INCAR').read_text(), 'change applied after shutdown')
+check(worker_conversation.assistant is None, 'assistant kept after shutdown')
+
+panel.new_conversation()
+pump(.2)
+check(panel.conversation.entries == [] and panel.transcript.get_first_child() is None, 'new conversation not empty')
+
+# One conversation per folder.
+script[:] = [text('first folder answer')]
+ask('hello')
+show_tab(second)
+check(panel.conversation.folder == str(second) and panel.conversation.entries == [], 'second folder conversation')
+show_tab(first)
+check(panel.conversation.entries[-1][1] == 'first folder answer', 'first folder conversation lost')
+
+# Settings › AI 助手.
+dialog = window.show_settings('ai')
+pump(.4)
+page = dialog.ai
+check(dialog.get_visible_page() is page, 'AI settings page not shown')
+page.effort_row.set_selected(2)
+models = [m for m, _ in page.models]
+page.model_row.set_selected(models.index('claude-haiku-5-5'))
+page.url_row.set_text('http://127.0.0.1:9')
+page.save()
+pump(.2)
+saved = ai_settings.load()
+check((saved.effort, saved.anthropic_model, saved.ollama_url) == ('high', 'claude-haiku-5-5', 'http://127.0.0.1:9'), 'settings %s' % saved)
+check('ant auth login' in page.key_info.get_text() or 'ANTHROPIC_API_KEY' in page.key_info.get_text(), 'key info %r' % page.key_info.get_text())
+page.url_row.set_text('localhost:11434')
+check(not page.save() and ai_settings.load().ollama_url == 'http://127.0.0.1:9', 'bad address saved')
+screenshot(dialog, SHOTS/'ai_settings.png')
+dialog.close()
+pump(.3)
+
+# Settings changed: the next question starts a new conversation; an unreachable server is an error.
+AiPanel.provider_factory = None
+ask('Are you there?', steps=200)
+check(kinds()[-3:] == ['note', 'user', 'error'] and 'Ollama' in panel.conversation.entries[-1][1], 'entries %s' % panel.conversation.entries[-3:])
+
+# The cloud choice without the anthropic package.
+panel.provider_row.set_selected(0)
+pump(.2)
+if anthropic_missing():
+    check('pip install anthropic' in panel.state.get_text() and not panel.entry.get_sensitive(), 'install hint %r' % panel.state.get_text())
+check('Anthropic' in panel.state.get_text() and 'POTCAR' in panel.state.get_text(), 'privacy note %r' % panel.state.get_text())
+screenshot(window, SHOTS/'ai_window.png')
+panel.enabled_row.set_active(False)
+pump(.2)
+check(not ai_settings.load().enabled and not panel.entry.get_sensitive(), 'switch off')
+print('V2 AI assistant: OK', flush=True)
+app.quit()

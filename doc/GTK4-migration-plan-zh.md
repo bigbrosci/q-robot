@@ -267,11 +267,13 @@ GTK3 → GTK4 不兼容的写法：
 
 ### 阶段 4：AI 助手面板
 
-- [ ] 侧栏 AI 助手页：云端 / 本地切换、对话、发送；后台线程调用 `Assistant.ask`，用 `GLib.idle_add` 回到界面。
-- [ ] “待确认的修改”卡片实现 `confirm(tool, arguments)`：显示要改的内容和理由，确认 / 忽略。
-- [ ] 设置页：模型、effort、Ollama 地址；API key 走 `~/.p4vasp/anthropic_api_key` 或环境变量，界面不显示 key。
-- [ ] 默认关闭；未安装 `anthropic` 时云端选项给出安装提示。
-- [ ] 测试用假 provider（`test/testAIAssistant.py` 已有）；真实 API / Ollama 由用户在自己电脑上验证。
+- [x] 侧栏 AI 助手页：云端 / 本地切换、对话、发送；后台线程调用 `Assistant.ask`，用 `GLib.idle_add` 回到界面。
+- [x] “待确认的修改”卡片实现 `confirm(tool, arguments)`：显示要改的内容和理由，确认 / 忽略。
+- [x] 设置页：模型、effort、Ollama 地址；API key 走 `~/.p4vasp/anthropic_api_key` 或环境变量，界面不显示 key。
+- [x] 默认关闭；未安装 `anthropic` 时云端选项给出安装提示。
+- [x] 测试用假 provider（`test/testAIAssistant.py` 已有）；真实 API / Ollama 由用户在自己电脑上验证。
+
+阶段 4 说明（2026-12-14）：面板在 `gtk4/ai_panel.py`（`AiPanel`，替换原来的占位页），设置在 `gtk4/settings_dialog.AiPage`（“设置 › AI 助手”，面板的齿轮按钮直接打开）；开关与云端 / 本地在面板和设置页都能改，写同一个 `~/.p4vasp/ai_settings.json`。每个计算文件夹一段对话，切换标签即切换；提问在后台线程，`confirm` 在后台线程里等界面卡片的“应用修改 / 忽略”，关窗时按忽略处理；设置改了以后下一个问题开始新对话。云端可选 Opus 5.5（默认）、Sonnet 5.5、Haiku 5.5、Fable 5.2，effort 五档（默认中）；服务端拒答 fallback 默认开启，Haiku 5.5 没有这个功能所以不发。密钥只说明来源（环境变量 / 文件 / `ant auth login`），从不显示。原“复制给 AI 的结构摘要”按钮留在面板底部。新文字 58 条（含后端错误提示，11 种语言）。测试 `testV2Ai`（假的本地 provider，不联网）。未验证：真实 Claude API（本机未装 `anthropic`）、真实 Ollama、Mac / Windows。
 
 ### 阶段 5：打包、文档、发布 2.0.0
 
@@ -293,6 +295,7 @@ GTK3 → GTK4 不兼容的写法：
 
 | 日期 | 内容 | 证据 |
 |---|---|---|
+| 2026-12-14 | 阶段 4（AI 助手面板、待确认修改卡片、设置 › AI 助手）完成 | 云端 Linux：testV2Ai（新，脚本化的本地 provider）及其余 26 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；testAIAssistant 通过（2 跳过：未装 anthropic）；testI18n 通过；截图核对面板、卡片、设置页。真实 Claude API、真实 Ollama、Mac / Windows 未验证 |
 | 2026-12-14 | 阶段 3 第 4 批（K 点查看器合并进 GL 视图：分析 › k 点与布里渊区）完成 | 云端 Linux：testV2Kpoints（新：五种晶格的布里渊区、折回、KPOINTS 三种格式、fcc 的 IBZKPT 与 line 模式路径、窗口、选点、开关、GL / Cairo 像素、保存 PNG）在 Xvfb（GL）与 gtk4-broadwayd（Cairo）下通过，全部 26 个 V2 测试两种后端通过，1.x testI18n 通过；截图核对。真实 vasprun.xml、真显卡、Mac / Windows 未验证 |
 | 2026-12-14 | 阶段 3 第 3 批（等值面：文件 / 减去文件 / 等值 / 降采样 / 点 / 正负面）完成，阶段 3 的 GL 视图、箭头、等值面三批做完 | 云端 Linux：testV2Isosurface（新，合成 POSCAR / CHGCAR / LOCPOT）在 Xvfb（GL）与 gtk4-broadwayd（Cairo）下通过，其余 24 个 V2 测试、testV2Language（en / ar）、1.x testIsosurface、testI18n 通过；高斯球面半径与面积与解析值相差 < 0.1%；截图核对 GL / Cairo / LOCPOT 正负面 / 点。真实 CHGCAR、真显卡、Mac / Windows 未验证 |
 | 2026-12-14 | 阶段 3 第 2 批（箭头：力、步 - 初态、末态 - 步、长度）完成 | 云端 Linux：testV2Arrows（新，合成 6 步 vasprun.xml）在 Xvfb（GL）与 gtk4-broadwayd（Cairo）下通过，其余 V2 测试同样两种后端通过；截图核对箭头与面板。真实 vasprun.xml、Mac / Windows 未验证 |

@@ -1,0 +1,389 @@
+"""AI 助手 (stage 4): chat with Claude (cloud) or an Ollama model (local) about the current calculation.
+
+The assistant itself is p4vasp.ai (no GTK): tools read the calculation's files, and
+the only file-changing tool (set_incar_tag) runs after the user confirms it.
+
+- One conversation per calculation folder (the folder of the current tab, or of the
+  calculation an analysis tab belongs to); switching tabs switches conversation.
+- ask() blocks, so it runs in a worker thread; the reply comes back with
+  GLib.idle_add. confirm(tool, arguments) is called in that worker: it shows a
+  "pending change" card in the panel and waits until the user confirms or ignores
+  it (a new conversation or closing the window counts as ignore).
+- Off by default (p4vasp.ai.settings, ~/.p4vasp/ai_settings.json); the switch here
+  and Settings › AI assistant both change it. A changed provider or model starts a
+  new conversation for the next question.
+- The cloud provider needs the optional anthropic package; without it the panel says
+  how to install it. The key is never shown: `ant auth login`, ANTHROPIC_API_KEY or
+  ~/.p4vasp/anthropic_api_key.
+"""
+from dataclasses import asdict
+import importlib.util
+import os
+import threading
+
+from p4vasp.gtk4 import Adw, GLib, Gtk
+from p4vasp.gtk4.model_panel import caption
+from p4vasp.i18n import tr
+
+PROVIDER_NAMES = (('anthropic', tr('Cloud: Claude')), ('ollama', tr('Local: Ollama')))
+TOOL_NOTES = {'list_calculation_files': tr('Listed the calculation files'), 'read_vasp_file': tr('Read the file %s'),
+              'set_incar_tag': tr('Proposed INCAR change %s')}
+
+
+def anthropic_missing():
+    """True when the cloud provider's package is not installed (find_spec only, no import)."""
+    return importlib.util.find_spec('anthropic') is None
+
+
+def load_settings():
+    from p4vasp.ai import settings
+    return settings.load()
+
+
+def save_settings(value):
+    from p4vasp.ai import settings
+    return settings.save(value)
+
+
+def describe(settings):
+    """'Cloud: Claude · claude-opus-5-5' for the status line."""
+    name = dict(PROVIDER_NAMES)[settings.provider]
+    return '%s · %s' % (name, settings.model)
+
+
+class Conversation:
+    """One calculation folder: the assistant (made on the first question) and what the panel shows."""
+
+    def __init__(self, folder):
+        self.folder = folder
+        self.assistant = None
+        self.made_with = None   # settings the assistant was made with
+        self.entries = []       # (kind, text): 'user', 'assistant', 'tool', 'error', 'note'
+        self.busy = False
+        self.pending = None     # dict(tool, arguments, event, answer) while a change waits
+
+
+class AiPanel(Gtk.Box):
+    provider_factory = None  # tests: callable(settings) -> provider (no network)
+
+    def __init__(self, window):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=12, margin_bottom=10,
+                         margin_start=12, margin_end=12)
+        self.window = window
+        self.conversations = {}
+        self.conversation = None
+        title = Gtk.Label(label=tr('AI assistant'), xalign=0)
+        title.add_css_class('title-3')
+        self.append(title)
+
+        group = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+        group.add_css_class('boxed-list')
+        self.enabled_row = Adw.SwitchRow(title=tr('Use the AI assistant'),
+                                         subtitle=tr('Off by default; questions go to the model chosen below'))
+        self.enabled_row.connect('notify::active', lambda *_: self._setting(enabled=self.enabled_row.get_active()))
+        group.append(self.enabled_row)
+        self.provider_row = Adw.ComboRow(title=tr('Model'), model=Gtk.StringList.new([n for _, n in PROVIDER_NAMES]))
+        self.provider_row.connect('notify::selected', lambda *_: self._setting(provider=PROVIDER_NAMES[self.provider_row.get_selected()][0]))
+        settings_button = Gtk.Button(icon_name='emblem-system-symbolic', valign=Gtk.Align.CENTER,
+                                     tooltip_text=tr('Model, effort, local server address (Settings › AI assistant)'))
+        settings_button.add_css_class('flat')
+        settings_button.connect('clicked', lambda *_: window.show_settings('ai'))
+        self.provider_row.add_suffix(settings_button)
+        group.append(self.provider_row)
+        self.append(group)
+        self.state = caption('')
+        self.state.set_selectable(True)
+        self.append(self.state)
+
+        self.transcript = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_top=4, margin_bottom=4)
+        self.scroller = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER, child=self.transcript)
+        self.scroller.add_css_class('card')
+        self.append(self.scroller)
+
+        self.card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, visible=False)
+        self.card.add_css_class('card')
+        for side in ('top', 'bottom', 'start', 'end'):
+            getattr(self.card, 'set_margin_'+side)(0)
+        self.card_title = Gtk.Label(xalign=0, wrap=True, margin_top=8, margin_start=10, margin_end=10)
+        self.card_title.add_css_class('heading')
+        self.card_body = Gtk.Label(xalign=0, wrap=True, selectable=True, margin_start=10, margin_end=10)
+        buttons = Gtk.Box(spacing=6, halign=Gtk.Align.END, margin_bottom=8, margin_end=10)
+        self.ignore_button = Gtk.Button(label=tr('Ignore'))
+        self.ignore_button.connect('clicked', lambda *_: self.answer(False))
+        self.confirm_button = Gtk.Button(label=tr('Apply change'))
+        self.confirm_button.add_css_class('suggested-action')
+        self.confirm_button.connect('clicked', lambda *_: self.answer(True))
+        buttons.append(self.ignore_button)
+        buttons.append(self.confirm_button)
+        for widget in (self.card_title, self.card_body, buttons):
+            self.card.append(widget)
+        self.append(self.card)
+
+        line = Gtk.Box(spacing=6)
+        self.entry = Gtk.Entry(hexpand=True, placeholder_text=tr('Ask about this calculation (Enter sends)'))
+        self.entry.connect('activate', lambda *_: self.send())
+        self.entry.connect('changed', lambda *_: self.update_controls())
+        self.send_button = Gtk.Button(icon_name='mail-send-symbolic', tooltip_text=tr('Send'))
+        self.send_button.add_css_class('suggested-action')
+        self.send_button.connect('clicked', lambda *_: self.send())
+        self.spinner = Gtk.Spinner()
+        line.append(self.entry)
+        line.append(self.spinner)
+        line.append(self.send_button)
+        self.append(line)
+        extra = Gtk.Box(spacing=6)
+        self.new_button = Gtk.Button(label=tr('New conversation'), tooltip_text=tr('Forget this folder’s conversation'))
+        self.new_button.connect('clicked', lambda *_: self.new_conversation())
+        extra.append(self.new_button)
+        self.summary_button = Gtk.Button(label=tr('Copy structure summary for AI…'), action_name='win.ai-summary', hexpand=True,
+                                         tooltip_text=tr('Copy a summary of the current structure and paste it into any AI chat'))
+        extra.append(self.summary_button)
+        self.append(extra)
+        self.syncing = False
+        self.connect('map', lambda *_: self.refresh())
+        window.connect('close-request', lambda *_: self.shutdown() or False)
+
+    # ---- settings -----------------------------------------------------------------------
+    def _setting(self, **values):
+        if self.syncing:
+            return
+        settings = load_settings()
+        for key, value in values.items():
+            setattr(settings, key, value)
+        try:
+            save_settings(settings)
+        except (OSError, ValueError) as error:
+            self.window.toast(tr('Not saved: %s') % error)
+        self.refresh()
+
+    # ---- the current conversation ------------------------------------------------------------
+    def folder(self):
+        document = self.window.analysis_document()
+        if document is None or not (document.get('path') or document.get('folder')):
+            return None
+        folder = self.window._folder(document)
+        return folder if folder and os.path.isdir(folder) else None
+
+    def refresh(self):
+        """Tab or settings changed: show the folder's conversation and the state line."""
+        settings = load_settings()
+        self.syncing = True
+        self.enabled_row.set_active(settings.enabled)
+        self.provider_row.set_selected([k for k, _ in PROVIDER_NAMES].index(settings.provider))
+        self.syncing = False
+        folder = self.folder()
+        conversation = self.conversations.setdefault(folder, Conversation(folder)) if folder else None
+        if conversation is not self.conversation:
+            self.conversation = conversation
+            self.show_entries()
+        lines = []
+        if not settings.enabled:
+            lines.append(tr('Off. Turn it on above; nothing is sent until you ask.'))
+        else:
+            lines.append(tr('Model in use: %s') % describe(settings))
+            if settings.provider == 'anthropic':
+                if anthropic_missing():
+                    lines.append(tr('The cloud assistant needs the anthropic package: pip install anthropic'))
+                lines.append(tr('Questions and the files the model reads are sent to Anthropic. POTCAR is never read.'))
+            else:
+                lines.append(tr('Runs on %s; nothing leaves the computer if that is this machine.') % settings.ollama_url)
+        lines.append(tr('Folder: %s') % folder if folder else
+                     tr('Open a calculation file (or a structure saved in its folder) to ask about it.'))
+        self.state.set_text('\n'.join(lines))
+        self.show_pending()
+        self.update_controls()
+
+    def update_controls(self):
+        settings = load_settings()
+        conversation = self.conversation
+        ready = bool(settings.enabled and conversation and not conversation.busy and conversation.pending is None
+                     and not (settings.provider == 'anthropic' and anthropic_missing() and self.provider_factory is None))
+        self.entry.set_sensitive(ready)
+        self.send_button.set_sensitive(ready and bool(self.entry.get_text().strip()))
+        self.new_button.set_sensitive(bool(conversation and conversation.entries))
+        if conversation is not None and conversation.busy:
+            self.spinner.start()
+        else:
+            self.spinner.stop()
+
+    # ---- transcript ---------------------------------------------------------------------
+    def show_entries(self):
+        while (child := self.transcript.get_first_child()) is not None:
+            self.transcript.remove(child)
+        for kind, text in (self.conversation.entries if self.conversation else []):
+            self._bubble(kind, text)
+
+    def _bubble(self, kind, text):
+        label = Gtk.Label(label=text, xalign=0, wrap=True, selectable=True, margin_start=10, margin_end=10)
+        label.set_wrap_mode(2)  # word or char
+        label.kind = kind
+        if kind == 'user':
+            label.set_halign(Gtk.Align.END)
+            label.set_xalign(1)
+            label.add_css_class('heading')
+        elif kind in ('tool', 'note'):
+            label.add_css_class('dim-label')
+            label.add_css_class('caption')
+        elif kind == 'error':
+            label.add_css_class('error')
+        self.transcript.append(label)
+        GLib.idle_add(self._scroll_down)
+        return label
+
+    def _scroll_down(self):
+        adjustment = self.scroller.get_vadjustment()
+        adjustment.set_value(adjustment.get_upper())
+        return GLib.SOURCE_REMOVE
+
+    def add(self, conversation, kind, text):
+        conversation.entries.append((kind, text))
+        if conversation is self.conversation:
+            self._bubble(kind, text)
+
+    # ---- asking ---------------------------------------------------------------------------
+    def make_assistant(self, conversation, settings):
+        from p4vasp.ai import Assistant
+        provider = self.provider_factory(settings) if self.provider_factory else None
+        confirm = lambda tool, arguments, c=conversation: self.confirm(c, tool, arguments)  # noqa: E731
+        return Assistant(settings, conversation.folder, confirm, provider=provider)
+
+    def send(self, text=None):
+        text = (text if text is not None else self.entry.get_text()).strip()
+        conversation = self.conversation
+        settings = load_settings()
+        if not text or conversation is None or conversation.busy or not settings.enabled:
+            return False
+        if conversation.assistant is None or conversation.made_with != asdict(settings):
+            if conversation.assistant is not None:
+                self.add(conversation, 'note', tr('Settings changed: a new conversation with %s') % describe(settings))
+            try:
+                conversation.assistant = self.make_assistant(conversation, settings)
+            except Exception as error:
+                self.add(conversation, 'error', tr(str(error)))
+                return False
+            conversation.made_with = asdict(settings)
+        self.entry.set_text('')
+        self.add(conversation, 'user', text)
+        conversation.busy = True
+        self.update_controls()
+        assistant = conversation.assistant
+
+        def work():
+            try:
+                reply = assistant.ask(text)
+                failure = None
+            except Exception as error:  # a provider bug must not leave the panel busy
+                reply, failure = None, error
+            GLib.idle_add(self._answered, conversation, assistant, reply, failure)
+        threading.Thread(target=work, daemon=True).start()
+        return True
+
+    def _answered(self, conversation, assistant, reply, failure):
+        conversation.busy = False
+        if conversation.assistant is not assistant:
+            return GLib.SOURCE_REMOVE  # a new conversation was started meanwhile (or the window closed)
+        if failure is not None:
+            self.add(conversation, 'error', tr('The assistant failed: %s') % failure)
+        else:
+            for name, arguments, is_error in reply.tool_calls:
+                self.add(conversation, 'tool', self.tool_note(name, arguments, is_error))
+            if reply.error:
+                self.add(conversation, 'error', tr(reply.error))
+            else:
+                self.add(conversation, 'assistant', reply.text or tr('(no text in the reply)'))
+        if conversation is self.conversation:
+            self.update_controls()
+        return GLib.SOURCE_REMOVE
+
+    @staticmethod
+    def tool_note(name, arguments, is_error):
+        arguments = arguments if isinstance(arguments, dict) else {}
+        if name == 'read_vasp_file':
+            text = TOOL_NOTES[name] % arguments.get('name', '?')
+        elif name == 'set_incar_tag':
+            text = TOOL_NOTES[name] % ('%s = %s' % (str(arguments.get('tag', '?')).upper(), arguments.get('value', '')))
+        else:
+            text = TOOL_NOTES.get(name, name)
+        return '· '+text+(tr(' (failed)') if is_error else '')
+
+    # ---- confirming a change (called in the worker thread) -------------------------------------
+    def confirm(self, conversation, tool, arguments):
+        event = threading.Event()
+        pending = dict(tool=tool, arguments=dict(arguments), event=event, answer=False)
+
+        def show():
+            if conversation.assistant is None:
+                event.set()
+            else:
+                conversation.pending = pending
+                if conversation is self.conversation:
+                    self.show_pending()
+                    self.update_controls()
+            return GLib.SOURCE_REMOVE
+        GLib.idle_add(show)
+        event.wait()
+        return pending['answer']
+
+    def show_pending(self):
+        pending = self.conversation.pending if self.conversation else None
+        self.card.set_visible(pending is not None)
+        if pending is None:
+            return
+        arguments = pending['arguments']
+        tag, value = str(arguments.get('tag', '')).strip().upper(), str(arguments.get('value', '')).strip()
+        current = self.current_value(tag)
+        if value:
+            self.card_title.set_text(tr('Change INCAR: %s = %s') % (tag, value))
+        else:
+            self.card_title.set_text(tr('Remove %s from INCAR') % tag)
+        lines = [tr('Current value: %s') % (current if current is not None else tr('not set'))]
+        if arguments.get('reason'):
+            lines.append(tr('Reason given by the model: %s') % arguments['reason'])
+        lines.append(tr('A copy of the current INCAR is kept as INCAR.before-ai.'))
+        self.card_body.set_text('\n'.join(lines))
+
+    def current_value(self, tag):
+        path = os.path.join(self.conversation.folder, 'INCAR') if self.conversation else None
+        try:
+            with open(path, encoding='utf-8', errors='replace') as handle:
+                for line in handle:
+                    key, _, value = line.partition('=')
+                    if key.strip().upper() == tag:
+                        return value.split('!')[0].split('#')[0].strip()
+        except (OSError, TypeError):
+            return None
+        return None
+
+    def answer(self, accepted):
+        conversation = self.conversation
+        pending = conversation.pending if conversation else None
+        if pending is None:
+            return
+        conversation.pending = None
+        pending['answer'] = bool(accepted)
+        arguments = pending['arguments']
+        self.add(conversation, 'note', (tr('You applied: %s') if accepted else tr('You ignored: %s')) %
+                 ('%s = %s' % (str(arguments.get('tag', '')).upper(), arguments.get('value', ''))))
+        pending['event'].set()
+        self.show_pending()
+        self.update_controls()
+
+    def new_conversation(self):
+        conversation = self.conversation
+        if conversation is None:
+            return
+        self._release(conversation)  # a question still running is answered into the old, dropped conversation
+        self.conversations[conversation.folder] = self.conversation = Conversation(conversation.folder)
+        self.show_entries()
+        self.refresh()
+
+    @staticmethod
+    def _release(conversation):
+        conversation.assistant = None
+        if conversation.pending is not None:
+            conversation.pending['event'].set()  # answer stays False: ignored
+            conversation.pending = None
+
+    def shutdown(self):
+        for conversation in self.conversations.values():
+            self._release(conversation)
