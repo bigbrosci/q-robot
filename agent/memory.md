@@ -1,6 +1,11 @@
 # p4vasp maintenance memory
 
-Last updated: 2026-12-14 (1.1.1: fix for crashes after reading several vasprun.xml files; 1.1.0: interface language; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+Last updated: 2026-12-14 (1.2.0: work function and k-point band path from V2; 1.1.1: fix for crashes after reading several vasprun.xml files; 1.1.0: interface language; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+
+## 1.2.0（2026-12-14）：功函数与 k 点能带路径（V2 功能补进 1.x）
+
+- 用户 12-14 选定先补这两项（其余 V2 独有功能：AI 助手面板、AI 预优化页、收敛图选中原子受力、重读保留视角，尚未决定）。共用模块与 gtk4 分支逐字相同：`lib/p4vasp/locpot_data.py`（E_F：vasprun.xml efermi，否则 OUTCAR E-fermi）、`volumetric_data.py`（locpot_data 依赖）、`brillouin.py`（`parse_kpoints` 读 line mode KPOINTS）；改这些文件时两分支一起改。
+- 界面：`applet/LocalPotentialApplet.py`（真空能级＝平均势最大值，Φ 写在图副标题、详细在消息；Show 菜单勾选项画 E_F / 真空能级水平线），`applet/KpointsViewerApplet.py`（洋红色路径圆柱与小球，GLUT 位图字标签，右键开关），`paint3d/OpenGLPaint3D.py` 的 `GLUTPaint3D.labels` / `drawLabels`。测试 `test/testWorkFunctionBandPath.py`（Xvfb 下从后缓冲读像素；前缓冲在 Xvfb 读出全黑，`testKpointsViewerGtk` 存的图也是黑的）。详见 [12-14](update_history/update_2026_12_14.md)。
 
 ## 1.1.1（2026-12-14）：SWIG 所有权崩溃
 

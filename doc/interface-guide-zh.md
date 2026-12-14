@@ -703,9 +703,20 @@ DOS分析顶部显示实际pymatgen版本；摘要只保留原子、轨道、自
 Orbital分s/p、d、f三排按钮；各总壳层与自身分量互斥，分量及不同壳层可组合求和；Spin置于三排之后。新增无界面命令：`p4v DOSCAR 1-3 dxy,dyz both -6 0 result.csv`，完整参数说明见[常用命令](usage_commands.md)。
 
 
+## 局域势与功函数
+
+**Analysis → Local potential** 画 LOCPOT 每个格点平面上的最小、平均、最大值（菜单 Show 选 X / Y / Z 方向）。1.2.0 起同时给出：
+
+- 真空能级估计：平均势的最大值及其位置；
+- E_F：同一文件夹 vasprun.xml 的最后一个 efermi，没有则取 OUTCAR 的最后一个 E-fermi；
+- 功函数 Φ = 真空能级 − E_F，写在图标题下方（`Φ ≈ … eV`），详细数值写在状态栏和消息里。
+
+**Show → Mark E_F and the vacuum level** 开关图上的两条水平线（默认开）。真空能级取平均势最大值，只适合有真空层的表面模型；用了偶极校正（LDIPOL）时两侧真空能级不同，请看图判断。计算方法与 V2 分析 › 局域势相同（共用 `lib/p4vasp/locpot_data.py`）。
+
 ## k点查看窗口
 
 从 **Analysis → View k-points** 打开独立窗口。点标题栏关闭按钮或按 **Esc** 仅关闭k点窗口，p4vasp主窗口继续运行，可再次打开。右键仍可切换Primitive cell/Supercell，拖动及滚轮操作保留。
+能带路径（1.2.0 起）：计算文件夹里有 line mode 的 KPOINTS 时，窗口用洋红色线段和小球画出能带路径，并标出高对称点名（GLUT 字体只有 ASCII，Γ 写成 G）；状态栏写出路径，如 `Γ–X–M|R–Γ`。路径用计算晶胞的倒格子坐标，Primitive cell / Supercell 两种显示都画。右键菜单 **Band path (KPOINTS) on/off** 开关。
 Linux/WSL的该窗口通过GLUT使用X11/GLX，需要有效DISPLAY及GLUT/GLU；不改变GTK或Show的显示后端。macOS/Windows本次未验收。
 
 

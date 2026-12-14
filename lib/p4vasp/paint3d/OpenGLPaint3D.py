@@ -170,6 +170,7 @@ class GLUTPaint3D(OpenGLPaint3DRecorder):
         self.zoom=1.0
         self.window=None
         self.on_close=None
+        self.labels=[]
     def mouseFunc(self,button,state,x,y):
         if button==3 and state==1:
             self.zoom*=1.1
@@ -207,7 +208,24 @@ class GLUTPaint3D(OpenGLPaint3DRecorder):
                 if isinstance(command,OrthographicCamera):
                     continue
                 command.call(painter)
+        self.drawLabels()
         glutSwapBuffers ()
+    def drawLabels(self):
+        """Text labels [(position, text)] on top of the scene (GLUT bitmap font, ASCII; Γ as G)."""
+        if not self.labels:
+            return
+        lighting=glIsEnabled(GL_LIGHTING)
+        glDisable(GL_LIGHTING)
+        glDisable(GL_DEPTH_TEST)
+        glColor3f(1.0,1.0,1.0)
+        for position,text in self.labels:
+            glRasterPos3f(float(position[0]),float(position[1]),float(position[2]))
+            for c in str(text).replace("Γ","G"):
+                if ord(c)<128:
+                    glutBitmapCharacter(GLUT_BITMAP_HELVETICA_18,ord(c))
+        glEnable(GL_DEPTH_TEST)
+        if lighting:
+            glEnable(GL_LIGHTING)
     def keyPressed(self,*args):
         key=args[0].decode('ascii',errors='ignore') if isinstance(args[0],bytes) else args[0]
         if key == '\033':

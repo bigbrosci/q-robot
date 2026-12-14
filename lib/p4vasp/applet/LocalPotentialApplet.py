@@ -21,12 +21,15 @@
 #  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
 
+import os
 from p4vasp.graph import *
 #from p4vasp.GraphCanvas import *
 #from p4vasp.store import *
 from p4vasp.applet.Applet import *
 from p4vasp.applet.GraphWindowApplet import *
 from p4vasp.cStructure import *
+from p4vasp import locpot_data
+from p4vasp.i18n import tr
 
 class LocalPotentialApplet(GraphWindowApplet):
     menupath=["Analysis","Local potential"]
@@ -38,6 +41,8 @@ class LocalPotentialApplet(GraphWindowApplet):
         self.file="LOCPOT"
         self.coord=0
         self.graphdata=None
+        self.mark_levels=True
+        self.levels=None
 
     def initUI(self):
         GraphWindowApplet.initUI(self)
@@ -60,8 +65,28 @@ class LocalPotentialApplet(GraphWindowApplet):
         item.show()
         item.connect("activate",self.dir_handler_,2)
 
+        item=gtk.SeparatorMenuItem()
+        menu.append(item)
+        item.show()
+        item=gtk.CheckMenuItem(label="Mark E_F and the vacuum level")
+        item.set_active(self.mark_levels)
+        menu.append(item)
+        item.show()
+        item.connect("toggled",self.levels_handler_)
+
         self.menubar.append(mitem)
         mitem.show()
+
+    def levels_handler_(self,w):
+        self.mark_levels=w.get_active()
+        self.updateSystem()
+
+    def systemFolder(self):
+        try:
+            path=self.system.PATH
+        except Exception:
+            return None
+        return path if path and os.path.isdir(path) else None
 
     def dir_handler_(self,w,i):
         self.coord=i
@@ -121,6 +146,39 @@ class LocalPotentialApplet(GraphWindowApplet):
         self.world[0].append(smin)
         self.world[0].append(savg)
         self.world[0].append(smax)
+
+        # Work function (same definitions as V2 Analysis > Local potential):
+        # vacuum level = maximum of the plane average, E_F from vasprun.xml or OUTCAR.
+        folder=self.systemFolder()
+        efermi,source=locpot_data.fermi_level(folder) if folder else (None,None)
+        top=max(range(len(Avg)),key=lambda i:Avg[i][1]) if Avg else None
+        self.levels=None
+        if top is not None:
+            vacuum,where=Avg[top][1],Avg[top][0]
+            self.levels=dict(vacuum=vacuum,position=where,efermi=efermi,source=source,
+                             work_function=None if efermi is None else vacuum-efermi)
+            lines=[tr('Maximum of the average potential (vacuum level estimate): %.4f eV, at %.3f Å.')%(vacuum,where)]
+            if efermi is None:
+                lines.append(tr('E_F not found (no vasprun.xml or OUTCAR with efermi alongside), so the work function cannot be computed.'))
+            else:
+                text=tr('E_F = %.4f eV (%s); work function ≈ %.4f eV.')%(efermi,source,vacuum-efermi)
+                lines.append(text)
+                # Short, centred above the plot (the long line would run into the axis title).
+                self.world[0].subtitle=(self.world[0].subtitle+"   " if self.world[0].subtitle else "")+"Φ ≈ %.3f eV"%(vacuum-efermi)
+            if self.mark_levels:
+                svac=Set()
+                svac.data=[(0.0,vacuum),(vl,vacuum)]
+                svac.line_color=5
+                svac.legend=tr('Vacuum level')
+                self.world[0].append(svac)
+                if efermi is not None:
+                    sfermi=Set()
+                    sfermi.data=[(0.0,efermi),(vl,efermi)]
+                    sfermi.line_color=6
+                    sfermi.legend='E_F'
+                    self.world[0].append(sfermi)
+            for line in lines:
+                msg().message(line)
         self.world[0].viewAll()
         msg().step(0,1)
         msg().status("OK")

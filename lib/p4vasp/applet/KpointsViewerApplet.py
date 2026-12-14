@@ -33,6 +33,9 @@ from OpenGL.raw.GLUT import glutDestroyWindow as destroy_glut_window
 from OpenGL import contextdata
 from p4vasp.Dyna import DynaListener,dynaPublisher
 from p4vasp.gtk3 import GLib
+from p4vasp import brillouin
+from p4vasp.i18n import tr
+import os
 
 class KpointsViewerApplet(Applet,DynaListener):
     menupath=["Analysis","View k-points"]
@@ -40,6 +43,7 @@ class KpointsViewerApplet(Applet,DynaListener):
     paint=None
     SUPERCELL=1
     PRIMITIVE_CELL=2
+    BAND_PATH=3
 
     def __init__(self):
         Applet.__init__(self)
@@ -49,13 +53,18 @@ class KpointsViewerApplet(Applet,DynaListener):
         self._destroyed=False
         self._context=None
         self._menu=None
+        self.show_band_path=True
+        self.band_path=[]
         dynaPublisher().addListener(self)
     def dynaUpdated(self,dyna):
         self.dyna=dyna
         self.updateSystem()
 
     def dmenu(self,x):
-        print(("MENU",x))
+        if x==self.BAND_PATH:
+            self.show_band_path=not self.show_band_path
+            self.updateSystem()
+            return 0
         self.celltype = x
         self.updateSystem()
         return 0
@@ -83,6 +92,7 @@ class KpointsViewerApplet(Applet,DynaListener):
             self._menu=glutCreateMenu(self.dmenu)
             glutAddMenuEntry("Supercell", self.SUPERCELL)
             glutAddMenuEntry("Primitive cell", self.PRIMITIVE_CELL)
+            glutAddMenuEntry("Band path (KPOINTS) on/off", self.BAND_PATH)
             glutAttachMenu(GLUT_RIGHT_BUTTON)
 
             self.paint=paint
@@ -135,6 +145,22 @@ class KpointsViewerApplet(Applet,DynaListener):
         elif context:contextdata.cleanupContext(context)
         return False
 
+    def readBandPath(self):
+        """Segments [(k1, k2, label1, label2)] of a line-mode KPOINTS next to the calculation
+        (reciprocal coordinates of the calculation cell), as V2 Analysis > k-points."""
+        try:
+            folder=self.system.PATH
+        except Exception:
+            return []
+        path=os.path.join(folder,"KPOINTS") if folder else None
+        if not path or not os.path.isfile(path):
+            return []
+        try:
+            with open(path,encoding="utf-8",errors="replace") as handle:
+                return brillouin.parse_kpoints(handle.read())["path"]
+        except Exception:
+            return []
+
     def updateSystem(self,x=None):
         if self.celltype == self.SUPERCELL:
             msg().message("Show supercell")
@@ -147,6 +173,11 @@ class KpointsViewerApplet(Applet,DynaListener):
                 structure=self.system.INITIAL_STRUCTURE
                 self.celltype = self.SUPERCELL
 
+        # The band path is given in the reciprocal coordinates of the calculation cell,
+        # whichever zone is shown.
+        initial=self.system.INITIAL_STRUCTURE
+        initial.updateRecipBasis()
+        pb=[initial.rbasis[i]*10.0 for i in range(3)]
         structure.updateRecipBasis()
 
         BrillouinZone=ConvexShape()
@@ -162,6 +193,7 @@ class KpointsViewerApplet(Applet,DynaListener):
         paint.colorMaterial(Vector(0,1,0),"Green")
         paint.colorMaterial(Vector(0,0,1),"Blue")
         paint.colorMaterial(Vector(1,0.5,0),"Orange")
+        paint.colorMaterial(Vector(0.85,0.1,0.85),"Magenta")
         paint.background(Vector(0.4,0.4,0.7))
         paint.ambientLight(Vector(.5,.5,.5))
         paint.pointLight(Vector(-80,0,10),Vector(1,1,1))
@@ -184,6 +216,30 @@ class KpointsViewerApplet(Applet,DynaListener):
                 v1=b[0]*u1[0]+b[1]*u1[1]+b[2]*u1[2]
                 v2=b[0]*u2[0]+b[1]*u2[1]+b[2]*u2[2]
                 paint.line(v1,v2,material="Orange")
+
+        self.band_path=self.readBandPath()
+        paint.labels=[]
+        if self.show_band_path and self.band_path:
+            ends={}
+            for k1,k2,l1,l2 in self.band_path:
+                v1=pb[0]*float(k1[0])+pb[1]*float(k1[1])+pb[2]*float(k1[2])
+                v2=pb[0]*float(k2[0])+pb[1]*float(k2[1])+pb[2]*float(k2[2])
+                paint.cylinder(v1,v2,0.05,"Magenta")
+                for v,label in ((v1,l1),(v2,l2)):
+                    key=tuple(round(float(v[i]),5) for i in range(3))
+                    if key not in ends:
+                        ends[key]=label
+                        paint.sphere(v,0.08,"Magenta")
+                        if label:
+                            paint.labels.append((v,label))
+            names=[]
+            for k1,k2,l1,l2 in self.band_path:
+                if names and names[-1]!=(l1 or "?"):
+                    names[-1]+="|"+(l1 or "?")
+                elif not names:
+                    names.append(l1 or "?")
+                names.append(l2 or "?")
+            msg().message(tr("Band path from KPOINTS: %s")%"–".join(names))
 
         GN=0
         for i,j,k in self.indices():
