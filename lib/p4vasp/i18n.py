@@ -1,4 +1,4 @@
-"""Interface language for the GTK3 interface: English (built in) and ten translations.
+"""Interface language for the 1.x GTK3 and the V2 GTK4 interfaces: English (built in) and ten translations.
 
 Settings › General › Language stores a code from LANGUAGES in the general settings
 (~/.p4vasp/resources/general.json); the environment variable P4VASP_LANGUAGE
@@ -13,6 +13,10 @@ window titles, tooltips, combo entries, dialog buttons), so English needs no
 change anywhere. A string with %s / %d / %g / %.3f ... placeholders, or one
 ending in ': ' (a prefix joined to a value), also matches the filled-in text.
 Text the user types (entries, text views) and file contents are never touched.
+
+V2 (p4vasp.gtk4) calls tr('English text') explicitly where it shows text, with
+the same catalogs and setting; prepare_gtk4() only loads the font and sets the
+text direction (GTK4 widgets are not wrapped).
 
 P4VASP_I18N_MISSING=path appends shown English text without a translation to
 that file (one per line), to find what still needs translating.
@@ -34,7 +38,7 @@ _state = {}
 
 
 def language():
-    """'en' or 'zh_CN' (environment first, then Settings › General)."""
+    """A code from LANGUAGES (environment first, then Settings › General)."""
     if 'language' in _state:
         return _state['language']
     value = os.environ.get('P4VASP_LANGUAGE', '').strip()
@@ -66,6 +70,25 @@ def reset():
 def list_separator():
     """Separator for a short list shown in a sentence (Saved A and B)."""
     return {'en': ' and ', 'zh_CN': '、', 'zh_TW': '、', 'ja': '、', 'ar': '، '}.get(language(), ', ')
+
+
+def enumeration():
+    """Separator between items of a short list (.png、.svg in Chinese, .png, .svg in English)."""
+    return {'zh_CN': '、', 'zh_TW': '、', 'ja': '、', 'ar': '، '}.get(language(), ', ')
+
+
+_FULLWIDTH = (('; ', '；'), (': ', '：'), (', ', '，'), (' (', '（'), (')', '）'))
+
+
+def punct(text):
+    """A format made only of placeholders and punctuation ('%s: %s'), with Chinese
+    full-width punctuation in Chinese; not a catalog entry, so it never matches other text."""
+    if language() in ('zh_CN', 'zh_TW'):
+        for ascii_text, wide in _FULLWIDTH:
+            text = text.replace(ascii_text, wide)
+    elif language() == 'ar':
+        text = text.replace('; ', '؛ ').replace(', ', '، ')
+    return text
 
 
 def catalog_path(code='zh_CN'):
@@ -191,13 +214,9 @@ _ = tr
 
 
 # ---- GTK3 --------------------------------------------------------------------------------
-def install_gtk3(Gtk):
-    """Translate text given to GTK3 widgets, once per process; nothing happens in English."""
-    if _state.get('installed') or not active():
-        return False
-    _state['installed'] = True
+def _font_and_direction(Gtk):
     try:
-        from p4vasp.gtk3.community import load_chinese_font
+        from p4vasp.community_data import load_chinese_font
         load_chinese_font()  # bundled Noto Sans SC (also kana) on Linux / Windows; macOS has system CJK fonts
     except Exception:
         pass
@@ -206,6 +225,23 @@ def install_gtk3(Gtk):
             Gtk.Widget.set_default_direction(Gtk.TextDirection.RTL)
     except Exception:
         pass
+
+
+def prepare_gtk4(Gtk):
+    """V2: font and right-to-left direction for the chosen language, once per process."""
+    if _state.get('prepared') or not active():
+        return False
+    _state['prepared'] = True
+    _font_and_direction(Gtk)
+    return True
+
+
+def install_gtk3(Gtk):
+    """Translate text given to GTK3 widgets, once per process; nothing happens in English."""
+    if _state.get('installed') or not active():
+        return False
+    _state['installed'] = True
+    _font_and_direction(Gtk)
 
     def wrap_setter(cls, name, translate=tr):
         original = cls.__dict__.get(name) or getattr(cls, name, None)

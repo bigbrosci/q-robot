@@ -5,6 +5,7 @@ pasting into any chat): composition and cell by default, optionally the full
 POSCAR and the INCAR. Nothing is uploaded; phase 4 puts this into the AI panel.
 """
 from p4vasp.gtk4 import Adw, Gtk
+from p4vasp.i18n import tr
 
 
 def frame_source(view):
@@ -32,17 +33,16 @@ def incar_text(document):
 
 class ChatContextDialog(Adw.Dialog):
     def __init__(self, window):
-        super().__init__(title='复制给 AI 的结构摘要', content_width=680, content_height=620)
+        super().__init__(title=tr('Structure summary to copy to an AI'), content_width=680, content_height=620)
         self.window = window
         self.structure, self.source, self.incar = None, 'No structure loaded', None
         self.text = ''
         note = Gtk.Label(xalign=0, wrap=True,
-                         label='复制当前标签所显示结构的摘要，粘贴到 ChatGPT、Claude 等聊天里，再写你的问题。'
-                               '默认只有组成和晶胞，不含原子坐标；完整 POSCAR 更占 token。p4vasp 不上传任何内容。')
+                         label=tr('Copies a summary of the structure shown in the current tab; paste it into ChatGPT, Claude or another chat and add your question. By default only composition and cell, no atom coordinates; a full POSCAR uses more tokens. p4vasp uploads nothing.'))
         note.add_css_class('dim-label')
         group = Adw.PreferencesGroup()
-        self.full = Adw.SwitchRow(title='包含完整 POSCAR', subtitle='全部原子坐标（不含显示用的周期性副本）')
-        self.with_incar = Adw.SwitchRow(title='包含 INCAR', subtitle='计算的参数（vasprun.xml 或 INCAR 文件）')
+        self.full = Adw.SwitchRow(title=tr('Include full POSCAR'), subtitle=tr('All atom coordinates (without the periodic copies drawn for display)'))
+        self.with_incar = Adw.SwitchRow(title=tr('Include INCAR'), subtitle=tr('Calculation parameters (vasprun.xml or the INCAR file)'))
         for row in (self.full, self.with_incar):
             row.connect('notify::active', lambda *_: self.refresh())
             group.add(row)
@@ -52,9 +52,9 @@ class ChatContextDialog(Adw.Dialog):
         scroll.add_css_class('card')
         self.status = Gtk.Label(xalign=0, wrap=True, hexpand=True)
         self.status.add_css_class('dim-label')
-        refresh = Gtk.Button(icon_name='view-refresh-symbolic', tooltip_text='重新读取当前标签和帧')
+        refresh = Gtk.Button(icon_name='view-refresh-symbolic', tooltip_text=tr('Read the current tab and frame again'))
         refresh.connect('clicked', lambda *_: self.capture())
-        self.copy_button = Gtk.Button(label='复制')
+        self.copy_button = Gtk.Button(label=tr('Copy'))
         self.copy_button.add_css_class('suggested-action')
         self.copy_button.connect('clicked', lambda *_: self.copy())
         bottom = Gtk.Box(spacing=8)
@@ -105,17 +105,17 @@ class ChatContextDialog(Adw.Dialog):
             self.text = ''
             self.preview.get_buffer().set_text('')
             self.copy_button.set_sensitive(False)
-            self.status.set_text('做不出摘要：%s' % error)
+            self.status.set_text(tr('Cannot make the summary: %s') % error)
             return False
         self.preview.get_buffer().set_text(self.text)
         self.copy_button.set_sensitive(True)
-        missing = '；这个计算没有找到 INCAR' if self.with_incar.get_active() and incar is None else ''
-        self.status.set_text('%d 个字符（token 数取决于模型）%s。' % (len(self.text), missing))
+        missing = tr('; no INCAR found for this calculation') if self.with_incar.get_active() and incar is None else ''
+        self.status.set_text(tr('%d characters (the token count depends on the model)%s.') % (len(self.text), missing))
         return True
 
     def copy(self):
         if not self.text:
             return False
         self.get_clipboard().set(self.text)
-        self.toasts.add_toast(Adw.Toast(title='已复制。粘贴到聊天里，再写你的问题。', timeout=3))
+        self.toasts.add_toast(Adw.Toast(title=tr('Copied. Paste it into the chat and write your question.'), timeout=3))
         return True

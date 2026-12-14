@@ -4,6 +4,7 @@ The same readers as 1.x (`p4vasp.SystemPM.getSystem`); like the 1.x startup
 preview, the initial structure of each file is shown.
 """
 import json
+from p4vasp.i18n import tr
 import os
 from pathlib import Path
 
@@ -29,7 +30,7 @@ def load(path):
         system = XdatcarSystemPM(path)  # XDATCAR_p4vasp etc. (1.x knows only the exact name)
     structure = system.INITIAL_STRUCTURE
     if structure is None or not len(structure):
-        raise OpenError('不是可读的结构文件：%s' % path)
+        raise OpenError(tr('Not a readable structure file: %s') % path)
     data = structure_data(structure)
     return dict(path=path, title=title_for(path), system=system, structure=structure,
                 data=data, frames=frames(system), cache={('initial', 0): data})
@@ -43,7 +44,7 @@ def new_document(structure, title, folder=None):
     from p4vasp.mode_render import structure_data
     data = structure_data(structure)
     return dict(path=None, title=title, folder=folder, system=None, structure=structure, data=data,
-                frames=[('initial', '初始结构', 1)], cache={('initial', 0): data}, modified=True)
+                frames=[('initial', tr('Initial structure'), 1)], cache={('initial', 0): data}, modified=True)
 
 
 class MemorySystem:
@@ -55,7 +56,7 @@ class MemorySystem:
         self.FINAL_STRUCTURE = self.STRUCTURE_SEQUENCE_L[-1]
 
 
-def new_trajectory(structures, title, label, folder=None, end_labels=('初始结构', '最终结构')):
+def new_trajectory(structures, title, label, folder=None, end_labels=(tr('Initial structure'), tr('Last structure'))):
     """Unsaved document whose frames are initial, final and the whole sequence (label, n frames)."""
     system = MemorySystem(structures)
     document = new_document(system.INITIAL_STRUCTURE, title, folder)
@@ -72,7 +73,7 @@ def frames(system):
     relaxation sequence). A POSCAR folder has a final structure only when CONTCAR exists.
     """
     from p4vasp.SystemPM import OldSystemPM, PoscarSystemPM, XdatcarSystemPM, XMLSystemPM
-    found = [('initial', '初始结构', 1)]
+    found = [('initial', tr('Initial structure'), 1)]
     final = False
     if isinstance(system, (PoscarSystemPM, OldSystemPM)):
         final = os.path.isfile(os.path.join(system.PATH, 'CONTCAR'))
@@ -82,7 +83,7 @@ def frames(system):
         except Exception:
             final = False
     if final:
-        found.append(('final', '最终结构', 1))
+        found.append(('final', tr('Last structure'), 1))
     if isinstance(system, (XdatcarSystemPM, XMLSystemPM)):
         try:
             sequence = system.STRUCTURE_SEQUENCE_L
@@ -90,7 +91,7 @@ def frames(system):
         except Exception:
             count = 0
         if count > 1:
-            label = 'XDATCAR 轨迹' if isinstance(system, XdatcarSystemPM) else '离子步'
+            label = tr('XDATCAR trajectory') if isinstance(system, XdatcarSystemPM) else tr('Ionic steps')
             found.append(('sequence', label, count))
     return found
 
@@ -128,12 +129,12 @@ def summary(structure, data):
     lengths = [sum(x*x for x in vector)**.5 for vector in cell]
     a, b, c = cell
     volume = abs(a[0]*(b[1]*c[2]-b[2]*c[1])-a[1]*(b[0]*c[2]-b[2]*c[0])+a[2]*(b[0]*c[1]-b[1]*c[0]))
-    rows = [('原子数', str(len(symbols))),
-            ('元素', ' '.join('%s%d' % item for item in counts.items())),
-            ('晶格 a, b, c (Å)', ', '.join('%.3f' % x for x in lengths)),
-            ('体积 (Å³)', '%.2f' % volume)]
+    rows = [(tr('Number of atoms'), str(len(symbols))),
+            (tr('Elements'), ' '.join('%s%d' % item for item in counts.items())),
+            (tr('Lattice a, b, c (Å)'), ', '.join('%.3f' % x for x in lengths)),
+            (tr('Volume (Å³)'), '%.2f' % volume)]
     if data.get('constrained'):
-        rows.append(('固定原子', str(len(data['constrained']))))
+        rows.append((tr('Fixed atoms'), str(len(data['constrained']))))
     return rows
 
 

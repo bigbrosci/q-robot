@@ -8,10 +8,11 @@ from pathlib import Path
 import p4vasp
 from p4vasp import community_data as data
 from p4vasp.gtk4 import Adw, Gdk, GLib, Gtk
+from p4vasp.i18n import punct, tr
 from p4vasp.welcome_art import draw_welcome
 from gi.repository import GdkPixbuf  # noqa: E402  (2.0, required by community_data)
 
-HINT = '打开结构：点左上角“打开”、把文件或文件夹拖进窗口，或运行 p4v POSCAR'
+HINT = tr('Open a structure: click Open at the top left, drag files or folders into the window, or run p4v POSCAR')
 
 
 def daily_quote():
@@ -43,7 +44,7 @@ class WelcomeView(Gtk.DrawingArea):
 
     def _draw(self, area, cr, width, height):
         draw_welcome(self, cr, self.quote[0], self.quote[1], hint=HINT, qr_codes=self.qr_codes,
-                     badge_text='2', subtitle_text='VASP 可视化与分析')
+                     badge_text='2', subtitle_text=tr('VASP visualization and analysis'))
 
     def contact_at(self, x, y):
         for left, top, w, h, index in self.welcome_qr_boxes:
@@ -83,7 +84,7 @@ def _card(name, detail, filename, crop, size):
     box.copy_button = None
     number = data.QQ_NUMBERS.get(filename)
     if number:
-        button = Gtk.Button(label='复制群号 '+number, halign=Gtk.Align.CENTER)
+        button = Gtk.Button(label=tr('Copy group number ')+number, halign=Gtk.Align.CENTER)
         button.add_css_class('pill')
         button.connect('clicked', lambda b: _copy(b, number))
         box.append(button)
@@ -115,7 +116,7 @@ def contact_dialog(title):
 def community_dialog():
     """帮助与社区: every contact in CONTACTS, with group numbers to copy."""
     data.load_chinese_font()
-    dialog = Adw.Dialog(title='帮助与社区', content_width=860, content_height=620)
+    dialog = Adw.Dialog(title=tr('Help and community'), content_width=860, content_height=620)
     flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=5,
                        min_children_per_line=2, row_spacing=18, column_spacing=18, homogeneous=True)
     for margin in ('top', 'bottom', 'start', 'end'):
@@ -136,8 +137,8 @@ def community_dialog():
 
 def tutorial_dialog():
     """使用教程: links to the author's website (.com, and .cn for China)."""
-    dialog = Adw.AlertDialog(heading='p4vasp 使用教程',
-                             body='使用教程与更新说明在作者网站，点击链接用默认浏览器打开。')
+    dialog = Adw.AlertDialog(heading=tr('p4vasp tutorials'),
+                             body=tr("Tutorials and release notes are on the author's website; click the link to open it in your default browser."))
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
     dialog.links = []
     for url, text in data.WEBSITES:
@@ -145,7 +146,7 @@ def tutorial_dialog():
         box.append(link)
         dialog.links.append(link)
     dialog.set_extra_child(box)
-    dialog.add_response('close', '关闭')
+    dialog.add_response('close', tr('Close'))
     return dialog
 
 
@@ -155,10 +156,10 @@ def acknowledgments():
     rows = json.loads((Path(p4vasp.p4vasp_home)/'data/acknowledgments.json').read_text(encoding='utf-8'))
     lines = []
     for row in sorted(rows, key=lambda r: r.get('date', '')):
-        parts = [part for part in (('捐款 '+row['donate']) if row.get('donate') else '',
-                                   ('建议：'+row['suggestion']) if row.get('suggestion') else '') if part]
-        qq = '（QQ %s）' % row['qq'] if row.get('qq') else ''
-        lines.append('%s%s — %s，%s' % (row.get('who', ''), qq, '；'.join(parts), row.get('date', '')))
+        parts = [part for part in ((tr('Donation ')+row['donate']) if row.get('donate') else '',
+                                   (tr('Suggestion: ')+row['suggestion']) if row.get('suggestion') else '') if part]
+        qq = tr(' (QQ %s)') % row['qq'] if row.get('qq') else ''
+        lines.append(punct('%s%s — %s, %s') % (row.get('who', ''), qq, punct('; ').join(parts), row.get('date', '')))
     return lines
 
 
@@ -166,19 +167,19 @@ def about_dialog():
     """关于: version, authors and credits (p4vasp.about, as 1.x), GPL, and the 1.x Acknowledgment table."""
     from p4vasp import about
     from p4vasp.version import VERSION as version
-    dialog = Adw.AboutDialog(application_name='p4vasp', version=version+'（V2 开发版）',
-                             comments='VASP 可视化与分析', website=about.HOMEPAGE,
+    dialog = Adw.AboutDialog(application_name='p4vasp', version=version+tr(' (V2 development version)'),
+                             comments=tr('VASP visualization and analysis'), website=about.HOMEPAGE,
                              issue_url='https://github.com/p4vasp/p4vasp/issues',
                              developer_name='Bigbrosci', developers=['Bigbrosci', 'Whitehare2023'],
                              copyright=GLib.markup_escape_text('%s\n%s' % (about.ORIGINAL_NOTICE, about.NEW_NOTICE)),  # shown as markup
                              license_type=Gtk.License.GPL_2_0, application_icon='applications-science',
-                             debug_info='p4vasp 主目录：%s\n源码：%s' % (p4vasp.p4vasp_home, about.SOURCE))
-    dialog.add_credit_section('原项目（http://www.p4vasp.at）', ['Orest Dubay'])
-    dialog.add_credit_section('Python 3 移植', ['Bigbrosci', 'Whitehare2023'])
+                             debug_info=tr('p4vasp home: %s\nSource: %s') % (p4vasp.p4vasp_home, about.SOURCE))
+    dialog.add_credit_section(tr('Original project (http://www.p4vasp.at)'), ['Orest Dubay'])
+    dialog.add_credit_section(tr('Python 3 port'), ['Bigbrosci', 'Whitehare2023'])
     try:
         dialog.acknowledgments = acknowledgments()
     except Exception:
         dialog.acknowledgments = []
     if dialog.acknowledgments:
-        dialog.add_acknowledgement_section('感谢捐款支持和提出建议的朋友', dialog.acknowledgments)
+        dialog.add_acknowledgement_section(tr('Thanks to everyone who donated or made suggestions'), dialog.acknowledgments)
     return dialog

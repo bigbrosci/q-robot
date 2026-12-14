@@ -11,9 +11,10 @@ import math
 from pathlib import Path
 
 from p4vasp.gtk4 import Adw, Gdk, Gio, GLib, Gtk
+from p4vasp.i18n import punct, tr
 
-APPEARANCES = (('light', '浅色'), ('dark', '深色'), ('system', '跟随系统'))
-ACCENT_NAMES = {'blue': '蓝', 'pink': '粉', 'purple': '紫', 'green': '绿', 'orange': '橙', 'teal': '青'}
+APPEARANCES = (('light', tr('Light')), ('dark', tr('Dark')), ('system', tr('Follow system')))
+ACCENT_NAMES = {'blue': tr('Blue'), 'pink': tr('Pink'), 'purple': tr('Purple'), 'green': tr('Green'), 'orange': tr('Orange'), 'teal': tr('Teal')}
 SAVE_DELAY = 600  # ms after the last sphere-size step before writing the file
 
 
@@ -40,23 +41,23 @@ def redraw(widget):
 def chinese_error(error):
     text = str(error)
     if text.startswith('Sphere size must be'):
-        return '球大小要在 %s 之间。' % text.split('be ', 1)[1].rstrip('.')
+        return tr('Sphere size must be within %s.') % text.split('be ', 1)[1].rstrip('.')
     return text
 
 
 class GeneralPage(Adw.PreferencesPage):
     def __init__(self, owner):
-        super().__init__(title='常规', icon_name='preferences-system-symbolic')
+        super().__init__(title=tr('General'), icon_name='preferences-system-symbolic')
         self.owner, self.store = owner, owner.store
         self._loading = False
         self._sphere_timer = 0
 
-        group = Adw.PreferencesGroup(title='外观')
-        self.theme_row = Adw.ComboRow(title='主题', subtitle='整个窗口和结构视图的颜色',
+        group = Adw.PreferencesGroup(title=tr('Appearance'))
+        self.theme_row = Adw.ComboRow(title=tr('Theme'), subtitle=tr('Colors of the whole window and the structure views'),
                                       model=Gtk.StringList.new([text for _, text in APPEARANCES]))
         self.theme_row.connect('notify::selected', lambda *_: self.theme_changed())
         group.add(self.theme_row)
-        self.accent_row = Adw.ActionRow(title='强调色', subtitle='按钮、选中项和结构视图背景的色调')
+        self.accent_row = Adw.ActionRow(title=tr('Accent color'), subtitle=tr('Tint of buttons, selected items and the structure view background'))
         box = Gtk.Box(spacing=4, valign=Gtk.Align.CENTER)
         self.accent_buttons = {}
         first = None
@@ -75,24 +76,30 @@ class GeneralPage(Adw.PreferencesPage):
             box.append(button)
         self.accent_row.add_suffix(box)
         group.add(self.accent_row)
+        from p4vasp.i18n import LANGUAGES
+        self.language_row = Adw.ComboRow(title=tr('Language'),
+                                         subtitle=tr('Language of menus, panels and messages. Applies when p4vasp starts again.'),
+                                         model=Gtk.StringList.new([name for _, name in LANGUAGES]))
+        self.language_row.connect('notify::selected', lambda *_: self.language_changed())
+        group.add(self.language_row)
         self.add(group)
 
-        group = Adw.PreferencesGroup(title='结构显示')
+        group = Adw.PreferencesGroup(title=tr('Structure display'))
         from p4vasp.resource_data import SPHERE_SIZE_RANGE
         low, high = SPHERE_SIZE_RANGE
         self.sphere_row = Adw.SpinRow.new_with_range(low, high, .1)
         self.sphere_row.set_digits(1)
-        self.sphere_row.set_title('默认球大小（×）')
-        self.sphere_row.set_subtitle('新打开的结构使用；“显示”页的球大小滑块仍只改当前标签')
+        self.sphere_row.set_title(tr('Default sphere size (×)'))
+        self.sphere_row.set_subtitle(tr('Used for newly opened structures; the sphere slider on the Display page still changes only the current tab'))
         self.sphere_row.connect('notify::value', lambda *_: self.sphere_changed())
         group.add(self.sphere_row)
         self.add(group)
 
-        group = Adw.PreferencesGroup(title='POTCAR', description='生成 POTCAR 时默认用的赝势库；“自动”= 在 database/ 下自动找。')
-        self.library_row = Adw.ActionRow(title='库文件夹', subtitle_selectable=True)
-        browse = Gtk.Button(label='浏览…', valign=Gtk.Align.CENTER)
+        group = Adw.PreferencesGroup(title='POTCAR', description=tr('Pseudopotential library used by default when writing POTCAR; Auto = search under database/.'))
+        self.library_row = Adw.ActionRow(title=tr('Library folder'), subtitle_selectable=True)
+        browse = Gtk.Button(label=tr('Browse…'), valign=Gtk.Align.CENTER)
         browse.connect('clicked', lambda *_: self.browse())
-        self.auto_button = Gtk.Button(label='自动', valign=Gtk.Align.CENTER, tooltip_text='清空：在 database/ 下自动找库')
+        self.auto_button = Gtk.Button(label=tr('Auto'), valign=Gtk.Align.CENTER, tooltip_text=tr('Clear: find the library under database/ automatically'))
         self.auto_button.connect('clicked', lambda *_: self.set_library(''))
         self.library_row.add_suffix(browse)
         self.library_row.add_suffix(self.auto_button)
@@ -100,8 +107,7 @@ class GeneralPage(Adw.PreferencesPage):
         self.add(group)
 
         group = Adw.PreferencesGroup(title='Materials Project',
-                                     description='建模 › 体相 › Materials Project 导入用。只存在你自己可读的一个文件里，'
-                                                 '不进 Git、备份或生成的文件夹。')
+                                     description=tr('Used by Model › Bulk › Materials Project import. Stored in one file only you can read; never in Git, backups or generated folders.'))
         self.key_row = Adw.PasswordEntryRow(title='API key', show_apply_button=True)
         self.key_row.connect('apply', lambda *_: self.save_key())
         self.key_row.connect('changed', lambda *_: self.describe_key())
@@ -112,8 +118,7 @@ class GeneralPage(Adw.PreferencesPage):
         group.add(self.key_info)
         self.add(group)
 
-        group = Adw.PreferencesGroup(description='个人设置保存在 ~/.p4vasp/resources（key 在 ~/.p4vasp/mp_api_key），'
-                                                 '更新 p4vasp 不会覆盖。每次保存前的文件备份在 ~/.p4vasp/backups。')
+        group = Adw.PreferencesGroup(description=tr('Personal settings are kept in ~/.p4vasp/resources (the key in ~/.p4vasp/mp_api_key) and survive p4vasp updates. A backup of each file before saving is in ~/.p4vasp/backups.'))
         self.add(group)
         self.load()
 
@@ -128,6 +133,10 @@ class GeneralPage(Adw.PreferencesPage):
             self.theme_row.set_selected(names.index(appearance) if appearance in names else 0)
             accent = values.get('accent', general_settings.DEFAULT_ACCENT)
             self.accent_buttons.get(accent, self.accent_buttons['blue']).set_active(True)
+            from p4vasp.i18n import LANGUAGES
+            codes = [code for code, _ in LANGUAGES]
+            language = values.get('language', 'en')
+            self.language_row.set_selected(codes.index(language) if language in codes else 0)
             self.sphere_row.set_value(float(values.get('sphere_size', general_settings.DEFAULT_SPHERE_SIZE)))
             self.potcar_text, self.potcar_original = self.store.read('potcar')
             self.library = json.loads(self.potcar_text)['library']
@@ -143,10 +152,17 @@ class GeneralPage(Adw.PreferencesPage):
         try:
             general_settings.save(self.store, values)
         except Exception as error:
-            self.owner.toast('没有保存：%s' % chinese_error(error))
+            self.owner.toast(tr('Not saved: %s') % chinese_error(error))
             self.load()
             return False
         return True
+
+    def language_changed(self):
+        if self._loading:
+            return
+        from p4vasp.i18n import LANGUAGES
+        if self.save(language=LANGUAGES[self.language_row.get_selected()][0]):
+            self.owner.toast(tr('Restart p4vasp to apply the language.'))
 
     def theme_changed(self):
         if self._loading:
@@ -189,7 +205,7 @@ class GeneralPage(Adw.PreferencesPage):
         except Exception:
             current = None
         if size != current and self.save(sphere_size=size):
-            self.owner.toast('默认球大小 %.1f×：新打开的结构使用。' % size)
+            self.owner.toast(tr('Default sphere size %.1f×: used for newly opened structures.') % size)
         return GLib.SOURCE_REMOVE
 
     # ---- POTCAR library ----------------------------------------------------------------
@@ -202,18 +218,18 @@ class GeneralPage(Adw.PreferencesPage):
         from p4vasp.potcar import choose_library, potentials
         from p4vasp.gtk4.input_panel import label_of
         value = self.library if value is None else value
-        mode = '自动' if not value else '指定'
+        mode = tr('Auto') if not value else tr('Chosen')
         try:
             folder = choose_library(self.library_config(value))
-            self.library_row.set_subtitle('%s：%s — %s，%d 个势' % (mode, folder, label_of(folder), len(potentials(folder))))
+            self.library_row.set_subtitle(tr('%s: %s — %s, %d potentials') % (mode, folder, label_of(folder), len(potentials(folder))))
             return folder
         except Exception as error:
-            self.library_row.set_subtitle('%s：不可用（%s）' % (mode, chinese_library_error(error)))
+            self.library_row.set_subtitle(tr('%s: unavailable (%s)') % (mode, chinese_library_error(error)))
             return None
 
     def browse(self):
         from p4vasp.potcar import library_root
-        dialog = Gtk.FileDialog(title='选择 POTCAR 库文件夹', modal=True)
+        dialog = Gtk.FileDialog(title=tr('Choose the POTCAR library folder'), modal=True)
         start = Path(self.library).expanduser() if self.library else library_root()
         if start.is_dir():
             dialog.set_initial_folder(Gio.File.new_for_path(str(start)))
@@ -231,7 +247,7 @@ class GeneralPage(Adw.PreferencesPage):
     def set_library(self, value):
         """Save the library folder ('' = automatic) if it holds element/POTCAR folders."""
         if value and self.describe_library(value) is None:
-            self.owner.toast('没有保存：选一个含 元素/POTCAR 子文件夹的库，或点“自动”。')
+            self.owner.toast(tr('Not saved: choose a library with element/POTCAR subfolders, or click Auto.'))
             self.describe_library()
             return False
         config = self.library_config(value)
@@ -241,11 +257,11 @@ class GeneralPage(Adw.PreferencesPage):
         try:
             self.store.save('potcar', json.dumps(config, ensure_ascii=False, indent=2)+'\n', self.potcar_original)
         except Exception as error:
-            self.owner.toast('没有保存：%s' % error)
+            self.owner.toast(tr('Not saved: %s') % error)
             self.load()
             return False
         self.load()
-        self.owner.toast('POTCAR 库已保存。')
+        self.owner.toast(tr('POTCAR library saved.'))
         self.owner.potcar_changed()
         return True
 
@@ -257,18 +273,18 @@ class GeneralPage(Adw.PreferencesPage):
             try:
                 mp_key.validate(text)
             except ValueError:
-                self.key_info.set_text('key 只能含字母、数字、_ 和 -，长 8–128 个字符。')
+                self.key_info.set_text(tr('The key may contain only letters, digits, _ and -, 8–128 characters long.'))
                 return
-            state = '已保存' if text == self.mp_saved else '还没保存：按回车或右边的 ✓ 保存'
-            self.key_info.set_text('key %s（%s），保存在 %s。' % (mp_key.masked(text), state, mp_key.key_path()))
+            state = tr('saved') if text == self.mp_saved else tr('not saved yet: press Enter or ✓ on the right to save')
+            self.key_info.set_text(tr('Key %s (%s), stored in %s.') % (mp_key.masked(text), state, mp_key.key_path()))
             return
         key, source = mp_key.load()
         if source.startswith(('MP_', 'PMG_')):
-            self.key_info.set_text('没有保存 key；在用环境变量 %s（%s）。' % (source, mp_key.masked(key)))
+            self.key_info.set_text(tr('No saved key; using the %s environment variable (%s).') % (source, mp_key.masked(key)))
         elif self.mp_saved:
-            self.key_info.set_text('按回车或 ✓ 删除已保存的 key。')
+            self.key_info.set_text(tr('Press Enter or ✓ to delete the saved key.'))
         else:
-            self.key_info.set_text('没有 key：在 materialsproject.org 登录后的 Dashboard / API 页复制，粘贴到这里再按回车。')
+            self.key_info.set_text(tr('No key: copy it from the Dashboard / API page after signing in at materialsproject.org, paste it here and press Enter.'))
 
     def save_key(self):
         from p4vasp import mp_key
@@ -281,11 +297,11 @@ class GeneralPage(Adw.PreferencesPage):
                 mp_key.validate(key)
             mp_key.save(key)
         except Exception as error:
-            self.owner.toast('没有保存：%s' % error)
+            self.owner.toast(tr('Not saved: %s') % error)
             self.describe_key()
             return False
         self.mp_saved = mp_key.saved_key()
-        self.owner.toast('Materials Project key 已保存。' if key else '已删除保存的 Materials Project key。')
+        self.owner.toast(tr('Materials Project key saved.') if key else tr('Saved Materials Project key deleted.'))
         self.describe_key()
         return True
 
@@ -293,10 +309,10 @@ class GeneralPage(Adw.PreferencesPage):
 def chinese_library_error(error):
     text = str(error)
     if text.startswith('Several libraries found'):
-        return '找到多个库，请点“浏览…”选一个'
-    for english, chinese in (('No POTCAR library. Copy element/POTCAR folders into ', '没有 POTCAR 库：把 元素/POTCAR 文件夹复制到 '),
-                             ('No element/POTCAR files in ', '这里没有 元素/POTCAR 文件：'),
-                             ('Library not found: ', '找不到库：')):
+        return tr('Several libraries found; click Browse… to choose one')
+    for english, chinese in (('No POTCAR library. Copy element/POTCAR folders into ', tr('No POTCAR library: copy element/POTCAR folders into ')),
+                             ('No element/POTCAR files in ', tr('No element/POTCAR files here: ')),
+                             ('Library not found: ', tr('Library not found: '))):
         if text.startswith(english):
             return chinese+text[len(english):]
     return text
@@ -310,14 +326,14 @@ def tile_color(record):
 
 class ElementsPage(Adw.PreferencesPage):
     def __init__(self, owner):
-        super().__init__(title='元素', icon_name='view-grid-symbolic')
+        super().__init__(title=tr('Elements'), icon_name='view-grid-symbolic')
         self.owner, self.store = owner, owner.store
         self.editor = None
         self.buttons = {}
         self.colors = {}
         self.provider = Gtk.CssProvider()
-        group = Adw.PreferencesGroup(title='元素',
-                                     description='点一个元素，改它的质量、显示半径、颜色、默认 MAGMOM / U / J 和默认 POTCAR。')
+        group = Adw.PreferencesGroup(title=tr('Elements'),
+                                     description=tr('Click an element to change its mass, display radius, color, default MAGMOM / U / J and default POTCAR.'))
         self.status = Gtk.Label(xalign=0, wrap=True, margin_bottom=6)
         self.status.add_css_class('dim-label')
         group.add(self.status)
@@ -354,7 +370,7 @@ class ElementsPage(Adw.PreferencesPage):
         except Exception as error:
             for button in self.buttons.values():
                 button.set_sensitive(False)
-            self.status.set_text('读不了元素数据：%s' % error)
+            self.status.set_text(tr('Cannot read element data: %s') % error)
             return False
         css = []
         for record in data.catalog['elements']:
@@ -367,12 +383,12 @@ class ElementsPage(Adw.PreferencesPage):
             missing = any(record[field] is None for field in ('red', 'green', 'blue'))
             button = self.buttons[symbol]
             button.set_sensitive(True)
-            button.set_tooltip_text('%s（%d 号）\n%s\n点击修改' % (symbol, record['number'],
-                                    '没有设颜色，显示为灰色' if missing else 'RGB %s' % ', '.join(str(round(v*255)) for v in color)))
+            button.set_tooltip_text(tr('%s (No. %d)\n%s\nClick to edit') % (symbol, record['number'],
+                                    tr('No color set; shown in grey') if missing else 'RGB %s' % ', '.join(str(round(v*255)) for v in color)))
         self.provider.load_from_string('\n'.join(css)) if hasattr(self.provider, 'load_from_string') \
             else self.provider.load_from_data('\n'.join(css), -1)
         self.data = data
-        self.status.set_text('118 个元素，格子颜色 = 结构里原子的颜色。保存后新打开的结构和已打开的标签都会用新的颜色和半径。')
+        self.status.set_text(tr('118 elements; the cell color is the atom color in structures. After saving, new structures and open tabs use the new colors and radii.'))
         return True
 
     def open_element(self, symbol):
@@ -382,7 +398,7 @@ class ElementsPage(Adw.PreferencesPage):
         try:
             self.editor = ElementEditor(self, symbol)
         except Exception as error:
-            self.owner.toast('打不开 %s：%s' % (symbol, error))
+            self.owner.toast(tr('Cannot open %s: %s') % (symbol, error))
             return None
         self.editor.connect('closed', self.editor_closed)
         self.editor.present(self.owner.parent_window())
@@ -396,19 +412,19 @@ class ElementsPage(Adw.PreferencesPage):
         self.load()
         if changed:
             self.owner.elements_changed()
-            self.owner.toast('已保存 %s。' % symbol)
+            self.owner.toast(tr('Saved %s.') % symbol)
         else:
-            self.owner.toast('%s 没有改动。' % symbol)
+            self.owner.toast(tr('%s has no changes.') % symbol)
 
 
 class ElementEditor(Adw.Dialog):
     """One element: mass, display radius, color, MAGMOM / U / J defaults and default POTCAR (as 1.x)."""
-    FIELDS = ((2, '质量（u）', ''), (3, '显示半径（Å）', '只改显示的球大小，不改成键判断'),
-              (7, '默认 MAGMOM（μB）', 'INCAR 生成器用'), (8, '默认 U（eV）', 'INCAR 生成器用'), (9, '默认 J（eV）', 'INCAR 生成器用'))
+    FIELDS = ((2, tr('Mass (u)'), ''), (3, tr('Display radius (Å)'), tr('Changes only the drawn sphere size, not bond detection')),
+              (7, tr('Default MAGMOM (μB)'), tr('Used by the INCAR generator')), (8, tr('Default U (eV)'), tr('Used by the INCAR generator')), (9, tr('Default J (eV)'), tr('Used by the INCAR generator')))
 
     def __init__(self, page, symbol):
         from p4vasp.element_data import ElementData, NUMBERS
-        super().__init__(title='%s（%d 号）' % (symbol, NUMBERS[symbol]), content_width=520, content_height=640)
+        super().__init__(title=tr('%s (No. %d)') % (symbol, NUMBERS[symbol]), content_width=520, content_height=640)
         self.page, self.symbol = page, symbol
         self.store = page.store
         self.data = ElementData(self.store)
@@ -417,21 +433,21 @@ class ElementEditor(Adw.Dialog):
         self._syncing = False
 
         header = Adw.HeaderBar(show_start_title_buttons=False, show_end_title_buttons=False)
-        cancel = Gtk.Button(label='取消')
+        cancel = Gtk.Button(label=tr('Cancel'))
         cancel.connect('clicked', lambda *_: self.close())
-        self.save_button = Gtk.Button(label='保存')
+        self.save_button = Gtk.Button(label=tr('Save'))
         self.save_button.add_css_class('suggested-action')
         self.save_button.connect('clicked', lambda *_: self.save())
         header.pack_start(cancel)
         header.pack_end(self.save_button)
 
         prefs = Adw.PreferencesPage()
-        group = Adw.PreferencesGroup(title='数据', description='留空 = 未设置。')
+        group = Adw.PreferencesGroup(title=tr('Data'), description=tr('Empty = not set.'))
         self.fields = {}
         for column, title, tip in self.FIELDS[:2]:
             group.add(self.entry_row(column, title, tip))
-        self.color_row = Adw.ActionRow(title='颜色', subtitle='R G B（0–255）')
-        self.color_button = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog(with_alpha=False, title='%s 的颜色' % symbol),
+        self.color_row = Adw.ActionRow(title=tr('Color'), subtitle=tr('R G B (0–255)'))
+        self.color_button = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog(with_alpha=False, title=tr('Color of %s') % symbol),
                                                   valign=Gtk.Align.CENTER)
         for column in (4, 5, 6):
             entry = Gtk.Entry(text=self.original[column], width_chars=3, max_width_chars=3, valign=Gtk.Align.CENTER,
@@ -507,7 +523,7 @@ class ElementEditor(Adw.Dialog):
                 try:
                     rows[self.index][column] = check_value(column, field.get_text())
                 except (ValueError, OverflowError) as error:
-                    raise ValueError('%s：%s' % (COLUMNS[column], chinese_value_error(error))) from None
+                    raise ValueError(punct('%s: %s') % (COLUMNS[column], chinese_value_error(error))) from None
             self.potential.validate()
             previous = [row[:] for row in self.data.rows]
             backups = self.data.save(rows)
@@ -517,11 +533,11 @@ class ElementEditor(Adw.Dialog):
                 try:
                     self.data.save(previous)
                 except Exception as rollback:
-                    raise RuntimeError('没有存完整，请用备份恢复：%s；%s' % (backups, rollback)) from error
+                    raise RuntimeError(tr('Not fully saved; restore from the backup: %s; %s') % (backups, rollback)) from error
                 raise
             changed = bool(backups) or result is not None
         except Exception as error:
-            self.error.set_text('没有保存：%s' % error)
+            self.error.set_text(tr('Not saved: %s') % error)
             return False
         self.page.editor = None  # 'closed' can come later (animation)
         self.close()
@@ -531,14 +547,14 @@ class ElementEditor(Adw.Dialog):
 
 def chinese_value_error(error):
     text = str(error)
-    table = {'Use a finite number.': '要填有限的数字。',
-             'Mass, radius and RGB must be nonnegative.': '质量、半径和 RGB 不能是负数。',
-             'Atomic mass must be positive.': '质量要大于 0。',
-             'RGB values must be integers between 0 and 255.': 'RGB 要填 0–255 的整数。'}
+    table = {'Use a finite number.': tr('Enter a finite number.'),
+             'Mass, radius and RGB must be nonnegative.': tr('Mass, radius and RGB cannot be negative.'),
+             'Atomic mass must be positive.': tr('Mass must be greater than 0.'),
+             'RGB values must be integers between 0 and 255.': tr('RGB must be integers from 0 to 255.')}
     if text in table:
         return table[text]
     if text.startswith('could not convert string to float'):
-        return '要填数字。'
+        return tr('Enter a number.')
     return text
 
 
@@ -546,7 +562,7 @@ class PotcarChoice(Adw.PreferencesGroup):
     """默认 POTCAR of one element in the library chosen on 常规 (1.x ElementPotential)."""
 
     def __init__(self, store, symbol):
-        super().__init__(title='默认 POTCAR')
+        super().__init__(title=tr('Default POTCAR'))
         from p4vasp.potcar import settings
         self.store, self.symbol = store, symbol
         self.config = settings(store)
@@ -574,22 +590,22 @@ class PotcarChoice(Adw.PreferencesGroup):
             choices = [name for name in potentials(self.folder) if check_name(name) == self.symbol]
         except (OSError, ValueError) as error:
             self.folder = None
-            self.set_description('没有可用的 POTCAR 库（在“常规”页选库）：%s' % error)
+            self.set_description(tr('No usable POTCAR library (choose one on the General page): %s') % error)
             return
-        recommendation = self.config['recommendation']['standard'].get(self.symbol, '未列出')
-        self.set_description('库：%s — %s\nVASP 官方标准 DFT 推荐：%s' % (self.folder, label_of(self.folder), recommendation))
+        recommendation = self.config['recommendation']['standard'].get(self.symbol, tr('Not listed'))
+        self.set_description(tr('Library: %s — %s\nVASP recommended for standard DFT: %s') % (self.folder, label_of(self.folder), recommendation))
         default = preferred(self.config, self.folder, self.symbol)
         for name in choices:
-            button = Gtk.ToggleButton(label=name, tooltip_text='选 %s 作默认，点“保存”后生效' % name)
+            button = Gtk.ToggleButton(label=name, tooltip_text=tr('%s chosen as default; click Save to apply') % name)
             button.connect('toggled', self.toggled, name)
             self.buttons[name] = button
             self.flow.append(button)
         if default in self.buttons:
             self.buttons[default].set_active(True)
         if not choices:
-            self.metadata.set_text('这个库里没有该元素的势。')
+            self.metadata.set_text(tr('This library has no potential for this element.'))
         elif default not in choices:
-            self.metadata.set_text('默认的势这个库里没有，请选一个。')
+            self.metadata.set_text(tr('The default potential is not in this library; choose one.'))
 
     def toggled(self, button, name):
         if self._selecting:
@@ -621,7 +637,7 @@ class PotcarChoice(Adw.PreferencesGroup):
         if not self.selected:
             return None
         if self.store.read('potcar')[1] != self.expected:
-            raise ValueError('POTCAR 设置在别处改过了，请关掉这个窗口重新打开。')
+            raise ValueError(tr('The POTCAR settings were changed elsewhere; close this window and open it again.'))
         read_potential(potentials(self.folder)[self.selected], self.selected)
         return self.selected
 
@@ -643,7 +659,7 @@ class SettingsDialog(Adw.PreferencesDialog):
     """主菜单 › 设置… (Ctrl+,): 常规 and 元素 pages."""
 
     def __init__(self, window, store=None):
-        super().__init__(title='设置', content_width=900, content_height=680)
+        super().__init__(title=tr('Settings'), content_width=900, content_height=680)
         from p4vasp.resource_data import ResourceStore
         self.window = window
         self.store = store or ResourceStore()

@@ -6,19 +6,20 @@ a script that re-renders the picture with `p4v` (`p4vasp.render_recipe`). The
 camera comes from `p4vasp.view_export`. Rendering runs in a worker thread.
 """
 import tempfile
+from p4vasp.i18n import enumeration, tr
 from pathlib import Path
 from threading import Event, Thread
 
 from p4vasp.gtk4 import Adw, Gdk, Gio, GLib, Gtk
 
-MODELS = (('spheres', '球'), ('ball-stick', '球棍'), ('stick', '棍'), ('space-filling', '空间填充'))
-MATERIALS = (('matte', '哑光'), ('classic', '经典'), ('glossy', '光泽'))
+MODELS = (('spheres', tr('Balls')), ('ball-stick', tr('Ball and stick')), ('stick', tr('Sticks')), ('space-filling', tr('Space filling')))
+MATERIALS = (('matte', tr('Matte')), ('classic', tr('Classic')), ('glossy', tr('Glossy')))
 PREVIEW_WIDTH = 520
 
 
 class ExportDialog(Adw.Dialog):
     def __init__(self, window, view):
-        super().__init__(title='导出图片', content_width=600, content_height=720)
+        super().__init__(title=tr('Export image'), content_width=600, content_height=720)
         self.window, self.view = window, view
         self.busy = False
         self.cancel = Event()
@@ -29,7 +30,7 @@ class ExportDialog(Adw.Dialog):
 
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin_top=12, margin_bottom=12,
                       margin_start=12, margin_end=12)
-        intro = Gtk.Label(label='当前视角 · 透明背景 PNG · 旁边另存可重放的脚本', xalign=0, wrap=True)
+        intro = Gtk.Label(label=tr('Current view · PNG with transparent background · a replay script saved beside it'), xalign=0, wrap=True)
         intro.add_css_class('dim-label')
         box.append(intro)
         group = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
@@ -43,10 +44,10 @@ class ExportDialog(Adw.Dialog):
         self.brightness = Gtk.SpinButton.new_with_range(.1, 2., .05)
         self.brightness.set_digits(2)
         self.brightness.set_value(1.)
-        for label, widget, subtitle in (('模型', self.model, ''), ('材质', self.material, ''),
-                                        ('宽度 (px)', self.width, '高度按视图的宽高比'),
-                                        ('质量', self.quality, '超采样倍数，越高越平滑也越慢'),
-                                        ('亮度', self.brightness, '')):
+        for label, widget, subtitle in ((tr('Model'), self.model, ''), (tr('Material'), self.material, ''),
+                                        (tr('Width (px)'), self.width, tr("Height follows the view's aspect ratio")),
+                                        (tr('Quality'), self.quality, tr('Supersampling factor; higher is smoother and slower')),
+                                        (tr('Brightness'), self.brightness, '')):
             widget.set_valign(Gtk.Align.CENTER)
             row = Adw.ActionRow(title=label, subtitle=subtitle)
             row.add_suffix(widget)
@@ -62,17 +63,17 @@ class ExportDialog(Adw.Dialog):
         self.status.add_css_class('dim-label')
         box.append(self.status)
         line = Gtk.Box(spacing=6)
-        self.command = Gtk.Entry(editable=False, hexpand=True, placeholder_text='导出后这里显示重放命令')
-        self.command.set_tooltip_text('用保存的结构快照和视角重新生成这张图；批量出图时替换其中的输入文件')
-        self.copy_button = Gtk.Button(label='复制命令', sensitive=False)
+        self.command = Gtk.Entry(editable=False, hexpand=True, placeholder_text=tr('The replay command appears here after export'))
+        self.command.set_tooltip_text(tr('Re-creates this image from the saved structure snapshot and view; for batch images replace the input file in it'))
+        self.copy_button = Gtk.Button(label=tr('Copy command'), sensitive=False)
         self.copy_button.connect('clicked', lambda *_: self.copy_command())
         line.append(self.command)
         line.append(self.copy_button)
         box.append(line)
         actions = Gtk.Box(spacing=6, homogeneous=True)
-        self.refresh_button = Gtk.Button(label='刷新预览', tooltip_text='转动视图后刷新')
+        self.refresh_button = Gtk.Button(label=tr('Refresh preview'), tooltip_text=tr('Refresh after rotating the view'))
         self.refresh_button.connect('clicked', lambda *_: self.start())
-        self.save_button = Gtk.Button(label='导出 PNG + 脚本…')
+        self.save_button = Gtk.Button(label=tr('Export PNG + script…'))
         self.save_button.add_css_class('suggested-action')
         self.save_button.connect('clicked', lambda *_: self.choose_file())
         actions.append(self.refresh_button)
@@ -122,7 +123,7 @@ class ExportDialog(Adw.Dialog):
         self.busy = True
         for widget in (self.refresh_button, self.save_button, self.model, self.material):
             widget.set_sensitive(False)
-        self.status.set_text('正在渲染…（视图仍可操作）')
+        self.status.set_text(tr('Rendering… (the view stays usable)'))
         target = output or str(Path(self.temp.name)/'preview.png')
 
         def work():
@@ -135,7 +136,7 @@ class ExportDialog(Adw.Dialog):
                     try:
                         command = save_bundle(paths, Path(output).absolute(), base, recipe)
                     except Exception as problem:
-                        raise ValueError('PNG 已保存，但重放文件写入失败：%s' % problem) from problem
+                        raise ValueError(tr('PNG saved, but writing the replay files failed: %s') % problem) from problem
             except Exception as problem:
                 error = str(problem)
             GLib.idle_add(self.finished, target, output is not None, error, command, paths)
@@ -150,26 +151,26 @@ class ExportDialog(Adw.Dialog):
         for widget in (self.refresh_button, self.save_button, self.model, self.material):
             widget.set_sensitive(True)
         if error:
-            self.status.set_text('导出失败：%s' % error)
+            self.status.set_text(tr('Export failed: %s') % error)
         elif saved:
             self.last_output = target
-            names = '、'.join(p.name for p in paths) if paths else ''
-            self.status.set_text('已保存 %s\n旁边另存了 %s（结构快照、视角、重放脚本）。' % (target, names))
+            names = enumeration().join(p.name for p in paths) if paths else ''
+            self.status.set_text(tr('Saved %s\n%s saved beside it (structure snapshot, view, replay script).') % (target, names))
             self.command.set_text(command or '')
             self.copy_button.set_sensitive(bool(command))
-            self.window.toast('已导出图片 %s' % Path(target).name)
+            self.window.toast(tr('Image exported: %s') % Path(target).name)
         else:
             self.preview.set_filename(target)
-            self.status.set_text('预览用当前视角；转动视图后点“刷新预览”。箭头和等值面不导出。')
+            self.status.set_text(tr('The preview uses the current view; after rotating the view click Refresh preview. Arrows and isosurfaces are not exported.'))
         if getattr(self, 'on_finished', None):
             self.on_finished(saved, error)
         return GLib.SOURCE_REMOVE
 
     def choose_file(self):
-        dialog = Gtk.FileDialog(title='导出 PNG', modal=True, initial_name='structure.png')
+        dialog = Gtk.FileDialog(title=tr('Export PNG'), modal=True, initial_name='structure.png')
         folder = self.export_folder or self.window._folder(self.view.document)
         dialog.set_initial_folder(Gio.File.new_for_path(folder))
-        png = Gtk.FileFilter(name='PNG 图片')
+        png = Gtk.FileFilter(name=tr('PNG image'))
         png.add_suffix('png')
         filters = Gio.ListStore(item_type=Gtk.FileFilter)
         filters.append(png)
@@ -194,4 +195,4 @@ class ExportDialog(Adw.Dialog):
 
     def copy_command(self):
         Gdk.Display.get_default().get_clipboard().set(self.command.get_text())
-        self.window.toast('已复制重放命令')
+        self.window.toast(tr('Replay command copied'))

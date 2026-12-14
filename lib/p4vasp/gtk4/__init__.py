@@ -52,4 +52,7 @@ def gtk3_loaded():
         name.startswith('p4vasp.applet.') and name != 'p4vasp.applet.appletlist' for name in sys.modules)
 
 
+from p4vasp import i18n as _i18n  # noqa: E402
+_i18n.prepare_gtk4(Gtk)
+
 __all__ = ['gtk3_loaded', 'Adw', 'Gdk', 'Gio', 'GLib', 'Gtk', 'MIN_ADW', 'MIN_GTK', 'version_problem', 'versions']

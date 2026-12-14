@@ -3,6 +3,7 @@
 Commands are (label, group, keywords, callback); the window registers them.
 """
 from p4vasp.gtk4 import Gtk
+from p4vasp.i18n import tr
 
 
 class Command:
@@ -18,7 +19,7 @@ class CommandSearch(Gtk.SearchEntry):
     """Search entry in the header bar with a result list in a popover."""
 
     def __init__(self):
-        super().__init__(placeholder_text='搜索功能（Ctrl+K）', width_chars=28)
+        super().__init__(placeholder_text=tr('Search functions (Ctrl+K)'), width_chars=28)
         self.commands = []
         self.results = []
         self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.BROWSE)
@@ -52,7 +53,7 @@ class CommandSearch(Gtk.SearchEntry):
             box.append(group)
             self.list.append(box)
         if not self.results and self.get_text().strip():
-            self.list.append(Gtk.Label(label='没有找到', margin_top=6, margin_bottom=6))
+            self.list.append(Gtk.Label(label=tr('Nothing found'), margin_top=6, margin_bottom=6))
         if self.get_text().strip():
             self.popover.set_size_request(max(320, self.get_width()), -1)
             self.popover.popup()

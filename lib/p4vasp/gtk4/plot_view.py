@@ -8,6 +8,7 @@ Mouse: scroll zooms (Shift: only x, Ctrl: only y), drag pans, double-click
 fits everything; the point under the pointer is named in the tab's status line.
 """
 import os
+from p4vasp.i18n import enumeration, punct, tr
 
 from gi.repository import Pango
 
@@ -80,13 +81,13 @@ class PlotView(Gtk.DrawingArea):
         if hit is None and self.plot.image is not None and self.frame.inside(x, y):
             px, py = self.frame.to_data(x, y)
             value = self.plot.image.value_at(px, py)
-            self._hover('%s = %.6g，%s = %.6g：%s %.6g' % (self.plot.xlabel or 'x', px, self.plot.ylabel or 'y', py,
-                                                       self.plot.image.label or '值', value))
+            self._hover(punct('%s = %.6g, %s = %.6g: %s %.6g') % (self.plot.xlabel or 'x', px, self.plot.ylabel or 'y', py,
+                                                       self.plot.image.label or tr('value'), value))
         elif hit is None:
             self._hover(None)
         else:
             series = self.plot.series[hit[0]]
-            self._hover('%s：%s = %.6g，%s = %.6g' % (series.name or '数据', self.plot.xlabel or 'x', series.x[hit[1]],
+            self._hover(punct('%s: %s = %.6g, %s = %.6g') % (series.name or tr('Data'), self.plot.xlabel or 'x', series.x[hit[1]],
                                                     self.plot.ylabel or 'y', series.y[hit[1]]))
 
     def _hover(self, text):
@@ -117,16 +118,16 @@ class PlotTab(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.window, self.source, self.plot_key, self.name = window, source, key, name
         bar = Gtk.Box(spacing=6, margin_top=6, margin_bottom=6, margin_start=8, margin_end=8)
-        fit = Gtk.Button(icon_name='zoom-fit-best-symbolic', tooltip_text='适合全部（双击图也可以）')
+        fit = Gtk.Button(icon_name='zoom-fit-best-symbolic', tooltip_text=tr('Fit all (or double-click the plot)'))
         fit.connect('clicked', lambda *_: self.view.fit())
         bar.append(fit)
-        self.export_button = Gtk.Button(label='导出图片…', tooltip_text='PNG（2 倍像素）、SVG 或 PDF，按当前缩放范围')
+        self.export_button = Gtk.Button(label=tr('Export image…'), tooltip_text=tr('PNG (2× pixels), SVG or PDF, at the current zoom range'))
         self.export_button.connect('clicked', lambda *_: self.export(('png', 'svg', 'pdf')))
         bar.append(self.export_button)
-        self.csv_button = Gtk.Button(label='导出 CSV…', tooltip_text='全部曲线的数据')
+        self.csv_button = Gtk.Button(label=tr('Export CSV…'), tooltip_text=tr('Data of all curves'))
         self.csv_button.connect('clicked', lambda *_: self.export(('csv',)))
         bar.append(self.csv_button)
-        hint = caption('滚轮缩放（Shift 只缩横轴，Ctrl 只缩纵轴），拖动平移')
+        hint = caption(tr('Scroll to zoom (Shift: x only, Ctrl: y only), drag to pan'))
         hint.set_hexpand(True)
         hint.set_xalign(1)
         hint.set_wrap(False)
@@ -148,7 +149,7 @@ class PlotTab(Gtk.Box):
 
     def export(self, kinds):
         folder = self.source.get('folder') or (os.path.dirname(self.source['path']) if self.source.get('path') else None)
-        dialog = Gtk.FileDialog(title='导出 CSV' if kinds == ('csv',) else '导出图片', modal=True,
+        dialog = Gtk.FileDialog(title=tr('Export CSV') if kinds == ('csv',) else tr('Export image'), modal=True,
                                 initial_name='%s.%s' % (self.name, kinds[0]))
         if folder and os.path.isdir(folder):
             dialog.set_initial_folder(Gio.File.new_for_path(folder))
@@ -170,10 +171,10 @@ class PlotTab(Gtk.Box):
         kind = path.rsplit('.', 1)[-1].lower()
         try:
             if kind not in kinds:
-                raise ValueError('文件名要以 %s 结尾' % '、'.join('.'+k for k in kinds))
+                raise ValueError(tr('The file name must end with %s') % enumeration().join('.'+k for k in kinds))
             plot_model.export(self.view.plot, path, self.view.view)
         except Exception as error:
-            self.window.toast('没能导出：%s' % short_error(error))
+            self.window.toast(tr('Could not export: %s') % short_error(error))
             return False
-        self.window.toast('已导出 %s' % path)
+        self.window.toast(tr('Exported %s') % path)
         return True
