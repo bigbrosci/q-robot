@@ -1,4 +1,4 @@
-"""AI assistant interface for p4vasp V2 (GTK4 branch; user request 2026-12-13).
+"""AI assistant interface for p4vasp: V2 (GTK4, user request 2026-12-13) and 1.x (GTK3, since 1.3.0).
 
 Provider-neutral: a cloud provider (Claude through the official ``anthropic`` SDK) and a
 local provider (Ollama, standard library HTTP only) share one tool registry and one

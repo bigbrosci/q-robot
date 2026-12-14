@@ -13,7 +13,11 @@ import subprocess
 import sys
 import tempfile
 import threading
-from p4vasp.i18n import tr
+try:
+    from p4vasp.i18n import tr
+except ImportError:  # run as a script by the model's Python with -I (trajectory frames): no p4vasp there
+    def tr(text):
+        return text
 
 MODELS = (('mace-mp-medium', tr('MACE-MP medium (default)')), ('mace-mp-small', tr('MACE-MP small (faster)')),
           ('mace-mp-medium-mpa-0', 'MACE-MP medium MPA-0'), ('mace-mp-medium-omat-0', 'MACE-MP medium OMAT-0'),
