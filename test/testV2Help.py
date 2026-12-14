@@ -89,7 +89,7 @@ for action, accels in app_module.ACCELS.items():
 tools = [c.split()[1] for c, _ in sections['命令行工具（不开窗口，同 1.x）'] if c.startswith('p4v ')]
 known = set(COMMANDS) | {'tools', 'pp', 'relax', 'bulk', 'DOSCAR', 'POSCAR'}
 assert set(tools) <= known and set(COMMANDS) <= set(tools), (set(tools) - known, set(COMMANDS) - set(tools))
-for script, _ in sections['p4vasp 文件夹里的脚本']:
+for script, _ in sections['p4vasp 文件夹中的脚本']:
     assert (ROOT/script).is_file(), script
 source = (ROOT/'lib/p4vasp/gtk3/help_page.py').read_text(encoding='utf-8')
 for command, _ in sections['命令行工具（不开窗口，同 1.x）']:
@@ -136,7 +136,7 @@ assert resources.edit_list() is editor and not editor.modified
 assert editor.path.get_text() == str(work/'data/resources/websites.json')
 editor.buffer.set_text('[{"name": "x"}')
 assert editor.modified and editor.get_title().startswith('● ')
-assert not editor.save() and '没有保存' in editor.status.get_text()
+assert not editor.save() and '未保存' in editor.status.get_text()
 added = sites+[dict(name='Test DB', url='https://example.org/db', description='synthetic')]
 editor.buffer.set_text(json.dumps(added, ensure_ascii=False, indent=2)+'\n')
 bad = sites+[dict(name='Bad', url='ftp://example.org/')]
