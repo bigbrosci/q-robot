@@ -82,11 +82,12 @@ panel = window.analysis_panel
 window.select_section('analysis'); pump(.3)
 assert panel.stack.get_visible_child_name() == 'list'
 assert '没有对应的计算文件夹' in panel.source.get_text()
-assert panel.rows['convergence'].get_activatable() and not panel.rows['phonon'].get_activatable()
-assert '批次 6' in panel.rows['phonon'].get_title() and panel.rows['convergence'].get_subtitle() == '需要 vasprun.xml'
+assert all(row.get_activatable() and '批次' not in row.get_title() for row in panel.rows.values())
+assert panel.rows['convergence'].get_subtitle() == '需要 vasprun.xml'
+assert '批次' not in ''.join(w.get_text() for w in [panel.list_page.box.get_last_child()] if hasattr(w, 'get_text'))
 labels = [c.label for c in window.search.search('收敛')]
 assert '能量与力收敛' in labels, labels
-print('PASS entry list: groups, batches of later entries, Ctrl+K')
+print('PASS entry list: groups, every entry available, Ctrl+K')
 
 window.open_file(str(work/'calc'/'CONTCAR'))
 assert wait(lambda: window.loading == 0 and window.current_view() is not None)

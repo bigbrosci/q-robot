@@ -3,9 +3,9 @@
 Decisions of 2026-12-13 (user: 按建议): the 1.x analysis overview becomes this
 entry list, which says for the current tab's folder whether the needed file is
 there; plots open as tabs in the centre (`plot_view`), controls stay here.
-Batch 1 brings 收敛 (1.x Energy / Forces / Selected forces convergence on one
-page, plus a new curve over the atoms selected in the structure tab); the other
-entries name the batch that brings them.
+Batches 1–6 brought every entry (收敛, DOS / 能带 / d 带, 振动 + 热化学, 局域势 +
+介电, STM 二维, 声子色散 + VAC); an entry with a batch name would be one still to
+migrate, shown dimmed with a hint to use 1.x.
 """
 import os
 import threading
@@ -26,8 +26,8 @@ ENTRIES = (
     ('势与介电', (('locpot', '局域势（平面平均）', ('LOCPOT',), None, 'local potential locpot work function 局域势 功函数'),
                  ('dielectric', '介电函数', ('vasprun.xml',), None, 'dielectric optics loptics epsilon 介电 光学'))),
     ('扫描隧道显微镜', (('stm', 'STM（二维）', ('PARCHG',), None, 'stm parchg constant current height 扫描隧道 恒流 恒高'),)),
-    ('声子与动力学', (('phonon', '声子色散', ('vasprun.xml',), '批次 6', 'phonon dispersion 声子 色散'),
-                    ('vac', '速度自相关（VAC）', ('vasprun.xml',), '批次 6', 'vac velocity autocorrelation 速度自相关 分子动力学'))),
+    ('声子与动力学', (('phonon', '声子色散', ('vasprun.xml',), None, 'phonon dispersion dyna force constants 声子 色散 k 点路径'),
+                    ('vac', '速度自相关（VAC）', ('vasprun.xml',), None, 'vac velocity autocorrelation md spectrum 速度自相关 分子动力学 振动谱'))),
 )
 CURVES = (('energy', '能量'), ('forces', '力（全部原子）'), ('free', '可动自由度的力分量'), ('selected', '选中原子的力'))
 
@@ -271,7 +271,8 @@ class AnalysisPanel(Gtk.Box):
                     row.add_css_class('dim-label')
                 group.append(row)
                 self.rows[key] = row
-        self.list_page.box.append(caption('标“批次”的分析还没搬进 V2，现在请用 1.x 界面（p4v.py）。'))
+        if any(batch for _, entries in ENTRIES for _, _, _, batch, _ in entries):
+            self.list_page.box.append(caption('标“批次”的分析还没搬进 V2，现在请用 1.x 界面（p4v.py）。'))
         self.stack.add_named(self.list_page, 'list')
         self.convergence_page = ConvergencePage(window, self)
         self.stack.add_named(self.convergence_page, 'convergence')
@@ -291,6 +292,11 @@ class AnalysisPanel(Gtk.Box):
         from p4vasp.gtk4.stm_page import StmPage
         self.stm_page = StmPage(window, self)
         self.stack.add_named(self.stm_page, 'stm')
+        from p4vasp.gtk4.dynamics_page import PhononPage, VacPage
+        self.phonon_page = PhononPage(window, self)
+        self.stack.add_named(self.phonon_page, 'phonon')
+        self.vac_page = VacPage(window, self)
+        self.stack.add_named(self.vac_page, 'vac')
         window.connect('unrealize', lambda *_: (self.dband_page.shutdown(), self.vibration_page.shutdown()))  # stop workers
         self.append(self.stack)
         self.list_page.connect('map', lambda *_: self.refresh())

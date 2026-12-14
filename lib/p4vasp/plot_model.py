@@ -14,7 +14,7 @@ import math
 
 PALETTE = ((0.13, 0.40, 0.80), (0.90, 0.45, 0.10), (0.15, 0.60, 0.30), (0.80, 0.15, 0.20),
            (0.50, 0.30, 0.70), (0.45, 0.35, 0.25), (0.85, 0.35, 0.65), (0.40, 0.40, 0.40))
-MARGIN = dict(left=100, right=28, top=50, bottom=72)
+MARGIN = dict(left=100, right=28, top=58, bottom=72)  # top: title, then the note under it
 FONT = 'Sans'
 # Font sizes in points (user 2026-12-13: large axis labels and tick numbers).
 SIZES = dict(tick=13, label=15, title=15, note=12, legend=13)

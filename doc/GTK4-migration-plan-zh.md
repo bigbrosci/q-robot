@@ -194,8 +194,8 @@ GTK3 → GTK4 不兼容的写法：
 | 6 | 局域势（`LocalPotentialApplet`） | 搬 | 第 4 批完成 |
 | 7 | 介电函数（`DielectricApplet`） | 搬 | 第 4 批完成 |
 | 8 | 振动（`VibrationsApplet`、`vibrations.py`）与热化学（`thermo_result.py`） | 搬：动画在结构标签里放，位移结构开新标签，热化学在后台算 | 第 3 批完成 |
-| 9 | 声子色散（`PhononDispersionApplet`） | 搬，路径用表格编辑；GLUT 路径窗口不搬；动手前先查 1.x 路径来源 | 第 6 批 |
-| 10 | VAC（`VACApplet`） | 搬，放最后一批 | 第 6 批 |
+| 9 | 声子色散（`PhononDispersionApplet`） | 搬，路径用表格编辑；GLUT 路径窗口不搬；动手前先查 1.x 路径来源 | 第 6 批完成：路径来源查明为计算文件夹的 DYNA（1.x Phonon k-points path 编辑），V2 在页上用表格编辑并存回 DYNA |
+| 10 | VAC（`VACApplet`） | 搬，放最后一批 | 第 6 批完成；分析组 13 项全部处理完 |
 | 11 | STM（`STMWindowApplet`、`STMWindowControlApplet`、`stm_view.py`） | 先做二维图；三维放阶段 3 | 第 5 批完成（二维） |
 | 12 | K 点查看器（独立 GLUT 程序） | 放阶段 3 | 阶段 3 |
 | 13 | 命令行分析工具 | 不变 | — |
@@ -209,6 +209,8 @@ GTK3 → GTK4 不兼容的写法：
 第 4 批说明：界面在 `gtk4/potential_page.py`（`LocpotPage`、`DielectricPage`），数据在不含 GTK 的 `p4vasp/locpot_data.py` 与 `p4vasp/dielectric_data.py`。局域势：用当前标签旁边（或标签本身）的 LOCPOT，用 numpy 读（不需要原生扩展 cp4vasp），每个网格平面的最小、平均、最大值与 1.x 的 `calculatePlaneStatistics` 定义相同，横轴 x = i·|a|/n（Å），只用第一块数据（自旋极化的第二块忽略）；方向 a / b / c 用下拉选，默认 c（1.x 默认 X，平板的法向通常是 c），三条曲线可分别开关。新增：E_F（旁边 vasprun.xml 最后一个 efermi，否则 OUTCAR 最后一个 E-fermi）、真空能级估计（平均势最大值及位置）与功函数 = 真空能级 − E_F，图上用虚线标出（可关）；页上说明只适合有真空层的平板、偶极修正后两侧不同要看图。介电函数：vasprun.xml 的全部 `<dielectricfunction>`（与 1.x 的 DIELECTRIC_FUNCTIONS 相同），下拉选哪个函数（没有 comment 时叫“介电函数 N”），“实部和虚部 / 只画虚部 / 只画实部”，分量 xx yy zz xy yz zx 用按钮切换（默认 xx yy zz，同 1.x）；同一分量同色，虚部用虚线（1.x 每条线一种颜色）；新增摘要：能量点数、范围和最低能量处的 ε₁（能量从 0 开始时即静态介电常数）。画图组件同时改了三处（所有分析图都受益）：坐标范围包含参考虚线（E_F 等在曲线外也看得到）、水平参考线的文字移到左边（不再被右上角图例挡住）、虚线曲线的图例样本也画成虚线。未验证：真实 LOCPOT / 光学计算、大网格 LOCPOT 的读取时间与内存、Mac / Windows。
 
 第 5 批说明：界面在 `gtk4/stm_page.py`（`StmPage`），算法在不含 GTK 的 `p4vasp/stm_data.py`，读文件用新的共用模块 `p4vasp/volumetric_data.py`（numpy 读 CHGCAR 格式，局域势也改用它，不需要 cp4vasp）。恒高取针尖方向上一个网格平面（同 1.x `getPlaneX/Y/Z`）；恒流从平均值最低的平面（真空）往下找第一个 ≥ 等值密度的点，线性或三次插值高度，与 1.x `STMSearchProcess` 相同（测试里与逐点照搬的 1.x 算法比较，误差 < 1e-9；找不到时高度为 0，同 1.x，V2 会在摘要里说有多少点找不到）。等值密度滑块同 1.x：σ·exp(−0.15·s)，也可直接填数。图开在中间的图标签里（画图组件新增 `plot_model.Image`：真实斜晶胞上的周期灰度图、等比例坐标轴、色条、指针处数值、CSV 导出网格），灰度、上下限、四种对比度函数（线性截断 / 余弦 / 反正切 / 费米）和反色同 1.x；只改颜色时保留缩放。与 1.x 的差别：只有二维图，三维视图、视角按钮和透视放到阶段 3；默认恒流（1.x 默认恒高）、重复 2 × 2（1.x 为 1 × 1）；恒高默认在最高原子上方 2 Å（1.x 从第 0 个平面开始），针尖高度用滑块选平面，不再输入 “#n / 百分比”；文件可在文件夹里的 PARCHG、PARCHG.* 之间选（1.x 只读 PARCHG，或 Smooth 生成的 PARCHG_SMOOTH，它也会列出来）；1.x 的三维高斯平滑（写 PARCHG_SMOOTH）没有搬，改为在图的平面内平滑，σ 以 Å 为单位（1.x 后处理的 smear 实际用 exp(−l²/2σ)，σ 相当于 Å²）；插值倍数用周期三次插值（1.x 用双三次小块，数值略有不同）；新增表层原子叠加（最高原子以下一定厚度内的原子，按元素着色，按分数坐标放在图上，倾斜的针尖轴不会让原子偏离网格）。未验证：真实 PARCHG、大网格的速度与内存、Mac / Windows。
+
+第 6 批说明：界面在 `gtk4/dynamics_page.py`（`PhononPage`、`VacPage`），算法在不含 GTK 的 `p4vasp/phonon_data.py` 与 `p4vasp/vac_data.py`。声子：数据同 1.x（vasprun.xml 的 `primitive_cell`、初始结构作超胞、`force_constants`），动力学矩阵、最短周期矢量（相等的取平均）、本征值和按 1.x 方式跟踪各支都照搬，只是用 numpy 组矩阵；测试里与 1.x `PhononsCalculation` 比较，频率相同（< 1e-7），3×3×3 超胞时各支顺序也相同；2×2×2 有相等最短矢量时数值相同，交叉处支的编号可能不同（跟踪算法依赖本征值的原始顺序）；单原子弹簧链与解析式一致。路径：1.x 读计算文件夹的 DYNA（Phonon k-points path 面板编辑，GLUT 窗口只用来看），V2 在页上用表格编辑（起点、kx ky kz、终点、kx ky kz，添加 / 删除段，每段点数），可“保存 DYNA…”写回 1.x 格式，没有 DYNA 时默认 Γ → X。与 1.x 的差别：横轴用笛卡尔倒空间距离（1/Å，不含 2π，同 V2 能带；1.x 用倒格子分数坐标的长度，非立方晶胞会变形），段与段不相连时不加距离、标签写成“X|U”（1.x 会把跳跃也算进距离）；纵轴换算成 THz（假定 VASP 的 eV/Å² 与 amu），可选 cm⁻¹、meV 或 1.x 原值 √λ；摘要给出最低频率并标出虚频。VAC：与 1.x 相同（中心差分速度、各原子 cos 平均并归一、窗函数矩形 / Bartlett / Hann / Welch、Savitzky–Golay 平滑、ν = i/(N·c·Δt)、强度 2/W·|F|·0.7；测试里在单独的 GTK3 进程调用 1.x 的函数比较，误差 < 1e-12）；可只算结构标签里选中的原子。与 1.x 的差别：新增“穿过晶胞边界时取最近像”（默认开，1.x 直接用折回的坐标，原子穿过晶胞面时会出现假的速度尖峰，关掉即同 1.x）；VAC 与谱分开显示（1.x 还有上下两图同时显示）；只用当前标签的 vasprun.xml（1.x 默认把已打开的全部计算接起来）；谱的横轴上限可改（1.x 固定 5000 cm⁻¹）。画图组件的上边距加大一点，图注不再碰到标题。未验证：真实 VASP 声子计算（`force_constants` 的符号与单位按 1.x 的假定）、真实 MD、长轨迹的读取时间、Mac / Windows、文件对话框实际点选。
 
 **其他**
 - [ ] 设置（`general_settings.py`，含元素数据、MP key）
@@ -233,8 +235,8 @@ GTK3 → GTK4 不兼容的写法：
 | 6 | 轨迹播放 | 不另做，GL 视图沿用已有帧控制 | 随第 1 批 |
 | 7 | 多个 3D 窗口、固定 / 嵌入切换 | 不要，已由标签页取代 | — |
 | 8 | STM 窗口（`VisSlideDrawer`） | 搬“分析”组 STM 时再定，可能用 2D 图 | 分析组 |
-| 9 | K 点查看器（独立 GLUT 程序） | 分析组再定；倾向合并为 GL 视图的一种显示（布里渊区 + K 点） | 分析组 |
-| 10 | 振动动画 | 1.x 本来不用 OpenGL，搬“分析”组振动时一起做 | 分析组 |
+| 9 | K 点查看器（独立 GLUT 程序） | 分析组再定；倾向合并为 GL 视图的一种显示（布里渊区 + K 点） | 分析组未涉及（声子路径已改为表格，不再需要它编辑路径）；仍待用户定 |
+| 10 | 振动动画 | 1.x 本来不用 OpenGL，搬“分析”组振动时一起做 | 分析组第 3 批已做（结构标签里用 Cairo 播放） |
 | 11 | 删除 FLTK、GLUT 与旧 C++ 画图代码 | V2 成为默认版本后再删 | 以后 |
 
 云端只有 Xvfb + Mesa 软件渲染：能测功能和截图，测不了真显卡速度与 Mac / Windows 的 GL 环境，需要用户本机 `--v2` 验证。
@@ -271,6 +273,7 @@ GTK3 → GTK4 不兼容的写法：
 | 2026-12-13 | 加“旧功能不默认全搬”与“替换什么、保留什么”；阶段 0 完成（云端 Linux） | 云端 Linux、系统 Python 3.12：testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过，截图核对；无 GTK4 的 Python 3.13 正确 SKIP；testWelcomeGtk（GTK3）、`p4v.py --version`、依赖目录检查、testDependencySnapshot 通过。Mac/Windows 未验证 |
 | 2026-12-13 | Windows 上 `p4v.py --v2 --check` | 用户报告：MSYS2 UCRT64，worktree `~/p4vasp-gtk4`（gtk4 分支），GTK 4.24.1、libadwaita 1.10.0，输出 OK。未打包 |
 | 2026-12-13 | 阶段 1 完成（云端 Linux） | 云端 Linux、系统 Python 3.12、GTK 4.14.5 / libadwaita 1.5.0：testV2MainWindow、testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过；截图核对欢迎页、结构标签、社区对话框；1.x 回归 testWelcomeGtk、testCommunityGtk、testModernLook、testStructureViewSelection 通过，拖动结果与改动前逐值相同（合成事件对比）；testAIAssistant 通过（2 跳过）。Mac、Windows 未运行阶段 1 |
+| 2026-12-14 | 阶段 2 分析组第 6 批（声子色散 + k 点路径表格、VAC）完成，分析组全部处理完 | 云端 Linux：testV2Dynamics（新：弹簧模型声子与 1.x `PhononsCalculation` 一致、合成 MD 的 VAC 与 1.x 函数一致）及其余 17 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --v2 --check` OK；截图核对声子色散与振动谱。未改 1.x 文件 |
 | 2026-12-14 | 阶段 2 分析组第 5 批（STM 二维）完成 | 云端 Linux：testV2Stm（新，合成 PARCHG；恒流与逐点照搬的 1.x 算法一致）及其余 16 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --v2 --check` OK；截图核对恒流与恒高图。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 分析组第 4 批（局域势、介电函数）完成 | 云端 Linux：testV2Potential（新，合成 LOCPOT 与两个介电函数）及其余 15 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --v2 --check` OK；截图核对两张图。未改 1.x 文件 |
 | 2026-12-13 | 阶段 2 分析组第 3 批（振动模式、动画、位移结构、热化学）完成 | 云端 Linux：testV2Vibrations（新）及其余 14 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；临时环境 ASE 真实 worker 通过；`p4v.py --v2 --check` OK；截图核对动画标签与热化学结果。未改 1.x 文件 |
