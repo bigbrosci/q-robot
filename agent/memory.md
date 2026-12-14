@@ -1,6 +1,10 @@
 # p4vasp maintenance memory
 
-Last updated: 2026-12-14 (1.1.0: interface language, 11 languages incl. 繁體中文; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+Last updated: 2026-12-14 (1.1.1: fix for crashes after reading several vasprun.xml files; 1.1.0: interface language; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+
+## 1.1.1（2026-12-14）：SWIG 所有权崩溃
+
+- 读多个 vasprun.xml 后段错误／double free：`FArray2D` 对 SWIG 不拥有的对象设 `thisown=1`，SWIG 4 的 acquire 不加 runtime capsule 引用而 dealloc 会减，capsule 被提前释放。修复 `FArray.take_ownership`（先补 capsule 引用）；测试 `test/testSwigOwnership.py`。以后对 SWIG 代理设 `thisown=1` 时用 `take_ownership`。详见 [12-14](update_history/update_2026_12_14.md)。
 
 ## 1.1.0（2026-12-14）：界面语言
 

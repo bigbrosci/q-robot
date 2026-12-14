@@ -37,6 +37,39 @@ from p4vasp.cmatrix import *
 import cp4vasp
 import _cp4vasp
 from types import *
+import ctypes
+import sys
+
+_capsule = []
+
+
+def _swig_capsule():
+    """The SWIG runtime type capsule shared by the cp4vasp proxies, or None."""
+    if not _capsule:
+        for name, module in list(sys.modules.items()):
+            if name.startswith('swig_runtime_data'):
+                for attr in dir(module):
+                    if attr.startswith('type_pointer_capsule'):
+                        _capsule.append(getattr(module, attr))
+                        return _capsule[0]
+        return None
+    return _capsule[0]
+
+
+def take_ownership(proxy):
+    """proxy.thisown = 1 for a pointer SWIG created without ownership.
+
+    SWIG 4 marks such an object owned without taking the reference on its runtime
+    type capsule that SwigPyObject_dealloc releases for every owned object, so each
+    one released a reference too many: after a few files the capsule was freed while
+    still in use and Python crashed in the garbage collector or with a double free.
+    Take that reference here; one too many only keeps the capsule alive until exit.
+    """
+    if not proxy.thisown:
+        capsule = _swig_capsule()
+        if capsule is not None:
+            ctypes.pythonapi.Py_IncRef(ctypes.py_object(capsule))
+    proxy.thisown = 1
 
 class FArray1D(cp4vasp.FArray1D):
     def __init__(self,l=[],pointer=None):
@@ -66,11 +99,11 @@ class FArray2D(cp4vasp.FArray2D):
             a=cp4vasp.createFArray2Dsimple(elem,tag)
             a.thisown=0
             self.this=a.this
-            self.thisown=1
+            take_ownership(self)
         else:
             if pointer is not None:
                 self.this=pointer
-                self.thisown=1
+                take_ownership(self)
             else:
                 cp4vasp.FArray2D.__init__(self,n,m)
 
