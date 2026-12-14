@@ -280,8 +280,8 @@ GTK3 → GTK4 不兼容的写法：
 - [ ] Windows：PyInstaller spec 改 GTK4 / Adw typelib 与 DLL，`p4vasp.exe`（界面）和 `p4v.exe`（命令行）保持；按 `doc/windows-update-workflow-zh.md` 在用户 Windows 电脑构建验证。
 - [ ] macOS / Linux 安装说明（`install/install.md`、`install/install.sh`）加 GTK4 依赖。
 - [ ] 用户界面指南（`doc/interface-guide-zh.md`）改为 V2 版本；`doc/GTK3-migration.md` 标为 1.x 历史。
-- [ ] 默认启动改为 V2，删除 GTK3 / Glade / FLTK 代码（需用户确认）。
-- [ ] 2.0.0：版本号、CHANGELOG、tag；何时合并到 `p4vasp-py3` 或另设发布分支，由用户决定（`AGENTS.md` 禁止未经指示合并 `gtk4` 或打 2.x tag）。
+- [ ] gtk4 分支删除 V1 专用代码（用户 2026-12-14 同意）。第 1 批：GTK3 界面、Glade、旧 applet、piddle / GraphCanvas、GLUT k 点查看器，`p4v.py` 在 gtk4 分支直接启动 V2。第 2 批：C++ 扩展 `cp4vasp` 去掉 FLTK / OpenGL 部分（V2 仍用它读文件），改安装脚本，Mac / Windows 由用户重编译验证。
+- [ ] 2.0.0：版本号、CHANGELOG、tag，何时发布由用户决定（`AGENTS.md` 禁止未经指示打 2.x tag）。用户 2026-12-14 决定：V1（`p4vasp-py3`，1.x）与 V2（`gtk4`，2.x）作为两个并行版本长期保留，功能相同，不计划合并，用户自选；默认安装仍是 V1。
 
 ## 5. 风险与待定
 
