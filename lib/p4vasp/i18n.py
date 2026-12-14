@@ -68,6 +68,30 @@ def list_separator():
     return {'en': ' and ', 'zh_CN': '、', 'zh_TW': '、', 'ja': '、', 'ar': '، '}.get(language(), ', ')
 
 
+def enumeration():
+    """Separator between items of a short list (.png、.svg in Chinese, .png, .svg in English)."""
+    return {'zh_CN': '、', 'zh_TW': '、', 'ja': '、', 'ar': '، '}.get(language(), ', ')
+
+
+_FULLWIDTH = (('; ', '；'), (': ', '：'), (', ', '，'), (' (', '（'), (')', '）'))
+
+
+def punct(text):
+    """A format made only of placeholders and punctuation ('%s: %s'), with Chinese
+    full-width punctuation in Chinese; not a catalog entry, so it never matches other text."""
+    if language() in ('zh_CN', 'zh_TW'):
+        for ascii_text, wide in _FULLWIDTH:
+            text = text.replace(ascii_text, wide)
+    elif language() == 'ar':
+        text = text.replace('; ', '؛ ').replace(', ', '، ')
+    return text
+
+
+def sentence(text):
+    """End a sentence with the language's full stop (。 in Chinese and Japanese)."""
+    return text + ('。' if language() in ('zh_CN', 'zh_TW', 'ja') else '.')
+
+
 def catalog_path(code='zh_CN'):
     import p4vasp
     return Path(p4vasp.p4vasp_home)/'data'/'i18n'/(code+'.json')

@@ -1,10 +1,17 @@
 # p4vasp maintenance memory
 
-Last updated: 2026-12-14 (1.2.0: work function and k-point band path from V2; 1.1.1: fix for crashes after reading several vasprun.xml files; 1.1.0: interface language; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+Last updated: 2026-12-14 (1.3.0: all remaining V2-only functions in 1.x; 1.2.0: work function and k-point band path from V2; 1.1.1: fix for crashes after reading several vasprun.xml files; 1.1.0: interface language; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+
+## 1.3.0（2026-12-14）：其余 V2 独有功能全部补进 1.x
+
+- 用户 12-14：“接着全部都补”。现在 V1、V2 功能一致（V2 独有清单已清空）。共用模块与 gtk4 逐字相同：`convergence_data.py`、`mlip_task.py`、`ai/`（`__init__`、`assistant`、`providers`、`settings`、`tools`），以及 `i18n.py` 的 `enumeration/punct/sentence`；改时两分支一起改。
+- 选中原子受力：`applet/ForcesConvergenceApplet.py`（SelectionListener，Show 菜单勾选项，第 3、4 条曲线）。重读：`p4v.py` 的 F5、`reload_gen` 报新增帧、`editedSystems`/`confirmReload`（有未保存初始结构编辑时先问；Reload 后清 `_structure_history`）；1.x 重读本来就保留视角/帧/选择（实验确认）。AI 预优化：`gtk3/relax.py` 的 `RelaxPage`，`ModelsApplet` 第 7 个标签。AI 助手：`gtk3/ai_assistant.py` 的 `AssistantPage`，`ChatContextApplet` 改为两个标签（AI assistant / Copy summary）。
+- `mlip_task.py` 在模型 Python 以 `-I` 运行读轨迹时导入 `p4vasp.i18n` 失败（V2 同样的 bug），已在两分支加回落 `tr`。
+- 测试：`testConvergenceGtk`（1b）、`testReloadGtk`、`testRelaxPageGtk`（需 `P4VASP_SCIENCE_PYTHON` 指向装 ASE 的 Python，真跑 EMT）、`testAiAssistantGtk`、`testAIAssistant`。这些 GUI 测试和 `gtk3_applet_smoke` 按英文标签断言，只在英文下运行；中文界面用截图检查。详见 [12-14](update_history/update_2026_12_14.md)。
 
 ## 1.2.0（2026-12-14）：功函数与 k 点能带路径（V2 功能补进 1.x）
 
-- 用户 12-14 选定先补这两项（其余 V2 独有功能：AI 助手面板、AI 预优化页、收敛图选中原子受力、重读保留视角，尚未决定）。共用模块与 gtk4 分支逐字相同：`lib/p4vasp/locpot_data.py`（E_F：vasprun.xml efermi，否则 OUTCAR E-fermi）、`volumetric_data.py`（locpot_data 依赖）、`brillouin.py`（`parse_kpoints` 读 line mode KPOINTS）；改这些文件时两分支一起改。
+- 用户 12-14 选定先补这两项（其余 V2 独有功能已在 1.3.0 补齐）。共用模块与 gtk4 分支逐字相同：`lib/p4vasp/locpot_data.py`（E_F：vasprun.xml efermi，否则 OUTCAR E-fermi）、`volumetric_data.py`（locpot_data 依赖）、`brillouin.py`（`parse_kpoints` 读 line mode KPOINTS）；改这些文件时两分支一起改。
 - 界面：`applet/LocalPotentialApplet.py`（真空能级＝平均势最大值，Φ 写在图副标题、详细在消息；Show 菜单勾选项画 E_F / 真空能级水平线），`applet/KpointsViewerApplet.py`（洋红色路径圆柱与小球，GLUT 位图字标签，右键开关），`paint3d/OpenGLPaint3D.py` 的 `GLUTPaint3D.labels` / `drawLabels`。测试 `test/testWorkFunctionBandPath.py`（Xvfb 下从后缓冲读像素；前缓冲在 Xvfb 读出全黑，`testKpointsViewerGtk` 存的图也是黑的）。详见 [12-14](update_history/update_2026_12_14.md)。
 
 ## 1.1.1（2026-12-14）：SWIG 所有权崩溃

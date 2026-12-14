@@ -1,4 +1,4 @@
-"""Sidebar "AI chat": summary of the current model to paste into a chat."""
+"""Sidebar "AI chat": the AI assistant (since 1.3.0, as V2) and a summary of the current model to paste into a chat."""
 from p4vasp.applet.Applet import Applet
 from p4vasp.gtk3.chat_context import ChatContextPage
 
@@ -12,12 +12,28 @@ class ChatContextApplet(Applet):
         self.page=None
 
     def initUI(self):
+        from p4vasp.gtk3 import Gtk
+        from p4vasp.gtk3.ai_assistant import AssistantPage
         self.page=ChatContextPage(self.capture)
-        self.xml.get_widget('chat_context_host').pack_start(self.page,True,True,0)
+        self.assistant=AssistantPage(self.folder)
+        self.notebook=Gtk.Notebook()
+        self.notebook.append_page(self.assistant,Gtk.Label(label='AI assistant'))
+        self.notebook.append_page(self.page,Gtk.Label(label='Copy summary'))
+        self.xml.get_widget('chat_context_host').pack_start(self.notebook,True,True,0)
         self.panel.show_all();self.capture()
 
     def updateSystem(self,*_):
         self.capture()
+        if getattr(self,'assistant',None) is not None:
+            self.assistant.refresh()
+
+    def folder(self):
+        """Calculation folder of the current system (the assistant's conversation)."""
+        system=self.system
+        if system is None:
+            from p4vasp.SystemPM import getCurrentSystemPM
+            system=getCurrentSystemPM()
+        return str(system.PATH) if system is not None else None
 
     def capture(self):
         """Snapshot the system (or its current Show frame) and refresh the text."""

@@ -100,6 +100,29 @@ assert all(a <= m for a, m in zip(avg, mx)), 'average set must come first'
 assert_fitted(forces, min(avg), max(mx))
 print('PASS Forces convergence draws avg/max with fitted axes')
 
+# 1b. Forces on the atoms selected in the structure view (from V2, 1.3.0)
+from p4vasp.Selection import selection
+show = [i for i in forces.menubar.get_children() if i.get_label() == 'Show'][0]
+check, = show.get_submenu().get_children()
+assert check.get_label() == 'Forces on selected atoms' and check.get_active()
+selection().setSelection([(2, 0, 0, 0), (2, 1, 0, 0)])   # atom 3 and one periodic image
+selection().notify(None)
+pump(2)
+(avg, mx, savg, smx), = curves(forces)
+expected = [0.5*0.5**i for i in range(6)]
+assert all(abs(a-e) < 1e-6 and abs(m-e) < 1e-6 for a, m, e in zip(savg, smx, expected)), (savg, smx)
+assert [str(x.legend) for x in forces.world[0].data][2:] == ['average (selected atoms)', 'maximum (selected atoms)']
+assert forces.world[0].subtitle.endswith('atoms 3'), forces.world[0].subtitle
+check.set_active(False)
+pump(2)
+assert len(curves(forces)[0]) == 2
+check.set_active(True)
+selection().setSelection([])
+selection().notify(None)
+pump(2)
+assert len(curves(forces)[0]) == 2
+print('PASS Forces convergence: curves for selected atoms follow the selection and the Show switch')
+
 # 2. Selected forces
 sel = open_menu('Analysis', 'Selected forces convergence')
 (savg, smx), = curves(sel)

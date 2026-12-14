@@ -332,6 +332,13 @@ class Frame(SystemListListener):
         self.root_window=w
         from p4vasp.gtk3.structure_shortcuts import StructureShortcuts
         StructureShortcuts(w,self.show_save_system_fileselection,getCurrentSystemPM)
+        # F5 = File > Reload data (as V2)
+        self.accel_group=gtk.AccelGroup()
+        w.add_accel_group(self.accel_group)
+        reload_item=xml.get_widget("reload")
+        if reload_item is not None:
+            from p4vasp.gtk3 import Gdk
+            reload_item.add_accelerator("activate",self.accel_group,Gdk.KEY_F5,0,gtk.AccelFlags.VISIBLE)
         from p4vasp.gtk3.file_drop import enable_file_drop
         enable_file_drop(w,self.openDroppedPaths)
 
@@ -994,17 +1001,63 @@ class Frame(SystemListListener):
                     dd.storePM(s)
 
     def reload_gen(self):
+        # Show keeps its view, frame and selection (StructureWindowApplet.updateSeq
+        # clamps the frame index); report new frames of the current system.
+        current=getCurrentSystemPM()
+        def frames(s):
+            sequence=s.current("STRUCTURE_SEQUENCE_L") if s is not None else None
+            return len(sequence) if sequence is not None else None
+        before=frames(current)
         for s in systemlist():
             msg().status("Invalidating system %s"%str(s.NAME))
             s.release()
+            s._structure_history=None   # the undo steps belonged to the structure read before
             yield 1
         for a in applets():
             msg().status("Notifying %s"%str(a.name))
             a.updateSystem()
             yield 1
-        msg().status("OK")
+        if current is not None:
+            after=frames(current)
+            more=""
+            if before is not None and after is not None and after>before:
+                more=p4vasp.i18n.tr(", %d new frames")%(after-before)
+            structure=current.current("INITIAL_STRUCTURE")
+            atoms=len(structure) if structure is not None else 0
+            msg().status(p4vasp.i18n.tr("Reloaded %s (%d atoms%s)")%(str(current.current("URL") or current.NAME),atoms,more))
+        else:
+            msg().status("OK")
+
+    def editedSystems(self):
+        """Open systems whose initial structure has edits that reloading would discard."""
+        edited=[]
+        for s in systemlist():
+            history=getattr(s,"_structure_history",None)
+            if history is not None and history.undo:
+                edited.append(s)
+        return edited
+
+    def confirmReload(self,edited):
+        """Ask before reloading discards structure edits (as V2); True = reload."""
+        names=", ".join(str(s.NAME) for s in edited)
+        dialog=gtk.MessageDialog(transient_for=self.root_window,modal=True,
+                                 message_type=gtk.MessageType.QUESTION,buttons=gtk.ButtonsType.NONE,
+                                 text="Discard changes and reload?")
+        dialog.format_secondary_text("The initial structure of %s has unsaved changes; reloading will discard them."%names)
+        dialog.add_button("Cancel",gtk.ResponseType.CANCEL)
+        dialog.add_button("Reload file",gtk.ResponseType.ACCEPT)
+        dialog.set_default_response(gtk.ResponseType.CANCEL)
+        self.reload_dialog=dialog
+        response=dialog.run()
+        dialog.destroy()
+        self.reload_dialog=None
+        return response==gtk.ResponseType.ACCEPT
 
     def on_reload_activate(self,*arg):
+        edited=self.editedSystems()
+        if edited and not self.confirmReload(edited):
+            msg().status("OK")
+            return
         schedule(self.reload_gen())
     def externalizeApplet(self,applet):
         if id(applet) == id(self.embedded_applet):
