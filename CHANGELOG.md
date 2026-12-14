@@ -30,6 +30,21 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.3.0] - 2026-12-14
+
+All functions that V2 had and 1.x lacked are now in 1.x too (feature parity, user request 2026-12-14). 1.x 补齐 V2 已有而 1.x 缺少的全部功能。
+
+- New: forces on selected atoms in Analysis › Forces convergence. Atoms selected in the structure view add two curves, average and maximum force on those atoms, with their numbers in the subtitle; the curves follow the selection, and Show › Forces on selected atoms turns them off. Shared `lib/p4vasp/convergence_data.py` (as V2).
+  新增：Analysis › Forces convergence 画选中原子的受力。结构视图中选中原子后多两条线（这些原子受力的平均值和最大值），副标题写出原子编号；曲线随选择更新，Show › Forces on selected atoms 可关闭。共用 `lib/p4vasp/convergence_data.py`（同 V2）。
+- New: File › Reload is also F5, keeps the Show view, the frame and the selection, and reports the atoms and new frames in the status bar; when an initial structure has unsaved edits it asks first (Cancel / Reload file).
+  新增：File › Reload 绑定 F5，保留 Show 视角、当前帧和选择，状态栏报告原子数和新增帧数；初始结构有未保存编辑时先询问（Cancel / Reload file）。
+- New: Models › AI pre-relax. Pre-relax an open structure (frame shown in Show, initial or final) with a machine-learned force field (MACE, Meta UMA, EMT for tests) in the background, step through the trajectory, save POSCAR, POSCAR_initial, the trajectory and the record to a new folder and open it. Same as V2 (shared `lib/p4vasp/mlip_task.py`, `p4v relax`).
+  新增：Models › AI pre-relax。用机器学习力场（MACE、Meta UMA，测试用 EMT）在后台预优化已打开的结构（Show 中的帧、初始或末态结构），逐帧查看轨迹，把 POSCAR、POSCAR_initial、轨迹和记录保存到新文件夹并打开。同 V2（共用 `lib/p4vasp/mlip_task.py`、`p4v relax`）。
+- New: AI chat › AI assistant. Ask Claude (cloud) or an Ollama model (local) about the current calculation; off by default, reads only the calculation files (never POTCAR), proposes INCAR changes that you apply or ignore (backup INCAR.before-ai), one conversation per folder. Copy summary keeps the old page. Shared `lib/p4vasp/ai/` (as V2).
+  新增：AI chat › AI assistant。向 Claude（云端）或 Ollama 模型（本地）询问当前计算；默认关闭，只读计算文件（从不读 POTCAR），建议的 INCAR 修改由你应用或忽略（备份为 INCAR.before-ai），每个文件夹一段对话。原页面保留为 Copy summary。共用 `lib/p4vasp/ai/`（同 V2）。
+- Fix (shared with V2): the pre-relax trajectory reader `lib/p4vasp/mlip_task.py`, run by the model's Python in isolated mode, no longer fails to import `p4vasp.i18n`. 修复（与 V2 共用）：预优化轨迹读取在模型 Python 的隔离模式下运行时不再因导入 `p4vasp.i18n` 失败。
+- Tests `test/testConvergenceGtk.py`, `test/testReloadGtk.py`, `test/testRelaxPageGtk.py`, `test/testAiAssistantGtk.py`, `test/testAIAssistant.py`; guide `doc/interface-guide-zh.md`. 测试与说明见左。
+
 ## [1.2.0] - 2026-12-14
 
 - New: work function in Analysis › Local potential. Besides the minimum, average and maximum of LOCPOT on each plane, p4vasp now gives the vacuum level (maximum of the plane average, with its position), E_F (last efermi of vasprun.xml, else last E-fermi of OUTCAR in the same folder) and the work function Φ = vacuum level − E_F. Φ is shown under the plot title, the full numbers in the status bar; Show › Mark E_F and the vacuum level draws both as horizontal lines (on by default). Same definitions as V2 (shared `lib/p4vasp/locpot_data.py`).

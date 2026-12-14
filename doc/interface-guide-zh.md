@@ -720,6 +720,34 @@ Orbital分s/p、d、f三排按钮；各总壳层与自身分量互斥，分量�
 Linux/WSL的该窗口通过GLUT使用X11/GLX，需要有效DISPLAY及GLUT/GLU；不改变GTK或Show的显示后端。macOS/Windows本次未验收。
 
 
+## 选中原子的受力曲线（1.3.0 起）
+
+**Analysis → Forces convergence** 在全部原子的平均/最大受力之外，再画在结构视图（Show、启动预览、Control、Build）里选中的原子的受力：“average (selected atoms)” 与 “maximum (selected atoms)” 两条线，副标题写出原子编号（从 1 起，周期像只算一次）。选择改变时曲线随之更新；菜单 **Show → Forces on selected atoms** 开关这两条线（默认开），没有选中原子时只画原来的曲线。与 V2 分析 › 收敛 › 选中原子受力用同一算法（共用 `lib/p4vasp/convergence_data.py`）。
+
+## 重新读取文件（Reload，F5）
+
+**File → Reload** 或 **F5** 从磁盘重新读取所有打开的文件（计算还在跑时可看新增的离子步）。1.3.0 起：保留 Show 的视角、缩放、当前帧和原子选择；状态栏写出原子数及新增帧数，如 `Reloaded vasprun.xml (32 atoms, 2 new frames)`。若某个体系的初始结构有未保存的编辑（Delete、移动、Build 修改等），先弹出 **Discard changes and reload?**：**Cancel** 保留编辑不读取，**Reload file** 放弃编辑并重新读取。Reload 后撤销记录清空。
+
+## AI 预优化（Models → AI pre-relax，1.3.0 起）
+
+在本机用机器学习力场（MACE、Meta UMA；测试用 EMT）快速预优化结构，得到更好的 VASP 初始结构，与 V2 建模 › AI 预优化相同（共用 `lib/p4vasp/mlip_task.py` 和 `p4v relax`）。
+
+1. **Structure** 选一个已打开的体系（**Refresh** 重新读取列表），**Frame** 选 Show 中显示的帧、初始结构或末态结构。
+2. 选模型、设备（CPU / CUDA）、fmax、最大步数、优化器；UMA 需选 Task（oc20 表面+吸附物，omat 体相）。可勾选同时优化晶胞（仅体相）或只做单点。
+3. 点 **Start pre-relax**，后台运行，可 **Cancel**；首次运行先下载模型。POSCAR 中固定的原子（F F F）不动。
+4. 结束后右侧逐帧查看或播放优化轨迹（Before relaxation … After relaxation）。**Save to a new folder…** 写入 `POSCAR`（优化后）、`POSCAR_initial`、`relax_mlip.traj` 和 `relax_mlip.json`；**Open in p4vasp** 把保存的 POSCAR 加入 Structures 列表。
+
+力场能量不是 VASP 能量，只用优化后的结构；补 INCAR、KPOINTS、POTCAR 后再用 VASP 继续优化。缺少力场环境时页面给出安装命令（`bash install/install-mlip.sh mace --cpu` 等，需 Linux/macOS 源码目录）；用 `P4VASP_SCIENCE_PYTHON` 指向装有 ASE 的 Python 也可运行 EMT。
+
+## AI 助手（AI chat → AI assistant，1.3.0 起）
+
+左侧 **AI chat** 现在有两个标签：**AI assistant** 和原来的 **Copy summary**（复制当前模型摘要粘贴到聊天工具）。AI 助手与 V2 的 AI 面板相同（共用 `lib/p4vasp/ai/`）：
+
+- 默认关闭；勾选 **Use the AI assistant** 后才会发送内容。可选 **Cloud: Claude**（需 `pip install anthropic`，用 `ant auth login` 登录或设置 ANTHROPIC_API_KEY）或 **Local: Ollama**（本机模型，数据不离开电脑）。**Settings** 中可改 Claude 模型、Effort、本地服务器地址和模型名，地址无效时不保存。
+- 助手只读当前计算文件夹中的 INCAR、KPOINTS、POSCAR、CONTCAR、OUTCAR、OSZICAR 和 vasprun.xml，从不读 POTCAR。
+- 助手建议修改 INCAR 时弹出卡片，**Apply change** 才写入（先备份为 `INCAR.before-ai`），**Ignore** 不改。
+- 每个计算文件夹一段对话，切换体系时切换对话；**New conversation** 清空当前文件夹的对话。
+
 ## 启动结构预览
 
 `p4v POSCAR`启动后，主区域直接显示可编辑的初始结构、晶胞和元素数量，采用Show共用样式及导航。鼠标进入结构区域后可使用键盘；左键拖动旋转，未选中原子时 Ctrl＋左键绕视线旋转，已选中原子时 Ctrl＋左键拖动沿屏幕平面移动原子，中键平移视图，右键水平拖动或滚轮缩放。
