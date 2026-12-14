@@ -285,6 +285,7 @@ GTK3 → GTK4 不兼容的写法：
 
 | 日期 | 内容 | 证据 |
 |---|---|---|
+| 2026-12-14 | V2 多语言（用户决定与 1.x 相同的 11 种语言）：合并 1.1.0／1.1.1 后分 9 批把 V2 界面文字改为英文原文加 `tr()`，方法见 `doc/GTK3-migration.md`「V2 (GTK4)」；另修两处偶发崩溃（1.1.1 SWIG 所有权；V2 只在 GTK 主线程做垃圾回收） | 云端 Linux、Xvfb：22 个 V2 测试（含新 testV2Language：英文窗口无中文残留、阿拉伯语自右向左）与 testI18n 通过；英文、阿拉伯语截图人工核对；Mac／Windows 未验证 |
 | 2026-12-13 | 写本清单；用户确认草图布局 | 助手只读普查（第 1 节）；未改任何 GTK 代码 |
 | 2026-12-13 | 加“旧功能不默认全搬”与“替换什么、保留什么”；阶段 0 完成（云端 Linux） | 云端 Linux、系统 Python 3.12：testV2Shell 在 Xvfb 和 gtk4-broadwayd 下通过，截图核对；无 GTK4 的 Python 3.13 正确 SKIP；testWelcomeGtk（GTK3）、`p4v.py --version`、依赖目录检查、testDependencySnapshot 通过。Mac/Windows 未验证 |
 | 2026-12-13 | Windows 上 `p4v.py --v2 --check` | 用户报告：MSYS2 UCRT64，worktree `~/p4vasp-gtk4`（gtk4 分支），GTK 4.24.1、libadwaita 1.10.0，输出 OK。未打包 |

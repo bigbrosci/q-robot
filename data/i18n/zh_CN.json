@@ -28,6 +28,7 @@
   "%.2f Å (plane %d)": "%.2f Å（平面 %d）",
   "%d atoms": "%d 个原子",
   "%d atoms fully fixed": "%d 个原子完全固定",
+  "%d atoms | %d displayed | %d x %d x %d": "%d 个原子 | 显示 %d 个 | %d × %d × %d",
   "%d characters (the token count depends on the model)%s.": "%d 个字符（token 数取决于模型）%s。",
   "%d characters. Token count depends on the model.": "%d 个字符。token 数取决于模型。",
   "%d databases.": "%d 个数据库。",

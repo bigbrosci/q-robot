@@ -27,6 +27,7 @@
   "%.2f Å (plane %d)": "%.2f Å（面 %d）",
   "%d atoms": "原子 %d 個",
   "%d atoms fully fixed": "完全固定の原子 %d 個",
+  "%d atoms | %d displayed | %d x %d x %d": "%d 原子 | 表示 %d | %d × %d × %d",
   "%d characters (the token count depends on the model)%s.": "%d 文字（トークン数はモデルによる）%s。",
   "%d characters. Token count depends on the model.": "%d 文字。トークン数はモデルによって異なります。",
   "%d databases.": "%d 件のデータベース。",

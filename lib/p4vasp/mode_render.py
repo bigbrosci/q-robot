@@ -15,6 +15,7 @@ from p4vasp.periodic_preview import geometry, bonds
 from p4vasp.Structure import physical_geometry
 from p4vasp.viewer_theme import palette, mix, shade
 from p4vasp.viewer_style import ball_radius, display_values, RADIUS_FACTOR, BOND_FACTOR, BOND_COLOR, BOND_RADIUS, CELL_LINE_WIDTH
+from p4vasp.i18n import tr
 
 
 def _multiply(a, b):
@@ -419,7 +420,7 @@ class ModeRenderer:
                     cr.move_to(x-size,y+size);cr.line_to(x+size,y-size)
                     cr.set_source_rgb(.08,.08,.08);cr.set_line_width(width*2);cr.stroke_preserve()
                     cr.set_source_rgb(1.,1.,1.);cr.set_line_width(width);cr.stroke()
-        info='%d atoms | %d displayed | %d x %d x %d'%(len(self.positions),len(points),*self.repeats)
+        info=tr('%d atoms | %d displayed | %d x %d x %d')%(len(self.positions),len(points),*self.repeats)
         if modern_scene:
             if getattr(self,'show_legend',True):self.draw_legend(cr)
             self.draw_info(cr,info)

@@ -27,6 +27,7 @@
   "%.2f Å (plane %d)": "%.2f Å (plan %d)",
   "%d atoms": "%d atomes",
   "%d atoms fully fixed": "%d atomes entièrement fixés",
+  "%d atoms | %d displayed | %d x %d x %d": "%d atomes | %d affichés | %d x %d x %d",
   "%d characters (the token count depends on the model)%s.": "%d caractères (le nombre de jetons dépend du modèle)%s.",
   "%d characters. Token count depends on the model.": "%d caractères. Le nombre de jetons dépend du modèle.",
   "%d databases.": "%d bases de données.",

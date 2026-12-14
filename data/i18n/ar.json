@@ -27,6 +27,7 @@
   "%.2f Å (plane %d)": "%.2f Å (المستوى %d)",
   "%d atoms": "%d ذرة",
   "%d atoms fully fixed": "%d ذرة مثبتة كليًا",
+  "%d atoms | %d displayed | %d x %d x %d": "%d ذرة | %d معروضة | %d x %d x %d",
   "%d characters (the token count depends on the model)%s.": "%d حرفًا (عدد الرموز يعتمد على النموذج)%s.",
   "%d characters. Token count depends on the model.": "%d حرفًا. يعتمد عدد الرموز على النموذج.",
   "%d databases.": "%d قاعدة بيانات.",

@@ -27,6 +27,7 @@
   "%.2f Å (plane %d)": "%.2f Å (तल %d)",
   "%d atoms": "%d परमाणु",
   "%d atoms fully fixed": "%d परमाणु पूरी तरह स्थिर",
+  "%d atoms | %d displayed | %d x %d x %d": "%d परमाणु | %d प्रदर्शित | %d x %d x %d",
   "%d characters (the token count depends on the model)%s.": "%d वर्ण (टोकन संख्या मॉडल पर निर्भर)%s।",
   "%d characters. Token count depends on the model.": "%d वर्ण। टोकन संख्या मॉडल पर निर्भर करती है।",
   "%d databases.": "%d डेटाबेस।",

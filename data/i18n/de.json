@@ -27,6 +27,7 @@
   "%.2f Å (plane %d)": "%.2f Å (Ebene %d)",
   "%d atoms": "%d Atome",
   "%d atoms fully fixed": "%d Atome vollständig fixiert",
+  "%d atoms | %d displayed | %d x %d x %d": "%d Atome | %d angezeigt | %d x %d x %d",
   "%d characters (the token count depends on the model)%s.": "%d Zeichen (Tokenzahl hängt vom Modell ab)%s.",
   "%d characters. Token count depends on the model.": "%d Zeichen. Die Tokenzahl hängt vom Modell ab.",
   "%d databases.": "%d Datenbanken.",

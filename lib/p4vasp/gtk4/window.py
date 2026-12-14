@@ -271,7 +271,7 @@ class MainWindow(Adw.ApplicationWindow):
             return item
 
         # Selection (1.x Selection box: zero-based indices, ranges, element names)
-        heading(tr('Chose'))
+        heading(tr('Selection'))
         line = Gtk.Box(spacing=6)
         self.selection_entry = Gtk.Entry(hexpand=True, placeholder_text=tr('all, 0-9, Cu (indices start at 0)'))
         self.selection_entry.connect('activate', lambda *_: self.apply_selection_text())

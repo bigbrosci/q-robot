@@ -382,7 +382,7 @@ class DbandPage(AnalysisPage):
         super().__init__(window, panel)
         self.task = None
         self.result = None
-        self.heading(tr('Chose'))
+        self.heading(tr('Selection'))
         group = self.boxed()
         line = Gtk.Box(spacing=4)
         self.atoms_entry = Gtk.Entry(placeholder_text=tr('Empty = all; 1-4 7 or Fe'), width_chars=14, hexpand=True)

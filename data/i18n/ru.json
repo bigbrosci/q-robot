@@ -27,6 +27,7 @@
   "%.2f Å (plane %d)": "%.2f Å (плоскость %d)",
   "%d atoms": "Атомов: %d",
   "%d atoms fully fixed": "Полностью закреплено атомов: %d",
+  "%d atoms | %d displayed | %d x %d x %d": "атомов: %d | показано: %d | %d x %d x %d",
   "%d characters (the token count depends on the model)%s.": "%d символов (число токенов зависит от модели)%s.",
   "%d characters. Token count depends on the model.": "%d символов. Число токенов зависит от модели.",
   "%d databases.": "Баз данных: %d.",

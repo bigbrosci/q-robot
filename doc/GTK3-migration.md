@@ -1239,3 +1239,23 @@ with `P4VASP_LANGUAGE=zh_CN P4VASP_I18N_MISSING=/path/missing.txt`. Hindi and
 Arabic need a system font with Devanagari/Arabic glyphs (most desktops have
 one; the bundled Noto Sans SC covers Chinese and Japanese kana). Native
 FLTK/OpenGL windows and plot axis labels stay English. Check: `test/testI18n.py`.
+
+### V2 (GTK4, `gtk4` branch)
+
+V2 uses the same `i18n.py`, catalogs and `language` setting (also in V2
+Settings › General), but does not wrap GTK setters: the source text is English
+and every displayed string is an explicit `tr('English')`, in `lib/p4vasp/gtk4/`
+and in the non-GTK modules V2 shows (`geometry_tools`, `structure_ops`,
+`plot_model`, `electronic_data`, `phonon_data`, `vac_data`, `kpoints_mesh`,
+`mlip_task`, `mode_render`, …). `i18n.prepare_gtk4` sets the font and the
+right-to-left direction. Text made only of placeholders and punctuation is never
+a catalog key: use `punct('%s: %s')` (full-width in Chinese, Arabic comma and
+semicolon in Arabic), `enumeration()` to join lists (、 in Chinese and Japanese)
+and `sentence(text)` for a full stop (。 in Chinese and Japanese). When the English
+of a new V2 string already is a catalog key with a different meaning, choose
+other English rather than change the 1.x translation. The Ctrl+K search keywords
+stay as written (English plus Chinese words), so Chinese words find functions in
+any language. V2 tests run in Chinese by default (`test/gtk4_harness.py`), which
+checks the zh_CN catalog; `test/testV2Language.py` walks every widget of the
+English window (no Chinese left, apart from community names and the daily
+quote) and of the Arabic window (right to left).
