@@ -90,10 +90,11 @@ def draw_welcome(widget, cr, quote_body='', quote_source='',
 
     title = _layout(widget, 'p4vasp', 46*scale, bold=True, center=False)
     badge = _layout(widget, 'py3', 20*scale, bold=True, center=False)
-    subtitle = _layout(widget, 'VASP visualization and analysis · Python 3', 13*scale, width=text_width)
+    from p4vasp.i18n import tr  # drawn with Pango, so not covered by the widget hooks
+    subtitle = _layout(widget, tr('VASP visualization and analysis · Python 3'), 13*scale, width=text_width)
     quote = _layout(widget, quote_body, 16*scale, italic=True, width=text_width) if quote_body else None
     source = _layout(widget, quote_source, 13*scale, width=text_width) if quote_source else None
-    tip = _layout(widget, hint, 12*scale, width=text_width)
+    tip = _layout(widget, tr(hint), 12*scale, width=text_width)
     qr_size = round(min(110*scale, (text_width-2*24*scale)/3)) if qr_codes else 0
     qr_labels = [_layout(widget, qr['label'], 12*scale, width=qr_size+24*scale) for qr in qr_codes]
     qr_label_height = max([_size(label)[1] for label in qr_labels] or [0])

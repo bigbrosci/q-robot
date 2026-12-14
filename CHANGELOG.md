@@ -30,6 +30,13 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.1.0] - 2026-12-14
+
+- New: interface language. Settings › General › Language offers eleven languages: English, 简体中文, 繁體中文, Español, हिन्दी, العربية, Français, Português, Русский, 日本語, Deutsch; the choice applies the next time p4vasp starts. Menus, side buttons, panels, dialogs, tooltips and status messages are translated from `data/i18n/<code>.json` (about 1,200 entries each); English stays the default and is unchanged. Arabic switches the layout to right-to-left. The environment variable `P4VASP_LANGUAGE` (`zh_CN`, `zh_TW`, `ja`, `de`, …, or `en`) overrides the setting for one run.
+  新功能：界面语言。设置 › 常规 › 语言 可选 11 种：English、简体中文、繁體中文、Español、हिन्दी、العربية、Français、Português、Русский、日本語、Deutsch，重启 p4vasp 后生效。菜单、侧栏按钮、面板、对话框、提示和状态信息按 `data/i18n/<代码>.json`（每种约 1200 条）翻译；默认仍为英文，英文界面不变。阿拉伯语界面自右向左排列。环境变量 `P4VASP_LANGUAGE`（`zh_CN`、`zh_TW`、`ja`、`de` 等或 `en`）可临时覆盖设置。
+- Translations: 简体中文 written for p4vasp; 繁體中文 converted from it with OpenCC (Taiwan wording) and checked for common terms; the other eight are machine-assisted and welcome corrections from native speakers. 译文：简体中文为专门编写；繁體中文由简体经 OpenCC（台湾用语）转换并校对常用术语；其余八种为机器辅助翻译，欢迎母语用户指正。
+- Not translated: the native FLTK/OpenGL structure and k-point windows, plot axis labels, file contents, the daily quotes, chemical/VASP names (POSCAR, INCAR tags, element symbols) and messages that have no catalog entry yet. 未翻译：原生 FLTK/OpenGL 结构与 k 点窗口、曲线坐标轴标签、文件内容、每日一句、化学/VASP 名称（POSCAR、INCAR 标签、元素符号）以及词表中尚无条目的消息。
+
 ## [1.0.9] - 2026-12-13
 
 - Fix: dihedral angles in Structure › Measure (Z-matrix), Edit sub-Z-matrix and Show (old) are now the usual signed angle, -180° to 180° (trans 180°, cis 0°). Before, they showed 180° minus the unsigned angle, so trans read 0°. Edit sub-Z-matrix places the fourth atom at the dihedral it shows; Show (old) printed radians and now prints degrees.

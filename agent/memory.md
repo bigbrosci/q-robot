@@ -1,6 +1,11 @@
 # p4vasp maintenance memory
 
-Last updated: 2026-12-13 (1.0.9 released: signed dihedral fix; see update_2026_12_13.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+Last updated: 2026-12-14 (1.1.0: interface language, 11 languages incl. 繁體中文; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+
+## 1.1.0（2026-12-14）：界面语言
+
+- 用户要求在 v1.0.9 上加语言项，随后扩为常见十大语言＋繁体，作为新功能发布 1.1.0（1.x 原为只修 bug，此为用户明确要求）。语言表 `i18n.LANGUAGES`：en zh_CN zh_TW es hi ar fr pt ru ja de（选日语、德语而非孟加拉语、乌尔都语，已告知用户可换）。Settings › General › Language，`language` 键，重启生效；`P4VASP_LANGUAGE` 覆盖；ar 为 RTL。代码 `lib/p4vasp/i18n.py`，挂钩在 `p4vasp/gtk3/__init__.py` 末尾，译文 `data/i18n/<code>.json`（zh_CN 为全集，zh_TW 由 OpenCC s2twp 生成后修订，其余为机器辅助、待母语审校），说明见 `doc/GTK3-migration.md`「Interface language」。新增文字时先加 zh_CN 再加其余词表（缺键回落英文）；回读控件文字的代码要用英文值（`i18n.source`、`get_active_text` 已处理）。测试 `test/testI18n.py`。详见 [12-14](update_history/update_2026_12_14.md)。
+- 之后可把 `p4vasp-py3` 合并进 `gtk4`（规则允许），V2 的 GTK4 界面目前是中文写死，是否在 V2 也做多语言未决定。
 
 ## V2 GTK4 迁移（2026-12-13，用户决定）
 

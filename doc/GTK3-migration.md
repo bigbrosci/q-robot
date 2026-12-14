@@ -1209,3 +1209,33 @@ selection, sidebar and chrome colors per light/dark; `viewer_theme.themed()`
 gives the 3D views the accent and a faint background tint (cached dict per
 mode and accent); `icons.colors()` takes the accent from the palette. Blue is
 the original look. Sidebar app tiles keep their own colors.
+
+## Interface language (2026-12-14, 1.1.0)
+
+Settings › General › Language stores `language` (one of the codes in
+`i18n.LANGUAGES`: `en zh_CN zh_TW es hi ar fr pt ru ja de`) in
+general.json (validated in `resource_data`); `P4VASP_LANGUAGE` overrides it.
+`lib/p4vasp/i18n.py` reads it once at start; when it is not English,
+`install_gtk3()` (called at the end of `p4vasp.gtk3`) wraps the GTK3 text
+setters and constructors (labels, buttons, menu items, frames, expanders,
+window/dialog titles, tooltips, dialog buttons, ComboBoxText items, message
+dialogs, tree columns, notebook tabs, entry placeholders) so the English text
+in Python and Glade is looked up in `data/i18n/<code>.json`. `zh_CN.json` holds
+every key; `zh_TW.json` is generated from it with OpenCC `s2twp` (then 函式→函數,
+影象→影像, 常規→一般, “”→「」); the other catalogs use the same keys. Arabic sets
+the GTK default direction to right-to-left. Add a new string to `zh_CN.json`
+first, then to the other catalogs (missing keys fall back to English). Entries and text
+views are never translated. A catalog key with `%s`/`%d`/`%g`/`%.Nf`, or ending
+in `: ` or ` — `, also matches the filled-in text; a captured value that is
+itself a catalog entry is translated too (`Open %s`).
+
+Code that reads text back must use the English value: menu items keep their
+English widget name (`getMenuItem` compares names, `p4v.py` sets the name from
+`i18n.source(label)`), `ComboBoxText.get_active_text()` returns the English
+text that was appended, and text drawn with Pango (`gtk3/welcome.py`) calls
+`i18n.tr` itself. Tests that assert English labels must run with
+`P4VASP_LANGUAGE=en` (the default). To find untranslated text, run the GTK tests
+with `P4VASP_LANGUAGE=zh_CN P4VASP_I18N_MISSING=/path/missing.txt`. Hindi and
+Arabic need a system font with Devanagari/Arabic glyphs (most desktops have
+one; the bundled Noto Sans SC covers Chinese and Japanese kana). Native
+FLTK/OpenGL windows and plot axis labels stay English. Check: `test/testI18n.py`.

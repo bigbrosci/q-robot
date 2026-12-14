@@ -21,7 +21,8 @@ class ShowController(StructurePreviewApplet):
     def display_source(self):return self.window_adapter.structure
     def updateSystem(self,*args):
         super().updateSystem(*args)
-        if self.summary.get_text().startswith('Preview unavailable:'):
+        from p4vasp.i18n import tr  # the label may show the translated prefix
+        if self.summary.get_text().startswith(('Preview unavailable:',tr('Preview unavailable: ').strip())):
             self.summary.set_text(self.summary.get_text().replace('Use Show to inspect the structure.',''))
     def editable_source(self):
         owner=self.window_adapter.owner
