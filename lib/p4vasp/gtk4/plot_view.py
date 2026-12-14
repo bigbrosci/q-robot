@@ -23,7 +23,7 @@ class PlotView(Gtk.DrawingArea):
         super().__init__(hexpand=True, vexpand=True, focusable=True, content_width=200, content_height=160)
         self.plot = plot or plot_model.Plot()
         self.view = None  # None = fit all data
-        self.frame = None
+        self.frame = self.frame_plot = None
         self.on_hover = None
         self.set_draw_func(self._draw)
         scroll = Gtk.EventControllerScroll(flags=Gtk.EventControllerScrollFlags.VERTICAL)
@@ -49,6 +49,9 @@ class PlotView(Gtk.DrawingArea):
         self.queue_draw()
 
     def current_view(self):
+        if self.plot.image is not None and self.frame is not None and self.frame_plot is self.plot:
+            # equal scales widen the drawn range
+            return (self.frame.xmin, self.frame.xmax, self.frame.ymin, self.frame.ymax)
         return self.view or self.plot.extent()
 
     def fit(self):
@@ -57,6 +60,7 @@ class PlotView(Gtk.DrawingArea):
 
     def _draw(self, area, ctx, width, height):
         self.frame = plot_model.draw(ctx, width, height, self.plot, self.view)
+        self.frame_plot = self.plot
 
     def _scroll(self, controller, dx, dy):
         if self.frame is None or self.pointer is None or not dy:
@@ -73,7 +77,12 @@ class PlotView(Gtk.DrawingArea):
         if self.frame is None:
             return
         hit = plot_model.nearest(self.plot, self.frame, x, y)
-        if hit is None:
+        if hit is None and self.plot.image is not None and self.frame.inside(x, y):
+            px, py = self.frame.to_data(x, y)
+            value = self.plot.image.value_at(px, py)
+            self._hover('%s = %.6g，%s = %.6g：%s %.6g' % (self.plot.xlabel or 'x', px, self.plot.ylabel or 'y', py,
+                                                       self.plot.image.label or '值', value))
+        elif hit is None:
             self._hover(None)
         else:
             series = self.plot.series[hit[0]]
@@ -134,8 +143,8 @@ class PlotTab(Gtk.Box):
         self.append(self.status)
         self.view.on_hover = lambda text: self.status.set_text(text or '')
 
-    def set_plot(self, plot):
-        self.view.set_plot(plot)
+    def set_plot(self, plot, keep_view=False):
+        self.view.set_plot(plot, keep_view)
 
     def export(self, kinds):
         folder = self.source.get('folder') or (os.path.dirname(self.source['path']) if self.source.get('path') else None)

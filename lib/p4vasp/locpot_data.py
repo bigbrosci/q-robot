@@ -10,57 +10,27 @@ the work function difference between them.
 """
 import os
 import re
-import warnings
+
+from p4vasp import volumetric_data
 
 AXES = ('X', 'Y', 'Z')
-
-
-def _numbers(line, kind=float):
-    return [kind(v) for v in line.split()]
 
 
 def read(path):
     """dict(lengths, grid, planes={axis: (minimum, average, maximum)}, comment) of a LOCPOT."""
     import numpy as np
-    with open(path, 'r', errors='replace') as stream:
-        lines = iter(stream)
-        comment = next(lines).strip()
-        scale = float(next(lines).split()[0])
-        lattice = np.array([_numbers(next(lines))[:3] for _ in range(3)])
-        counts_line = next(lines)
-        if not counts_line.split()[0].lstrip('+-').isdigit():  # VASP 5: species names first
-            counts_line = next(lines)
-        atoms = sum(_numbers(counts_line, int))
-        mode = next(lines)
-        if mode.strip()[:1] in 'sS':
-            mode = next(lines)
-        for _ in range(atoms):
-            next(lines)
-        grid_line = next(lines)
-        while not grid_line.strip():
-            grid_line = next(lines)
-        grid = _numbers(grid_line, int)
-        if len(grid) != 3 or min(grid) < 1:
-            raise ValueError('LOCPOT 的网格行不对：%s' % grid_line.strip())
-        count = grid[0]*grid[1]*grid[2]
-        # only the first block counts (spin-polarised LOCPOTs repeat the grid after it);
-        # (numpy pads a short read with garbage when given count, so parse and cut instead)
-        with warnings.catch_warnings():
-            warnings.simplefilter('ignore')  # text after the numbers (augmentation lines)
-            flat = np.fromstring(stream.read(), dtype=float, sep=' ')[:count]
-    if flat.size < count:
-        raise ValueError('LOCPOT 不完整：应有 %d 个格点值，只有 %d 个。' % (count, flat.size))
-    if scale < 0:  # negative scale is the cell volume
-        scale = (-scale/abs(np.linalg.det(lattice)))**(1./3)
-    lattice = lattice*scale
-    data = flat.reshape(grid[2], grid[1], grid[0]).transpose(2, 1, 0)  # x runs fastest in the file
+    try:
+        volume = volumetric_data.read(path)
+    except ValueError as error:
+        raise ValueError('LOCPOT %s' % error)
+    data = volume['data']
     planes = {}
     for axis in range(3):
         other = tuple(i for i in range(3) if i != axis)
         planes[AXES[axis]] = (data.min(axis=other).tolist(), data.mean(axis=other).tolist(),
                               data.max(axis=other).tolist())
-    lengths = [float(np.linalg.norm(v)) for v in lattice]
-    return dict(comment=comment, lengths=lengths, grid=grid, planes=planes)
+    lengths = [float(np.linalg.norm(v)) for v in volume['lattice']]
+    return dict(comment=volume['comment'], lengths=lengths, grid=volume['grid'], planes=planes)
 
 
 def positions(data, axis):

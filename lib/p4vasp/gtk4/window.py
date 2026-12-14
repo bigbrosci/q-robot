@@ -587,7 +587,7 @@ class MainWindow(Adw.ApplicationWindow):
                 return child
         return None
 
-    def open_plot(self, source, key, plot, title, select=True):
+    def open_plot(self, source, key, plot, title, select=True, keep_view=False):
         """分析: show plot in the (source, key) plot tab, creating it; returns the PlotTab."""
         tab = self.plot_tab(source, key)
         if tab is None:
@@ -597,7 +597,7 @@ class MainWindow(Adw.ApplicationWindow):
             page.set_icon(Gio.ThemedIcon.new('x-office-spreadsheet-symbolic'))
             page.set_tooltip(GLib.markup_escape_text(source.get('path') or source['title']))
         else:
-            tab.set_plot(plot)
+            tab.set_plot(plot, keep_view)  # keep_view: same axes, keep the zoom (STM contrast)
         if select:
             self.tabs.set_selected_page(self.tabs.get_page(tab))
         self.set_status('%s：%s' % (title, plot.title))

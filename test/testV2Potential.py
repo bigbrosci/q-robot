@@ -100,7 +100,7 @@ try:
     locpot_data.read(str(work/'scaled'/'LOCPOT'))
     raise AssertionError('truncated LOCPOT')
 except ValueError as error:
-    assert 'LOCPOT 不完整' in str(error), error
+    assert 'LOCPOT 文件不完整' in str(error), error
 
 from p4vasp.SystemPM import XMLSystemPM  # noqa: E402
 functions = dielectric_data.read(XMLSystemPM(str(folder/'vasprun.xml')))

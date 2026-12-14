@@ -25,7 +25,7 @@ ENTRIES = (
               'vibrations frequency thermochemistry zpe 振动 频率 热化学 零点能'),)),
     ('势与介电', (('locpot', '局域势（平面平均）', ('LOCPOT',), None, 'local potential locpot work function 局域势 功函数'),
                  ('dielectric', '介电函数', ('vasprun.xml',), None, 'dielectric optics loptics epsilon 介电 光学'))),
-    ('扫描隧道显微镜', (('stm', 'STM（二维）', ('PARCHG',), '批次 5', 'stm parchg 扫描隧道'),)),
+    ('扫描隧道显微镜', (('stm', 'STM（二维）', ('PARCHG',), None, 'stm parchg constant current height 扫描隧道 恒流 恒高'),)),
     ('声子与动力学', (('phonon', '声子色散', ('vasprun.xml',), '批次 6', 'phonon dispersion 声子 色散'),
                     ('vac', '速度自相关（VAC）', ('vasprun.xml',), '批次 6', 'vac velocity autocorrelation 速度自相关 分子动力学'))),
 )
@@ -149,7 +149,12 @@ class AnalysisPage(ModelPage):
         except ValueError as error:
             self.window.toast(str(error))
             return None
-        return self.window.open_plot(self.document, self.plot_key, plot, self.plot_title(), select=select)
+        return self.window.open_plot(self.document, self.plot_key, plot, self.plot_title(), select=select,
+                                     keep_view=self.keep_view())
+
+    def keep_view(self):
+        """True when the next plot has the same axes as the shown one (keep the user's zoom)."""
+        return False
 
 
 class ConvergencePage(AnalysisPage):
@@ -283,6 +288,9 @@ class AnalysisPanel(Gtk.Box):
         self.stack.add_named(self.locpot_page, 'locpot')
         self.dielectric_page = DielectricPage(window, self)
         self.stack.add_named(self.dielectric_page, 'dielectric')
+        from p4vasp.gtk4.stm_page import StmPage
+        self.stm_page = StmPage(window, self)
+        self.stack.add_named(self.stm_page, 'stm')
         window.connect('unrealize', lambda *_: (self.dband_page.shutdown(), self.vibration_page.shutdown()))  # stop workers
         self.append(self.stack)
         self.list_page.connect('map', lambda *_: self.refresh())
@@ -302,7 +310,7 @@ class AnalysisPanel(Gtk.Box):
                              '当前标签没有对应的计算文件夹；先打开 vasprun.xml 或计算文件夹里的结构文件。')
         for key, row in self.rows.items():
             _, files, batch = row.entry
-            present = [name for name in files if name in names]
+            present = [name for name in files if name in names or any(n.startswith(name+'.') for n in names)]
             if not names:
                 hint = '需要 %s' % ' 或 '.join(files)
             elif present:
