@@ -310,6 +310,7 @@
   "Balls": "गोले",
   "Band %d": "बैंड %d",
   "Band path (line-mode KPOINTS)": "बैंड पथ (लाइन-मोड KPOINTS)",
+  "Band path from KPOINTS: %s": "KPOINTS से बैंड पथ: %s",
   "Bands": "बैंड",
   "Bands + DOS": "बैंड + DOS",
   "Bands:": "बैंड:",

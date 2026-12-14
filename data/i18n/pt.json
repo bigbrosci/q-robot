@@ -309,6 +309,7 @@
   "Balls": "Esferas",
   "Band %d": "Banda %d",
   "Band path (line-mode KPOINTS)": "Caminho de bandas (KPOINTS em modo linha)",
+  "Band path from KPOINTS: %s": "Caminho de bandas do KPOINTS: %s",
   "Bands": "Bandas",
   "Bands + DOS": "Bandas + DOS",
   "Bands:": "Bandas:",

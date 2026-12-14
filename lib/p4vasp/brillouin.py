@@ -15,6 +15,9 @@ Sources of k-points, first found wins: vasprun.xml (the list VASP used), IBZKPT,
 KPOINTS (explicit list, line mode, or an automatic Γ / Monkhorst-Pack mesh, which
 gives the full mesh before symmetry). Path: the line-mode KPOINTS (band path) or
 DYNA (phonon path, reciprocal coordinates of the primitive cell).
+
+1.x (since 1.2.0) uses parse_kpoints to draw the line-mode band path in its
+Analysis › View k-points window.
 """
 import itertools
 import math

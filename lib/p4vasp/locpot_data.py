@@ -7,6 +7,9 @@ values in that plane, at x = i·|a_i|/n_i (Å). V2 reads LOCPOT with numpy inste
 of the native extension and adds (new) the Fermi level from vasprun.xml or
 OUTCAR beside it, the vacuum-level estimate (maximum of the plane average) and
 the work function difference between them.
+
+1.x (since 1.2.0) uses fermi_level beside its own plane statistics in
+Analysis › Local potential to give the same vacuum level and work function.
 """
 import os
 import re

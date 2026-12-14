@@ -306,6 +306,7 @@
   "Balls": "Kugeln",
   "Band %d": "Band %d",
   "Band path (line-mode KPOINTS)": "Bandpfad (KPOINTS im Linienmodus)",
+  "Band path from KPOINTS: %s": "Bandpfad aus KPOINTS: %s",
   "Bands": "Bänder",
   "Bands + DOS": "Bänder + DOS",
   "Bands:": "Bänder:",

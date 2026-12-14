@@ -311,6 +311,7 @@
   "Balls": "كرات",
   "Band %d": "النطاق %d",
   "Band path (line-mode KPOINTS)": "مسار الحزم (KPOINTS بنمط الخطوط)",
+  "Band path from KPOINTS: %s": "مسار النطاقات من KPOINTS: %s",
   "Bands": "الحزم",
   "Bands + DOS": "النطاقات + DOS",
   "Bands:": "الحزم:",

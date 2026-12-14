@@ -311,6 +311,7 @@
   "Balls": "Шары",
   "Band %d": "Зона %d",
   "Band path (line-mode KPOINTS)": "Путь для зон (KPOINTS в режиме линий)",
+  "Band path from KPOINTS: %s": "Путь для зон из KPOINTS: %s",
   "Bands": "Зоны",
   "Bands + DOS": "Зоны + DOS",
   "Bands:": "Зоны:",

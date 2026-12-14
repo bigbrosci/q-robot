@@ -311,6 +311,7 @@
   "Balls": "球",
   "Band %d": "バンド %d",
   "Band path (line-mode KPOINTS)": "バンド経路（ライン モードの KPOINTS）",
+  "Band path from KPOINTS: %s": "KPOINTS のバンド経路：%s",
   "Bands": "バンド",
   "Bands + DOS": "バンド + DOS",
   "Bands:": "バンド:",

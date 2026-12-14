@@ -312,6 +312,7 @@
   "Balls": "球",
   "Band %d": "能带 %d",
   "Band path (line-mode KPOINTS)": "能带路径（line 模式 KPOINTS）",
+  "Band path from KPOINTS: %s": "KPOINTS 中的能带路径：%s",
   "Bands": "能带",
   "Bands + DOS": "能带 + DOS",
   "Bands:": "能带：",
