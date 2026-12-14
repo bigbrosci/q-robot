@@ -72,6 +72,8 @@ def validate(key, text):
         from p4vasp.general_settings import ACCENTS
         if data.get('accent', 'blue') not in ACCENTS:
             raise ValueError('Accent color must be one of: %s.' % ', '.join(ACCENTS))
+        if data.get('structure_renderer', 'gl') not in ('gl', 'cairo'):
+            raise ValueError('Structure renderer must be gl or cairo.')
         from p4vasp.i18n import LANGUAGES
         if data.get('language', 'en') not in [code for code, _ in LANGUAGES]:
             raise ValueError('Language must be one of: %s.' % ', '.join(code for code, _ in LANGUAGES))

@@ -420,11 +420,15 @@ class ModeRenderer:
                     cr.move_to(x-size,y+size);cr.line_to(x+size,y-size)
                     cr.set_source_rgb(.08,.08,.08);cr.set_line_width(width*2);cr.stroke_preserve()
                     cr.set_source_rgb(1.,1.,1.);cr.set_line_width(width);cr.stroke()
-        info=tr('%d atoms | %d displayed | %d x %d x %d')%(len(self.positions),len(points),*self.repeats)
-        if modern_scene:
+        self.draw_annotations(cr)
+        return False
+
+    def draw_annotations(self,cr):
+        """Legend and the atoms/repeats line, drawn over the scene (also by the GL view's overlay)."""
+        info=tr('%d atoms | %d displayed | %d x %d x %d')%(len(self.positions),len(self.indices),*self.repeats)
+        if self.modern('background'):
             if getattr(self,'show_legend',True):self.draw_legend(cr)
             self.draw_info(cr,info)
         else:
-            cr.set_source_rgb(.3,.3,.3);cr.move_to(10,h-12)
+            cr.set_source_rgb(.3,.3,.3);cr.move_to(10,self.get_allocated_height()-12)
             cr.show_text(info)
-        return False

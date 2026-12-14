@@ -342,6 +342,11 @@ class MainWindow(Adw.ApplicationWindow):
         row(options, tr('Show Cell'), self.cell_switch)
         row(options, tr('Show chemical bonds'), self.bond_switch)
         row(options, tr('Persp.'), self.perspective_switch)
+        from p4vasp.gtk4.structure_view import gl_failure, renderer_preference
+        self.gl_switch = Gtk.Switch(active=renderer_preference() == 'gl' and gl_failure() is None, valign=Gtk.Align.CENTER)
+        self.gl_switch.connect('notify::active', lambda *_: self.set_renderer('gl' if self.gl_switch.get_active() else 'cairo'))
+        self.gl_row = row(options, tr('OpenGL view'), self.gl_switch, tr('Draws with the graphics card; off: Cairo view (slower, works everywhere)'))
+        StructureView.on_renderer_failed = self.renderer_failed
         from p4vasp.resource_data import SPHERE_SIZE_RANGE
         self.sphere_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, *SPHERE_SIZE_RANGE, .1)
         self.sphere_scale.set_size_request(130, -1)
@@ -423,15 +428,19 @@ class MainWindow(Adw.ApplicationWindow):
             row.add_css_class('property')
             self.info.append(row)
         widgets = list(self.view_buttons.values())+list(self.hide_buttons.values())+[self.export_image_button,
-            self.cell_switch, self.bond_switch, self.perspective_switch, self.sphere_scale, self.selection_entry]+self.repeat_spins
+            self.cell_switch, self.bond_switch, self.perspective_switch, self.sphere_scale, self.selection_entry, self.gl_switch]+self.repeat_spins
         for widget in widgets:
             widget.set_sensitive(view is not None)
+        from p4vasp.gtk4.structure_view import gl_failure
+        if gl_failure() is not None:
+            self.gl_switch.set_sensitive(False)
         self._syncing = True
         try:
             if view is not None:
                 self.cell_switch.set_active(view.show_cell)
                 self.bond_switch.set_active(view.show_bonds)
                 self.perspective_switch.set_active(view.perspective)
+                self.gl_switch.set_active(view.renderer == 'gl')
                 self.sphere_scale.set_value(view.radius_factor*2.)
                 for spin, count in zip(self.repeat_spins, view.repeats):
                     spin.set_value(count)
@@ -451,6 +460,39 @@ class MainWindow(Adw.ApplicationWindow):
         self.update_selection(view)
         self.input_panel.refresh()
         self.analysis_panel.refresh()
+
+    # ---- renderer (OpenGL / Cairo) ------------------------------------------------------
+    def set_renderer(self, name):
+        """显示 › OpenGL view: switch every structure tab and remember the choice."""
+        if self._syncing:
+            return
+        from p4vasp.gtk4.structure_view import gl_failure
+        for view in self.structure_views():
+            view.use_renderer(name)
+        if name == 'gl' and gl_failure() is not None:
+            self.renderer_failed(gl_failure())
+            return
+        from p4vasp import general_settings
+        from p4vasp.resource_data import ResourceStore
+        try:
+            general_settings.save(ResourceStore(), dict(structure_renderer=name))
+        except Exception as error:
+            self.toast(tr('Not saved: %s') % error)
+
+    def renderer_failed(self, reason):
+        """OpenGL could not be used: every tab draws with Cairo; say why once."""
+        for view in self.structure_views():
+            view.use_renderer('cairo')
+        self._syncing, syncing = True, self._syncing
+        try:
+            self.gl_switch.set_active(False)
+        finally:
+            self._syncing = syncing
+        self.gl_switch.set_sensitive(False)
+        self.gl_row.set_subtitle(tr('Not available: %s') % reason)
+        if not getattr(self, '_gl_notice', False):
+            self._gl_notice = True
+            self.toast(tr('OpenGL view unavailable; using the Cairo view (%s)') % reason)
 
     def _on_view(self, apply):
         """Apply a panel change to the current tab (not while the panel is being synced)."""

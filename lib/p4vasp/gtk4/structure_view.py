@@ -1,4 +1,4 @@
-"""V2 Cairo structure view: the 1.x renderer (p4vasp.mode_render) in a GTK4 DrawingArea.
+"""V2 structure view: OpenGL (Gtk.GLArea, gtk4/gl_view.py) or the 1.x Cairo renderer (p4vasp.mode_render).
 
 Mouse and keys as in 1.x Show: left drag rotates, Ctrl+left spins about the view
 axis, middle drag pans, right drag (or the wheel) zooms; Space toggles the atom
@@ -8,9 +8,16 @@ Editing as in 1.x Show (only while `editable` is true, i.e. the initial structur
 Delete removes the selected atoms, arrows move them along the screen axes,
 Shift+arrows rotate them, Ctrl+left drag on a selection translates it. The
 edit itself is done by `on_edit(operation, argument)` (the window).
-This is the Cairo fallback; the GLArea view comes in phase 3.
+
+The view is a Gtk.Overlay: its main child is the GL area, or the Cairo canvas.
+Camera, selection and picking live here and are shared, so both renderers show
+the same projection. In GL mode the canvas lies on top and draws only the
+selection rings, the Shift box, the legend and the info line. When OpenGL
+cannot be used (no PyOpenGL, no context, a shader or driver error) the view
+switches to Cairo by itself and calls `on_renderer_failed(reason)`.
 """
 import math
+import os
 
 from p4vasp.gtk4 import Gdk, Gtk
 from p4vasp.mode_render import ModeRenderer, _multiply, _show_rotation
@@ -27,8 +34,28 @@ VIEWS = {
 }
 
 
-class StructureView(SelectionRenderer, ModeRenderer, Gtk.DrawingArea):
-    def __init__(self):
+def renderer_preference():
+    """'gl' or 'cairo': P4VASP_V2_RENDERER, else Settings (structure_renderer), else 'gl'."""
+    value = os.environ.get('P4VASP_V2_RENDERER', '').strip().lower()
+    if value not in ('gl', 'cairo'):
+        try:
+            from p4vasp import general_settings
+            value = general_settings.load().get('structure_renderer', 'gl')
+        except Exception:
+            value = 'gl'
+    return value if value in ('gl', 'cairo') else 'gl'
+
+
+def gl_failure():
+    """Why OpenGL is not used in this process, or None."""
+    from p4vasp.gtk4 import gl_view
+    return gl_view.FAILURE
+
+
+class StructureView(SelectionRenderer, ModeRenderer, Gtk.Overlay):
+    on_renderer_failed = None  # class-wide callable(reason): the window shows a notice
+
+    def __init__(self, renderer=None):
         super().__init__()
         self.init_view_state()
         from p4vasp.viewer_style import structure_radius_factor
@@ -46,7 +73,12 @@ class StructureView(SelectionRenderer, ModeRenderer, Gtk.DrawingArea):
         self.set_vexpand(True)
         self.set_focusable(True)
         self.set_size_request(250, 230)
-        self.set_draw_func(lambda area, cr, width, height: self.on_draw(area, cr))
+        self.canvas = Gtk.DrawingArea(hexpand=True, vexpand=True, can_target=False)
+        self.canvas.set_draw_func(lambda area, cr, width, height: self.on_draw(area, cr))
+        self.gl_area = None
+        self.renderer = 'cairo'
+        self.set_child(self.canvas)
+        self.use_renderer(renderer or renderer_preference())
         drag = Gtk.GestureDrag(button=0)
         drag.connect('drag-begin', self._begin)
         drag.connect('drag-update', self._update)
@@ -64,6 +96,49 @@ class StructureView(SelectionRenderer, ModeRenderer, Gtk.DrawingArea):
         keys = Gtk.EventControllerKey()
         keys.connect('key-pressed', self._key)
         self.add_controller(keys)
+
+    # ---- renderer ---------------------------------------------------------------------
+    def use_renderer(self, name):
+        """Draw with 'gl' or 'cairo'; returns the renderer in use (Cairo if GL failed before)."""
+        from p4vasp.gtk4 import gl_view
+        if name == 'gl' and gl_view.FAILURE is None:
+            problem = gl_view.gl_missing()
+            if problem:
+                gl_view.FAILURE = problem
+        if name == 'gl' and gl_view.FAILURE is not None:
+            name = 'cairo'
+        if name == self.renderer:
+            return name
+        if name == 'gl':
+            self.set_child(None)
+            self.gl_area = gl_view.GLStructureArea(self, self._gl_failed)
+            self.set_child(self.gl_area)
+            self.add_overlay(self.canvas)
+        else:
+            self.remove_overlay(self.canvas)
+            self.set_child(self.canvas)  # drops the GL area (unrealize frees its GL objects)
+            self.gl_area = None
+        self.renderer = name
+        self.queue_draw()
+        return name
+
+    def _gl_failed(self, reason):
+        """GL area could not draw: remember why, then fall back to Cairo (not inside its signal)."""
+        from p4vasp.gtk4 import GLib, gl_view
+        if gl_view.FAILURE is None:
+            gl_view.FAILURE = reason
+        def fall_back():
+            if self.renderer == 'gl':
+                self.use_renderer('cairo')
+                if StructureView.on_renderer_failed is not None:
+                    StructureView.on_renderer_failed(reason)
+            return False
+        GLib.idle_add(fall_back)
+
+    def queue_draw(self):
+        self.canvas.queue_draw()
+        if self.gl_area is not None:
+            self.gl_area.queue_render()
 
     def _pointer(self, x, y):
         self.pointer = None if x is None else (x, y)
@@ -303,6 +378,11 @@ class StructureView(SelectionRenderer, ModeRenderer, Gtk.DrawingArea):
         self.queue_draw()
 
     def on_draw(self, widget, cr):
+        if self.renderer == 'gl':  # the GL area drew the scene; add the 2D marks on top
+            if self.data:
+                self.draw_annotations(cr)
+                self.draw_selection(cr)
+            return False
         super().on_draw(widget, cr)
         if self.data:
             self.draw_selection(cr)
