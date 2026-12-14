@@ -80,8 +80,8 @@ BREW_PREFIX="$(brew --prefix)"
 export PATH="$BREW_PREFIX/bin:$BREW_PREFIX/sbin:$PATH"
 
 BREW_PACKAGES=(
-    fltk@1.3
-    gtk+3
+    gtk4
+    libadwaita
     numpy
     pkg-config
     py3cairo
@@ -129,20 +129,6 @@ find_brew_python_config() {
     exit 1
 }
 
-find_brew_fltk_config() {
-    local candidate
-    for candidate in \
-        "$BREW_PREFIX/opt/fltk@1.3/bin/fltk-config" \
-        "$BREW_PREFIX/bin/fltk-config"; do
-        if [[ -x "$candidate" ]]; then
-            echo "$candidate"
-            return
-        fi
-    done
-    echo "Could not find fltk-config. Try: brew install fltk@1.3" >&2
-    exit 1
-}
-
 if [[ "$INSTALL_DEPS" -eq 1 ]]; then
     echo "Installing macOS packages for p4vasp..."
     brew install "${BREW_PACKAGES[@]}"
@@ -150,7 +136,6 @@ fi
 
 BREW_PYTHON="$(find_brew_python)"
 BREW_PYTHON_CONFIG="$(find_brew_python_config "$BREW_PYTHON")"
-BREW_FLTK_CONFIG="$(find_brew_fltk_config)"
 VENV="$ROOT/.venv-macos"
 
 if [[ ! -x "$VENV/bin/python3" ]]; then
@@ -158,7 +143,7 @@ if [[ ! -x "$VENV/bin/python3" ]]; then
     "$BREW_PYTHON" -m venv --system-site-packages "$VENV"
 fi
 
-echo "Installing Python OpenGL bindings..."
+echo "Installing Python OpenGL bindings (the V2 OpenGL structure view; Cairo is used without them)..."
 "$VENV/bin/python3" -m pip install --upgrade pip setuptools wheel
 "$VENV/bin/python3" -m pip install --upgrade PyOpenGL
 "$VENV/bin/python3" -m pip install --upgrade PyOpenGL_accelerate || \
@@ -167,7 +152,6 @@ echo "Installing Python OpenGL bindings..."
 if [[ "$BUILD_EXT" -eq 1 ]]; then
     PYTHON="$VENV/bin/python3" \
     PYTHON_CONFIG="$BREW_PYTHON_CONFIG" \
-    FLTK_CONFIG="$BREW_FLTK_CONFIG" \
     bash "$ROOT/install/build-macos-py3.sh"
 fi
 

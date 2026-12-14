@@ -70,4 +70,8 @@ for args in (['--check'], ['--v2', '--check']):
                          capture_output=True, text=True, timeout=60)
     assert run.returncode == 0, (args, run.returncode, run.stdout, run.stderr[-2000:])
     assert 'p4vasp V2 check: GTK 4.' in run.stdout and run.stdout.rstrip().endswith(': OK'), (args, run.stdout)
+# The installers' startup check (install/finish-install.sh): the window shows for about 2 s, then quits.
+run = subprocess.run([sys.executable, str(ROOT/'p4v.py')], env=dict(env, P4VASP_INSTALL_PREVIEW='1'),
+                     capture_output=True, text=True, timeout=60)
+assert run.returncode == 0 and run.stdout.rstrip().endswith(': OK'), (run.returncode, run.stdout, run.stderr[-2000:])
 print('V2 shell: OK', flush=True)

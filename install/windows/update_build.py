@@ -13,7 +13,7 @@ import sys
 import tarfile
 import tempfile
 
-BRANCH = 'p4vasp-py3'
+BRANCH = 'gtk4'  # V2; 1.x is built from a p4vasp-py3 checkout
 REMOTE = 'https://github.com/p4vasp/p4vasp.git'   # moved from bigbrosci/p4vasp on 2026-12-12
 
 
@@ -99,8 +99,8 @@ def main(args=None):
         destination = root/'dist/windows-releases'
         destination.mkdir(parents=True, exist_ok=True)
         version = runpy.run_path(str(source/'lib/p4vasp/version.py'))
-        # The version leads the folder and ZIP name: p4vasp-1.0.0-<time>-<commit>-....zip
-        prefix = f"p4vasp-{version['VERSION']}-{datetime.now():%Y%m%d-%H%M%S}-{revision[:8]}-"
+        # The version leads the folder and ZIP name: p4vasp-V2-<version>-<time>-<commit>-....zip
+        prefix = f"p4vasp-V2-{version['VERSION']}-{datetime.now():%Y%m%d-%H%M%S}-{revision[:8]}-"
         release = Path(tempfile.mkdtemp(prefix=prefix, dir=destination))
         shutil.copytree(source/'dist/windows/p4vasp', release, dirs_exist_ok=True)
         (release/'SOURCE-COMMIT.txt').write_text(revision+'\n', encoding='utf-8')

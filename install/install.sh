@@ -36,8 +36,9 @@ macOS: use the existing Homebrew/Python environment installation flow.
   -h, --help      Show this help without installing anything.
 
 macOS requires Homebrew and Xcode Command Line Tools already installed.
-Other Linux requires Python development files, GTK3/PyGObject/Cairo, FLTK 1.3,
-OpenGL/GLU, a C++ compiler, SWIG, NumPy and PyOpenGL; see install/install.md.
+Other Linux requires Python development files, GTK >= 4.14 and libadwaita >= 1.5
+with PyGObject/Cairo, a C++ compiler, SWIG, NumPy and (optional) PyOpenGL;
+see install/install.md.
 HELP
 }
 

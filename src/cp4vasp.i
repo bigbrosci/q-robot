@@ -36,16 +36,6 @@
 #include <p4vasp/Process.h>
 #include <p4vasp/Chgcar.h>
 #include <p4vasp/ChgcarSmear.h>
-#include <p4vasp/VisMain.h>
-#include <p4vasp/VisBackEvent.h>
-#include <p4vasp/VisWindow.h>
-#include <p4vasp/VisDrawer.h>
-#include <p4vasp/VisNavDrawer.h>
-#include <p4vasp/VisPrimitiveDrawer.h>
-#include <p4vasp/VisStructureDrawer.h>
-#include <p4vasp/VisSlideDrawer.h>
-#include <p4vasp/VisStructureArrowsDrawer.h>
-#include <p4vasp/VisIsosurfaceDrawer.h>
 #include <ODP/string.h>
 #include <ODP/Node.h>
 #include <ODP/NodeSequences.h>
@@ -126,16 +116,6 @@
 %include <p4vasp/Process.h>
 %include <p4vasp/Chgcar.h>
 %include <p4vasp/ChgcarSmear.h>
-%include <p4vasp/VisMain.h>
-%include <p4vasp/VisBackEvent.h>
-%include <p4vasp/VisWindow.h>
-%include <p4vasp/VisDrawer.h>
-%include <p4vasp/VisNavDrawer.h>
-%include <p4vasp/VisPrimitiveDrawer.h>
-%include <p4vasp/VisStructureDrawer.h>
-%include <p4vasp/VisSlideDrawer.h>
-%include <p4vasp/VisStructureArrowsDrawer.h>
-%include <p4vasp/VisIsosurfaceDrawer.h>
 
 %typemap(out) char * {
   if ($1==NULL){

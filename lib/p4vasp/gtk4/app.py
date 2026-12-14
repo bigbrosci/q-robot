@@ -134,8 +134,11 @@ class P4vaspApp(Adw.Application):
         self.window.present()
 
 
-def _check(app):
-    """--check: the window maps and the GTK / libadwaita versions are new enough."""
+def _check(app, delay=500):
+    """--check: the window maps and the GTK / libadwaita versions are new enough.
+
+    The installers run the same check after about 2 s (P4VASP_INSTALL_PREVIEW=1).
+    """
     def finish():
         gtk, adw = versions()
         problems = [p for p in (version_problem(),) if p]
@@ -146,17 +149,18 @@ def _check(app):
         app.check_failed = bool(problems)
         app.quit()
         return GLib.SOURCE_REMOVE
-    GLib.timeout_add(500, finish)
+    GLib.timeout_add(delay, finish)
 
 
 def main(argv=()):
     argv = list(argv)
-    check = '--check' in argv
+    preview = os.environ.get('P4VASP_INSTALL_PREVIEW') == '1'
+    check = '--check' in argv or preview
     paths = [os.path.abspath(a) for a in argv if not a.startswith('--')]
     app = P4vaspApp(paths)
     app.check_failed = False
     if check:
-        app.connect('activate', lambda a: _check(a))
+        app.connect('activate', lambda a: _check(a, 2000 if preview else 500))
     status = app.run([sys.argv[0]])
     return 1 if check and app.check_failed else status
 

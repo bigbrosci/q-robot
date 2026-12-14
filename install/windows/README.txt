@@ -1,14 +1,20 @@
-p4vasp Windows x64 - experimental portable folder
+p4vasp V2 for Windows x64 - experimental portable folder (GTK4 interface)
 
 Keep this entire folder together. Double-click p4vasp.exe to start.
 Do not move only the EXE: _internal and model-worker contain required libraries/data.
 No separate Python, GTK or MSYS2 installation should be needed.
 An independent clean-machine acceptance check is still required.
+V2 is the GTK4 version; the 1.x (GTK3) version is a separate download.
+
+Open files: "Open" at the top left (Ctrl+O), drag a file or folder into the
+window, or start from a terminal: p4vasp.exe POSCAR (or vasprun.xml, or a
+folder). Each file gets a tab; the groups on the left (Structure, Modeling,
+Input files, Analysis, AI assistant) act on the current tab. F1 shows help.
 
 For errors or command-line PNG export, use p4v.exe.
   p4v.exe POSCAR -o image.png
 
-VASP tools (1.0.0 and newer builds), no window, in a terminal:
+VASP tools, no window, in a terminal:
   p4v.exe tools
   p4v.exe energy C:\path\to\calculations --csv energy.csv
   p4v.exe structure .     (also minforce, extract, supercell,
@@ -30,29 +36,23 @@ required. pymatgen supports s/p/d/f projected DOS analysis from VASP DOSCAR/XML.
 Keep model-worker with the main application; its private runtime is
 separate from GTK. These are initial structures, not DFT-optimized results.
 
-Structure import (new builds): launch p4vasp.exe test.xyz, or use File/Open,
-then Show. XYZ/extxyz, CIF, PDB, MOL/SDF, XSF and ASE trajectory are supported.
-Cell-free structures receive 10 Angstrom of padding on each Cartesian side;
-complete cells and atom order are retained. Supported multi-frame formats use
-the last frame. This imports geometry, not complete calculation metadata.
-
-Vibrations (new builds): open a VASP frequency OUTCAR and click Vibrations,
-or use that panel's Open button. Modes animate in an embedded GTK preview;
-imaginary modes support dimensionless Scale -1..1 and new POSCAR export.
-ASE harmonic/ideal-gas corrections require explicit mode/parameter review.
+The structure view uses OpenGL when the graphics driver offers it and Cairo
+otherwise; set the environment variable P4VASP_V2_RENDERER=cairo to force Cairo.
+The AI assistant is off by default; the cloud assistant needs the anthropic
+package, which this build does not include.
 
 Optional synthetic diagnostics (use new/empty output folders):
   p4v.exe --check-runtime C:\path\to\new-output
-  p4v.exe --check-gui C:\path\to\new-gui-output
+  p4vasp.exe --check-gui C:\path\to\new-gui-output
   p4v.exe --check-models C:\path\to\new-model-output
-These open test windows, write synthetic outputs/reports and exit the process.
-They do not establish full normal shutdown or scientific result correctness.
+  p4vasp.exe --check        (opens the window, prints GTK versions, quits)
+The GUI check opens the window for about 5 seconds. Each check writes
+report.json and exits. They do not establish scientific result correctness.
 
 Windows image replay companions use PowerShell .ps1 scripts. The copied command
 is PowerShell syntax. Paths refer to the exporting machine; update them if moved.
 PowerShell script execution is subject to your device's execution policy.
 No security-policy bypass is included. This build is not code-signed.
-The separate GLUT k-point viewer and external databases are not validated.
 
 Homepage: https://p4vasp.github.io
 Source and project license:

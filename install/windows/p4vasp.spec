@@ -1,11 +1,11 @@
 from pathlib import Path
-import runpy
 import sys
 
 root = Path(SPECPATH).parents[1]
-applets = runpy.run_path(str(root / 'lib/p4vasp/applet/appletlist.py'))['appletlist']()
-hidden = [name.rsplit('.', 1)[0] for name in applets]
-hidden += ['numpy', 'cairo', 'gi.repository.PangoCairo', 'gi.repository.GdkPixbuf',
+# V2 pages are imported when first shown; list them so none is left out.
+hidden = ['p4vasp.gtk4.' + p.stem for p in sorted((root / 'lib/p4vasp/gtk4').glob('*.py')) if p.stem != '__init__']
+hidden += ['p4vasp.release_check', 'numpy', 'cairo', 'OpenGL.GL',
+           'gi.repository.Adw', 'gi.repository.PangoCairo', 'gi.repository.GdkPixbuf',
            'p4vasp.render_studio', 'p4vasp.render_recipe']
 a = Analysis(
     [str(root / 'p4v.py')], pathex=[str(root / 'lib')],
@@ -14,13 +14,12 @@ a = Analysis(
                        (str(root / 'lib/p4vasp/bulk_geometry.py'), 'p4vasp'),
                        (str(root / 'lib/p4vasp/surface_geometry.py'), 'p4vasp'),
                        (str(root / 'lib/p4vasp/dos_metrics.py'), 'p4vasp'),
-                       (str(root / 'test/dos_projected_fixtures.py'), 'diagnostic-fixtures'),
                        (str(Path(sys.prefix)/'share/licenses'), 'dependency-licenses')],
     hiddenimports=hidden, hookspath=[],
     runtime_hooks=[str(root / 'install/windows/runtime_hook.py')],
-    hooksconfig={'gi': {'versions': {'Gtk': '3.0', 'Gdk': '3.0'},
+    hooksconfig={'gi': {'versions': {'Gtk': '4.0', 'Gdk': '4.0', 'Adw': '1'},
                         'icons': ['Adwaita', 'hicolor'], 'themes': ['Adwaita'],
-                        'languages': ['en', 'zh_CN']}},
+                        'languages': ['en', 'zh_CN', 'zh_TW', 'es', 'fr', 'de', 'pt', 'ru', 'ja', 'hi', 'ar']}},
     excludes=['tkinter', 'matplotlib', 'scipy'], noarchive=False,
 )
 pyz = PYZ(a.pure)

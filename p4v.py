@@ -31,6 +31,10 @@ if __name__ == "__main__":
     if cli_args and cli_args[0]=='--dos-analysis':
         from p4vasp.dos_cli import main as dos_main
         raise SystemExit(dos_main(cli_args[1:]))
+    if cli_args and cli_args[0] in ('--check-runtime', '--check-gui', '--check-models'):
+        # Checks of a packaged build (install/windows/update_build.py).
+        from p4vasp.release_check import COMMANDS
+        COMMANDS[cli_args[0]](cli_args[1:])
     if any(a in ("-o", "--output", "-h", "--help") or
            a.startswith("--output=") or (a.startswith("-o") and len(a)>2)
            for a in cli_args):

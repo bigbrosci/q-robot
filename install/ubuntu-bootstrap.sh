@@ -64,20 +64,10 @@ done
 APT_PACKAGES=(
     build-essential
     ca-certificates
-    freeglut3-dev
     g++
-    gir1.2-gtk-3.0
-    libfltk1.3-dev
-    libgl1-mesa-dev
-    libglu1-mesa-dev
-    libx11-dev
-    libxcursor-dev
-    libxext-dev
-    libxft-dev
-    libxinerama-dev
-    libxrender-dev
+    gir1.2-adw-1
+    gir1.2-gtk-4.0
     make
-    mesa-common-dev
     pkg-config
     python3
     python3-cairo

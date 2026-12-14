@@ -277,14 +277,16 @@ GTK3 → GTK4 不兼容的写法：
 
 ### 阶段 5：打包、文档、发布 2.0.0
 
-- [ ] Windows：PyInstaller spec 改 GTK4 / Adw typelib 与 DLL，`p4vasp.exe`（界面）和 `p4v.exe`（命令行）保持；按 `doc/windows-update-workflow-zh.md` 在用户 Windows 电脑构建验证。
-- [ ] macOS / Linux 安装说明（`install/install.md`、`install/install.sh`）加 GTK4 依赖。
+- [ ] Windows：PyInstaller spec 改 GTK4 / Adw typelib 与 DLL（2026-12-14 已改，待用户 Windows 实测），`p4vasp.exe`（界面）和 `p4v.exe`（命令行）保持；按 `doc/windows-update-workflow-zh.md` 在用户 Windows 电脑构建验证。
+- [x] macOS / Linux 安装说明（`install/install.md`、`install/install.sh`）加 GTK4 依赖（2026-12-14，第 2 批）。
 - [ ] 用户界面指南（`doc/interface-guide-zh.md`）改为 V2 版本；`doc/GTK3-migration.md` 标为 1.x 历史。
-- [ ] gtk4 分支删除 V1 专用代码（用户 2026-12-14 同意）。第 1 批（2026-12-14 完成，见下方说明）：GTK3 界面、Glade、旧 applet、piddle / GraphCanvas、GLUT k 点查看器，`p4v.py` 在 gtk4 分支直接启动 V2。第 2 批：C++ 扩展 `cp4vasp` 去掉 FLTK / OpenGL 部分（V2 仍用它读文件），改安装脚本，Mac / Windows 由用户重编译验证。
+- [ ] gtk4 分支删除 V1 专用代码（用户 2026-12-14 同意）。第 1 批（2026-12-14 完成，见下方说明）：GTK3 界面、Glade、旧 applet、piddle / GraphCanvas、GLUT k 点查看器，`p4v.py` 在 gtk4 分支直接启动 V2。第 2 批（2026-12-14 完成 Linux 部分，见下方说明）：C++ 扩展 `cp4vasp` 去掉 FLTK / OpenGL 部分（V2 仍用它读文件），改安装脚本，Mac / Windows 由用户重编译验证。
 - [ ] 2.0.0：版本号、CHANGELOG、tag，何时发布由用户决定（`AGENTS.md` 禁止未经指示打 2.x tag）。用户 2026-12-14 决定：V1（`p4vasp-py3`，1.x）与 V2（`gtk4`，2.x）作为两个并行版本长期保留，功能相同，不计划合并，用户自选；默认安装仍是 V1。
 
 
 阶段 5 删除第 1 批说明（2026-12-14）：删了 `lib/p4vasp/gtk3/`、`lib/p4vasp/applet/`（含 GLUT k 点查看器）、`data/glade2/`、`data/applettree.xml`、`deprecated/`、PyGTK 兼容层（`lib/gtk/`、`lib/gobject.py`、`lib/pango.py`、`lib/pygtk.py`）、GTK 画图（`GraphCanvas*.py`、`graph.py`、`GraphPM.py`、piddle 的 GTK 后端）、FLTK 窗口包装（`StructureWindow.py`、`export_image.py`）、1.x 的 Windows 自检（`windows_check.py`、`windows_model_check.py`、`windows_dos_check.py`）、`setupstore.py`、`gui_environment.py`、`install/makeappletlist.py`，以及 62 个只测 1.x 界面的测试（含 testGraphTickLabels）（`testI18n`、`testGeneralSettings` 留下不含界面的部分）。共用模块去掉了对 applet 的引用：`Selection` 改为自己的监听列表，`atom_movement.handle_event`（FLTK 键盘事件）、`structure_history` 中给 applet 用的撤销函数、`util.loadGlade` 删除，`general_settings.dark_mode` 不再找 GTK3。`p4v.py` 的命令行功能不变，图形界面直接启动 V2（`--v2` 仍可用，`--check` 自检）；帮助里的命令改为 `p4v.py …`。留给第 2 批：C++ 扩展的 FLTK / OpenGL 部分、安装脚本与 `install/diagnostic.py` 仍检查 GTK3、Windows 打包（`p4vasp.spec`、`update_build.py` 用的 `--check-runtime` 等）。piddle 的 PDF / PS / SVG 等非 GTK 后端和 `paint3d`、`db.py` 等不含界面的旧模块保留（`utils/` 脚本还在用）。
+
+阶段 5 删除第 2 批说明（2026-12-14）：C++ 扩展去掉 FLTK / OpenGL 窗口（`src/Vis*.cpp`、对应头文件、`viewer*.cpp`、`fltk-config.py`、`ext/build-fltk.sh`、macOS 的 GLU 兼容头文件、未使用的 `cp4vasp_noODP.i`），`cp4vasp.i` 不再包含 Vis 类，SWIG 包装（`cp4vasp_wrap.cpp`、`cp4vasp.py`）用 SWIG 4.2.0 重新生成；V2 用到的 Structure、AtomInfo、FArray、Chgcar、ODP DOM 不变。`install/build-unix-py3.sh` 不再找 fltk-config、不链接 GL / GLU，最后检查 GTK4 + libadwaita。Linux 编译 6 秒，生成的扩展不再链接 FLTK / GL / X11。安装：Ubuntu 包改为 `gir1.2-gtk-4.0 gir1.2-adw-1`（去掉 FLTK、freeglut、GL / GLU / X11 开发包；需 Ubuntu 24.04 或更新），macOS Homebrew 改为 `gtk4 libadwaita`，`install/install.sh` 帮助、`install/diagnostic.py`（另修了脚本里 Python 2 字符串函数导致的启动错误）、`install/install.md` 同步；安装后的 2 秒启动检查（`P4VASP_INSTALL_PREVIEW=1`）由 V2 的 `app.py` 处理（窗口显示后按 `--check` 检查并退出）。Windows：新 `lib/p4vasp/release_check.py` 取代 1.x 的三项打包自检（`p4v.exe --check-runtime`、`p4vasp.exe --check-gui`、`p4v.exe --check-models`，报告格式不变），`p4vasp.spec` 改为 Gtk 4.0 / Adw 1、隐藏导入 V2 全部页面、11 种语言，`update_build.py` 要求 `gtk4` 分支、包名以 `p4vasp-V2-` 开头，包内 README 改为 V2。未验证：Mac 与 Windows 上的编译、打包和自检（需用户在自己电脑上运行）。
 
 ## 5. 风险与待定
 
@@ -298,6 +300,7 @@ GTK3 → GTK4 不兼容的写法：
 
 | 日期 | 内容 | 证据 |
 |---|---|---|
+| 2026-12-14 | 阶段 5 删除第 2 批：C++ 扩展去掉 FLTK / OpenGL，安装脚本与 Windows 打包改为 GTK4 + libadwaita，新打包自检 `release_check` | 云端 Linux：无 FLTK 的扩展编译链接通过（不链接 FLTK / GL / X11）；27 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；testSwigOwnership、testDependencySnapshot、testWindowsUpdater 通过；`--check-runtime`、`--check-gui`（GL 与 Cairo）通过，`--check-models` 用临时 ASE / RDKit 环境通过；`P4VASP_INSTALL_PREVIEW=1 bin/p4v.sh` 与 `install/diagnostic.py` 正常。Mac / Windows 未验证 |
 | 2026-12-14 | 阶段 5 删除第 1 批：gtk4 分支去掉 1.x 的 GTK3 界面、Glade、applet、GLUT 查看器、PyGTK 兼容层和对应测试；`p4v.py` 直接启动 V2 | 云端 Linux：27 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；`p4v.py --check` 与 `--v2 --check` OK；其余不含界面的测试与删除前结果相同（缺 ase / rdkit 等的失败删除前就有）；testI18n、testDependencySnapshot 通过 |
 | 2026-12-14 | 阶段 4（AI 助手面板、待确认修改卡片、设置 › AI 助手）完成 | 云端 Linux：testV2Ai（新，脚本化的本地 provider）及其余 26 个 V2 测试在 Xvfb 与 gtk4-broadwayd 下全部通过；testAIAssistant 通过（2 跳过：未装 anthropic）；testI18n 通过；截图核对面板、卡片、设置页。真实 Claude API、真实 Ollama、Mac / Windows 未验证 |
 | 2026-12-14 | 阶段 3 第 4 批（K 点查看器合并进 GL 视图：分析 › k 点与布里渊区）完成 | 云端 Linux：testV2Kpoints（新：五种晶格的布里渊区、折回、KPOINTS 三种格式、fcc 的 IBZKPT 与 line 模式路径、窗口、选点、开关、GL / Cairo 像素、保存 PNG）在 Xvfb（GL）与 gtk4-broadwayd（Cairo）下通过，全部 26 个 V2 测试两种后端通过，1.x testI18n 通过；截图核对。真实 vasprun.xml、真显卡、Mac / Windows 未验证 |

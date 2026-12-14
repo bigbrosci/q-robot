@@ -4,6 +4,8 @@
 前提：Windows 已安装 MSYS2 UCRT64 和项目构建依赖，且已建立独立 Git checkout。
 首次安装、依赖和构建细节见 [安装指南](../install/install.md#windows-native-build--windows-原生构建试验)。
 
+**V2（`gtk4` 分支，2026-12-14）**：V2 要用另一个独立的 Windows checkout，停在 `gtk4` 分支（例如 `~/p4vasp-v2-checkout`；不要和 1.x 的 `p4vasp-checkout` 共用）。先装 V2 依赖（`mingw-w64-ucrt-x86_64-gtk4`、`mingw-w64-ucrt-x86_64-libadwaita`，不再需要 FLTK，见安装指南），再在该 checkout 运行 `bash install/update-windows.sh`。成品名以 `p4vasp-V2-` 开头，自检为 V2 版（`lib/p4vasp/release_check.py`）。V2 的 Windows 打包尚未实测，第一次请把构建日志和 `-checks` 文件夹里的 `report.json` 发给助手。
+
 版本号（2026-12-10 起）：从 1.0.0 开始，每次更新升版本并打 Git tag `vX.Y.Z`，规则见 [CHANGELOG](../CHANGELOG.md)。成品目录除 `SOURCE-COMMIT.txt` 外还写入 `VERSION.txt`（内容为 `p4vasp 1.0.0 (2026-12-11)`，即 `p4v --version` 的输出），About 窗口显示同一版本号。建议只在已打 tag 的提交上打包。
 
 **1.0.0（2026-12-11）待打包**：在 Windows checkout（保持在 `p4vasp-py3` 分支，不要 checkout 到 tag，否则构建脚本拒绝）运行 `bash install/update-windows.sh`，脚本会自行 `git pull --ff-only`；成品目录和 ZIP 名以版本开头，如 `p4vasp-1.0.0-<时间>-<提交>-….zip`。新增的 Analysis／Help 页、Accent color 等均为 Python 与界面资源，但上次原生扩展与科学 worker 来自 2026-12-05，打包脚本会判断是否需重建。

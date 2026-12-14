@@ -62,51 +62,23 @@ else:
 PY
 }
 
-find_fltk_config() {
-    if [[ -n "${FLTK_CONFIG:-}" ]]; then
-        echo "$FLTK_CONFIG"
-        return
-    fi
-    if command -v fltk-config >/dev/null 2>&1; then
-        command -v fltk-config
-        return
-    fi
-    if command -v fltk1.3-config >/dev/null 2>&1; then
-        command -v fltk1.3-config
-        return
-    fi
-    echo "fltk-config was not found. Install FLTK development files first." >&2
-    exit 1
-}
-
 require_command "$PYTHON"
 require_command "$CXX"
 require_command "$SWIG"
 require_command "$PYTHON_CONFIG"
 
-FLTK_CONFIG_BIN="$(find_fltk_config)"
 PY_INCLUDE="$(python_value include)"
 EXT_SUFFIX="$(python_value ext_suffix)"
 PY_LDFLAGS_VALUE="$("$PYTHON_CONFIG" --embed --ldflags 2>/dev/null || "$PYTHON_CONFIG" --ldflags)"
-FLTK_CXXFLAGS_VALUE="$("$FLTK_CONFIG_BIN" --use-gl --cxxflags)"
-FLTK_LDFLAGS_VALUE="$("$FLTK_CONFIG_BIN" --use-gl --ldflags)"
 
-# fltk-config/python-config output shell-style flags without embedded whitespace.
+# python-config outputs shell-style flags without embedded whitespace.
 read -r -a PY_LDFLAGS <<< "$PY_LDFLAGS_VALUE"
-read -r -a FLTK_CXXFLAGS <<< "$FLTK_CXXFLAGS_VALUE"
-read -r -a FLTK_LDFLAGS <<< "$FLTK_LDFLAGS_VALUE"
 
 LINK_MODE=(-shared)
-OPENGL_CXXFLAGS=()
-OPENGL_LDFLAGS=(-lGLU -lGL)
 
 if [[ "$UNAME_S" == "Darwin" ]]; then
     LINK_MODE=(-bundle -undefined dynamic_lookup)
-    OPENGL_CXXFLAGS=(-DGL_SILENCE_DEPRECATION "-I$ROOT/install/macos-compat")
-    OPENGL_LDFLAGS=(-framework OpenGL)
     PY_LDFLAGS=()
-elif [[ "$WINDOWS_BUILD" == 1 ]]; then
-    OPENGL_LDFLAGS=(-lglu32 -lopengl32)
 fi
 
 mkdir -p "$LIB_DIR"
@@ -117,7 +89,6 @@ COMMON_DEFINES=("$PY_DOM_DEFINE" -DCHECK=1 -DVERBOSE=0 -DNO_GL_LISTS_S -DNO_THRE
 echo "Using Python executable: $PYTHON"
 echo "Using Python include: $PY_INCLUDE"
 echo "Using extension suffix: $EXT_SUFFIX"
-echo "Using FLTK config: $FLTK_CONFIG_BIN"
 
 pushd "$ODP_DIR" >/dev/null
 echo "Generating odpdom/cODP_wrap.cpp"
@@ -165,19 +136,7 @@ P4VASP_SOURCES=(
     Chgcar.cpp
     ChgcarSmear.cpp
     Process.cpp
-    VisFLWindow.cpp
-    VisMain.cpp
-    VisWindow.cpp
-    VisEvent.cpp
-    VisDrawer.cpp
-    VisNavDrawer.cpp
-    VisStructureDrawer.cpp
-    VisStructureArrowsDrawer.cpp
-    VisIsosurfaceDrawer.cpp
     ClassInterface.cpp
-    VisSlideDrawer.cpp
-    VisPrimitiveDrawer.cpp
-    VisBackEvent.cpp
     cp4vasp_wrap.cpp
 )
 P4VASP_FLAGS=(
@@ -195,8 +154,6 @@ P4VASP_FLAGS=(
     "-I$PY_INCLUDE"
     -Iinclude
     -I../odpdom/include
-    "${FLTK_CXXFLAGS[@]}"
-    "${OPENGL_CXXFLAGS[@]}"
 )
 pushd "$SRC_DIR" >/dev/null
 for source in "${P4VASP_SOURCES[@]}"; do
@@ -224,8 +181,6 @@ LINK_CMD=(
     "$CXX" "${LINK_MODE[@]}" -o "$OUTPUT"
     "${P4VASP_OBJECTS[@]}"
     "${ODP_OBJECTS[@]}"
-    "${FLTK_LDFLAGS[@]}"
-    "${OPENGL_LDFLAGS[@]}"
 )
 if [[ "$UNAME_S" != "Darwin" ]]; then
     LINK_CMD+=("${PY_LDFLAGS[@]}")
@@ -238,9 +193,10 @@ echo "Checking Python imports"
 PYTHONPATH="$LIB_DIR${PYTHONPATH:+:$PYTHONPATH}" P4VASP_HOME="$ROOT" \
     "$PYTHON" - <<'PY'
 import gi
-gi.require_version("Gtk", "3.0")
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
 gi.require_foreign("cairo")
-from gi.repository import Gtk
+from gi.repository import Adw, Gtk
 import _cp4vasp
 import p4vasp
 print("p4vasp native build OK")

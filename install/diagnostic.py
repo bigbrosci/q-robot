@@ -38,6 +38,15 @@ This indicates a serious problem with your python instalation.
 """)
   raise SystemExit
 
+# Python 2 string-module functions this script was written with.
+def join(seq, sep=" "):
+  return sep.join(seq)
+def split(text, sep=None):
+  return text.split(sep)
+def strip(text):
+  return text.strip()
+def lower(text):
+  return text.lower()
 def strfile(path):
   try:
     f=open(path,"r")
@@ -85,15 +94,27 @@ for x in ["P4VASP_HOME","PYTHONPATH","PYTHONHOME"]:
 
 try:
   import gi
-  gi.require_version("Gtk", "3.0")
+  gi.require_version("Gtk", "4.0")
+  gi.require_version("Adw", "1")
   gi.require_foreign("cairo")
-  from gi.repository import Gtk, Gdk, Pango, PangoCairo
+  from gi.repository import Adw, Gtk, Pango, PangoCairo
   import cairo
-  print("GTK %s.%s.%s (PyGObject/Cairo)" % (Gtk.get_major_version(), Gtk.get_minor_version(), Gtk.get_micro_version()))
+  print("GTK %s.%s.%s, libadwaita %s.%s.%s (PyGObject/Cairo)" % (
+    Gtk.get_major_version(), Gtk.get_minor_version(), Gtk.get_micro_version(),
+    Adw.get_major_version(), Adw.get_minor_version(), Adw.get_micro_version()))
+  if (Gtk.get_major_version(), Gtk.get_minor_version()) < (4, 14) or \
+     (Adw.get_major_version(), Adw.get_minor_version()) < (1, 5):
+    print("p4vasp needs GTK >= 4.14 and libadwaita >= 1.5 (Ubuntu 24.04 or newer).")
 except (ImportError, ValueError) as error:
-  print("GTK3 GUI dependencies are missing: %s" % error)
-  print("Ubuntu/Debian: install python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-3.0")
+  print("GTK4 / libadwaita GUI dependencies are missing: %s" % error)
+  print("Ubuntu/Debian: install python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 gir1.2-adw-1")
+  print("macOS Homebrew: brew install gtk4 libadwaita pygobject3 py3cairo")
   raise SystemExit(1)
+try:
+  import OpenGL.GL
+  print("PyOpenGL %s (OpenGL structure view)" % OpenGL.__version__)
+except ImportError:
+  print("PyOpenGL not installed: the structure view uses Cairo (slower for large structures)")
 
 print()
 s="/usr/include/python/Python.h"
@@ -101,18 +122,6 @@ if not os.path.exists(s):
   print(("Python.h was not found in",s))
 else:
   print(("Python.h:      ",s))
-
-if "usage" not in lower(strcmd("fltk-config")):
-  print("""
-The fltk-config does not seem to work.
-Please, try it manually. (Type fltk-config in your console.)
-""")
-print("FLTK:")
-print(("  fltk-config: ",scmd("which fltk-config")))
-print(("  version:     ",scmd("fltk-config --version")))
-print(("  api-version: ",scmd("fltk-config --api-version")))
-print(("  libs:        ",join(split(strip(strcmd("fltk-config --use-gl --libs"))),"\n                ")))
-print(("  c++ flags:   ",join(split(strip(strcmd("fltk-config --use-gl --cxxflags"))),"\n                ")))
 
 try:
   from p4vasp import *
@@ -146,14 +155,6 @@ Most likely you do not have the python development headders installed.
 They are usually located in a package called python-devel (or something like that).
 For the current Python 3 build requirements and interpreter selection,
 see install/install.md and install/build-unix-py3.sh.
-""")
-  if "usage" not in lower(strcmd("fltk-config")):
-    print("""
-Since the fltk-config does not seem to work (please, try it manually),
-you probably will not be able to compile.
-Check your fltk instalation. Maybe you are missing the whole installation,
-or just the development headders (usually in a package called fltk-devel).
-You can download fltk from www.fltk.org.
 """)
 
 try:
