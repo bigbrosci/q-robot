@@ -8,6 +8,7 @@ bands, as fat-band markers; d 带中心 keeps the 1.x pymatgen worker
 Data and sums: `p4vasp.electronic_data`.
 """
 import os
+from p4vasp.i18n import enumeration, punct, tr
 import re
 import threading
 from pathlib import Path
@@ -17,36 +18,36 @@ from p4vasp.gtk4 import GLib, Gtk
 from p4vasp.gtk4.analysis_panel import AnalysisPage, xml_system
 from p4vasp.gtk4.model_panel import InstallHint, caption, short_error
 
-MODES = (('dos', 'DOS'), ('dos_vertical', 'DOS（能量竖放）'), ('bands', '能带'), ('bands_dos', '能带 + DOS'))
+MODES = (('dos', 'DOS'), ('dos_vertical', tr('DOS (energy vertical)')), ('bands', tr('Bands')), ('bands_dos', tr('Bands + DOS')))
 TOTAL_COLOR = (0.15, 0.15, 0.15)
 DOWN_COLOR = (0.75, 0.2, 0.2)
 FAT_RADIUS = 9.  # marker radius (px) of the largest fat-band weight
 DBAND_ORBITALS = ('d', 'p', 's', 'f', 'dxy', 'dyz', 'dxz', 'dz2', 'dx2')
-DBAND_SPINS = (('both', '上 + 下'), ('up', '只要自旋上'), ('down', '只要自旋下'))
-DBAND_ROWS = {'center': '%s 带中心', 'width (standard deviation)': '%s 带宽度（标准差）',
-              'filling (selected window)': '%s 带填充（所选窗口）', 'upper edge (Hilbert)': '%s 带上边缘（Hilbert）'}
+DBAND_SPINS = (('both', tr('Up + down')), ('up', tr('Spin up only')), ('down', tr('Spin down only')))
+DBAND_ROWS = {'center': tr('%s-band center'), 'width (standard deviation)': tr('%s-band width (standard deviation)'),
+              'filling (selected window)': tr('%s-band filling (chosen window)'), 'upper edge (Hilbert)': tr('%s-band upper edge (Hilbert)')}
 MISSING = re.compile(r'pymatgen|install-science|no module|unavailable', re.I)
 
 
 def parse_atoms(text, symbols):
     """0-based atoms from '1-4 7', 'Fe Ni' or both; None for empty / 全部 / all."""
     text = text.strip()
-    if not text or text.lower() in ('all', '全部'):
+    if not text or text.lower() in ('all', tr('all')):
         return None
     atoms = set()
     for part in re.split(r'[\s,，]+', text):
         if re.fullmatch(r'[A-Za-z]{1,2}', part):
             found = [i for i, symbol in enumerate(symbols) if symbol == part.capitalize()]
             if not found:
-                raise ValueError('结构里没有元素 %s。' % part)
+                raise ValueError(tr('The structure has no element %s.') % part)
             atoms.update(found)
             continue
         match = re.fullmatch(r'(\d+)(?:-(\d+))?', part)
         if not match:
-            raise ValueError('原子写成 1-4 7 这样的编号（从 1 开始）或元素符号，空着表示全部原子。')
+            raise ValueError(tr('Write atoms as numbers like 1-4 7 (starting at 1) or element symbols; empty means all atoms.'))
         first, last = int(match[1]), int(match[2] or match[1])
         if first < 1 or last < first or last > len(symbols):
-            raise ValueError('原子编号 %s 不在 1–%d 之间。' % (part, len(symbols)))
+            raise ValueError(tr('Atom number %s is not between 1 and %d.') % (part, len(symbols)))
         atoms.update(range(first-1, last))
     return sorted(atoms)
 
@@ -68,20 +69,19 @@ class Curve:
 
 
 class DosBandsPage(AnalysisPage):
-    title = 'DOS 与能带'
+    title = tr('DOS and Bands')
     key = 'electronic'
     plot_key = 'dos'
-    intro = ('总 DOS、投影 DOS（选原子和轨道）和能带，读 vasprun.xml，和 1.x 的 DOS + bands 相同；'
-             '曲线同时画成胖能带。能量都相对费米能。')
+    intro = (tr('Total DOS, projected DOS (chosen atoms and orbitals) and bands from vasprun.xml, as 1.x DOS + bands; curves are also drawn as fat bands. Energies are relative to the Fermi energy.'))
 
     def __init__(self, window, panel):
         super().__init__(window, panel)
         self.curves = []
-        self.heading('图')
+        self.heading(tr('Graph'))
         group = self.boxed()
         self.mode = Gtk.DropDown.new_from_strings([label for _, label in MODES])
         self.mode.connect('notify::selected', lambda *_: self.redraw())
-        self.row(group, '画什么', self.mode)
+        self.row(group, tr('What to plot'), self.mode)
         line = Gtk.Box(spacing=4)
         self.emin = Gtk.SpinButton.new_with_range(-100, 100, .5)
         self.emax = Gtk.SpinButton.new_with_range(-100, 100, .5)
@@ -92,37 +92,37 @@ class DosBandsPage(AnalysisPage):
         for spin in (self.emin, self.emax):
             spin.connect('value-changed', lambda *_: self.redraw())
         line.append(self.emin)
-        line.append(Gtk.Label(label='到'))
+        line.append(Gtk.Label(label=tr('to')))
         line.append(self.emax)
-        self.row(group, '能量范围', line, subtitle='E − E_F（eV）')
+        self.row(group, tr('Energy range'), line, subtitle=tr('E − E_F (eV)'))
         self.total_switch = Gtk.Switch(active=True)
         self.total_switch.connect('notify::active', lambda *_: self.redraw())
-        self.row(group, '总 DOS', self.total_switch)
+        self.row(group, tr('total DOS'), self.total_switch)
         self.fat_switch = Gtk.Switch(active=True)
         self.fat_switch.connect('notify::active', lambda *_: self.redraw())
-        self.row(group, '胖能带', self.fat_switch, subtitle='能带上按曲线的投影权重画圆点')
+        self.row(group, tr('Fat bands'), self.fat_switch, subtitle=tr("Draws dots on the bands sized by each curve's projection weight"))
 
-        self.heading('投影曲线')
+        self.heading(tr('Projected curves'))
         self.curve_list = self.boxed()
-        self.empty_row = self.row(self.curve_list, '还没有曲线', subtitle='在下面选原子和轨道，点“添加曲线”')
+        self.empty_row = self.row(self.curve_list, tr('No curves yet'), subtitle=tr('Choose atoms and orbitals below and click “Add curve”'))
         group = self.boxed()
         line = Gtk.Box(spacing=4)
-        self.atoms_entry = Gtk.Entry(placeholder_text='空 = 全部；1-4 7 或 Fe', width_chars=14, hexpand=True)
-        selected = Gtk.Button(label='用选中原子', tooltip_text='该文件结构标签里选中的原子')
+        self.atoms_entry = Gtk.Entry(placeholder_text=tr('Empty = all; 1-4 7 or Fe'), width_chars=14, hexpand=True)
+        selected = Gtk.Button(label=tr('Take selected atoms'), tooltip_text=tr("Atoms selected in this file's structure tab"))
         selected.connect('clicked', lambda *_: self.use_selection())
         line.append(self.atoms_entry)
         line.append(selected)
-        self.row(group, '原子', line)
+        self.row(group, tr('Atom'), line)
         self.orbital = Gtk.DropDown.new_from_strings([label for _, label in electronic_data.ORBITALS])
         self.orbital.set_selected(3)  # d
-        self.row(group, '轨道', self.orbital)
+        self.row(group, tr('Orbital'), self.orbital)
         self.spin = Gtk.DropDown.new_from_strings([label for _, label in electronic_data.SPINS])
-        self.spin_row = self.row(group, '自旋', self.spin)
+        self.spin_row = self.row(group, tr('Spin'), self.spin)
         self.scale = Gtk.SpinButton.new_with_range(0.01, 1000, 0.5)
         self.scale.set_digits(2)
         self.scale.set_value(1)
-        self.row(group, '倍数', self.scale, subtitle='只影响 DOS 曲线的高度')
-        self.add_button = Gtk.Button(label='添加曲线')
+        self.row(group, tr('Scale'), self.scale, subtitle=tr('Affects only the height of the DOS curve'))
+        self.add_button = Gtk.Button(label=tr('Add curve'))
         self.add_button.connect('clicked', lambda *_: self.add_curve())
         self.box.append(self.add_button)
 
@@ -130,32 +130,32 @@ class DosBandsPage(AnalysisPage):
         self.summary.set_selectable(True)
         self.box.append(self.summary)
         buttons = Gtk.Box(spacing=6)
-        self.draw_button = Gtk.Button(label='画图', hexpand=True)
+        self.draw_button = Gtk.Button(label=tr('Plot'), hexpand=True)
         self.draw_button.add_css_class('suggested-action')
         self.draw_button.connect('clicked', lambda *_: self.update_plot(select=True))
         buttons.append(self.draw_button)
-        self.reload_button = Gtk.Button(label='重新读取')
+        self.reload_button = Gtk.Button(label=tr('Reload file'))
         self.reload_button.connect('clicked', lambda *_: self.load(force=True))
         buttons.append(self.reload_button)
         self.box.append(buttons)
 
     # ---- data -----------------------------------------------------------------
     def read(self, document):
-        system, path = xml_system(document, 'DOS 与能带')
+        system, path = xml_system(document, tr('DOS and Bands'))
         dos = bands = None
         errors = []
         try:
             dos = electronic_data.load_dos(system)
         except Exception as error:
-            errors.append('DOS：%s' % short_error(error))
+            errors.append(tr('DOS: %s') % short_error(error))
         kpoints = Path(path).parent/'KPOINTS'
         try:
             text = kpoints.read_text(errors='replace') if kpoints.is_file() else None
             bands = electronic_data.load_bands(system, text)
         except Exception as error:
-            errors.append('能带：%s' % short_error(error))
+            errors.append(tr('Bands: %s') % short_error(error))
         if dos is None and bands is None:
-            raise ValueError('；'.join(errors))
+            raise ValueError(punct('; ').join(errors))
         return dict(dos=dos, bands=bands, errors=errors, curves=[]), path
 
     def set_ready(self, ready):
@@ -171,14 +171,14 @@ class DosBandsPage(AnalysisPage):
         dos, bands = self.data['dos'], self.data['bands']
         parts = []
         if dos is not None:
-            parts.append('E_F = %.4f eV；%s；投影轨道：%s' % (
-                dos['efermi'], {1: '无自旋', 2: '自旋极化', 4: '非共线'}.get(dos['spins'], '%d 个自旋通道' % dos['spins']),
-                ' '.join(dos['fields']) or '无'))
+            parts.append(tr('E_F = %.4f eV; %s; projected orbitals: %s') % (
+                dos['efermi'], {1: tr('no spin'), 2: tr('spin-polarized'), 4: tr('noncollinear')}.get(dos['spins'], tr('%d spin channels') % dos['spins']),
+                ' '.join(dos['fields']) or tr('None')))
             parts += dos['notes']
         if bands is not None:
             nbands = len(bands['bands'][0][0]) if bands['bands'] and bands['bands'][0] else 0
-            parts.append('能带：%d 个 k 点、%d 条带%s' % (len(bands['distance']), nbands,
-                                                   '，有投影（可画胖能带）' if bands['projected'] is not None else ''))
+            parts.append(tr('Bands: %d k-points, %d bands%s') % (len(bands['distance']), nbands,
+                                                   tr(', with projections (fat bands available)') if bands['projected'] is not None else ''))
             parts += bands['notes']
         parts += self.data['errors']
         self.summary.set_text('\n'.join(parts))
@@ -193,7 +193,7 @@ class DosBandsPage(AnalysisPage):
         view = self.window.structure_view_of(self.document) if self.document is not None else None
         text = selection_text(view)
         if not text:
-            self.window.toast('还没有选中原子：先在该文件的结构标签里点选原子。')
+            self.window.toast(tr("No atoms selected yet: select atoms in this file's structure tab first."))
             return
         self.atoms_entry.set_text(text)
 
@@ -218,7 +218,7 @@ class DosBandsPage(AnalysisPage):
 
     def compute(self, curve):
         data, document = self.data, self.document
-        self.window.set_status('正在计算曲线 %s …' % curve.name)
+        self.window.set_status(tr('Computing curve %s…') % curve.name)
 
         def work():
             errors = []
@@ -228,15 +228,15 @@ class DosBandsPage(AnalysisPage):
                 except Exception as error:
                     errors.append(short_error(error))
             elif data['dos'] is not None:
-                errors.append('这个计算没有投影 DOS（需要 LORBIT ≥ 10）')
+                errors.append(tr('This calculation has no projected DOS (needs LORBIT ≥ 10)'))
             bands = data['bands']
             if bands is not None and bands['projected'] is not None:
                 try:
                     used = {'up': [0], 'down': [1]}.get(curve.spin, range(len(bands['projected'])))
                     curve.weights = {s: electronic_data.band_weights(bands, curve.atoms, curve.orbital, s) for s in used}
                 except Exception as error:
-                    errors.append('胖能带：%s' % short_error(error))
-            curve.error = '；'.join(errors) or None
+                    errors.append(tr('Fat bands: %s') % short_error(error))
+            curve.error = punct('; ').join(errors) or None
             GLib.idle_add(self._computed, document, curve)
         threading.Thread(target=work, daemon=True).start()
 
@@ -244,9 +244,9 @@ class DosBandsPage(AnalysisPage):
         if document is self.document:
             self.show_curves(self.data['curves'])
             if curve.error:
-                self.window.toast('曲线 %s：%s' % (curve.name, curve.error))
+                self.window.toast(tr('Curve %s: %s') % (curve.name, curve.error))
             else:
-                self.window.set_status('已加曲线 %s' % curve.name)
+                self.window.set_status(tr('Added curve %s') % curve.name)
             self.update_plot(select=self.window.plot_tab(document, self.plot_key) is None)
         return GLib.SOURCE_REMOVE
 
@@ -263,12 +263,12 @@ class DosBandsPage(AnalysisPage):
             return
         for curve in curves:
             orbital = dict(electronic_data.ORBITALS)[curve.orbital]
-            detail = '%s；%s' % (orbital, dict(electronic_data.SPINS)[curve.spin]) if curve.spin != 'sum' else orbital
+            detail = punct('%s; %s') % (orbital, dict(electronic_data.SPINS)[curve.spin]) if curve.spin != 'sum' else orbital
             if curve.scale != 1:
-                detail += '；×%g' % curve.scale
+                detail += punct('; ×%g') % curve.scale
             if curve.dos is None and curve.weights is None:
-                detail += '；%s' % (curve.error or '计算中…')
-            remove = Gtk.Button(icon_name='user-trash-symbolic', tooltip_text='删除这条曲线')
+                detail += punct('; %s') % (curve.error or tr('computing…'))
+            remove = Gtk.Button(icon_name='user-trash-symbolic', tooltip_text=tr('Remove this curve'))
             remove.add_css_class('flat')
             remove.connect('clicked', lambda *_, c=curve: self.remove_curve(c))
             row = self.row(self.curve_list, curve.name, remove, subtitle=detail)
@@ -284,22 +284,22 @@ class DosBandsPage(AnalysisPage):
     def window_limits(self):
         low, high = self.emin.get_value(), self.emax.get_value()
         if low >= high:
-            raise ValueError('能量范围的下限要小于上限。')
+            raise ValueError(tr('The lower end of the energy range must be below the upper end.'))
         return low, high
 
     def dos_series(self, vertical):
         dos = self.data['dos']
         if dos is None:
-            raise ValueError('这个计算没有 DOS。')
+            raise ValueError(tr('This calculation has no DOS.'))
         series = []
 
         def add(name, values, color, legend=True, dash=False):
             x, y = (values, dos['energies']) if vertical else (dos['energies'], values)
             series.append(plot_model.Series(name, x, y, color=color, points=False, legend=legend, dash=dash))
         if self.total_switch.get_active():
-            add('总 DOS', dos['total'][0], TOTAL_COLOR)
+            add(tr('total DOS'), dos['total'][0], TOTAL_COLOR)
             if len(dos['total']) == 2:
-                add('总 DOS', [-v for v in dos['total'][1]], TOTAL_COLOR, legend=False)
+                add(tr('total DOS'), [-v for v in dos['total'][1]], TOTAL_COLOR, legend=False)
         for index, curve in enumerate(self.data['curves']):
             if curve.dos is None:
                 continue
@@ -308,7 +308,7 @@ class DosBandsPage(AnalysisPage):
             if curve.dos[1] is not None:
                 add(curve.name, curve.dos[1], color, legend=False)
         if not series:
-            raise ValueError('总 DOS 关着，也还没有投影曲线。')
+            raise ValueError(tr('The total DOS is off and there are no projected curves yet.'))
         return series
 
     def dos_plot(self, vertical, low, high, title=''):
@@ -316,22 +316,22 @@ class DosBandsPage(AnalysisPage):
         center = self.document.get('analysis', {}).get('dband_center')
         lines = [(0., 'E_F')] + ([center] if center is not None and center[0] is not None else [])
         if vertical:
-            return plot_model.Plot(title, 'DOS（states/eV）', 'E − E_F (eV)', series, limits=(None, None, low, high),
+            return plot_model.Plot(title, tr('DOS (states/eV)'), 'E − E_F (eV)', series, limits=(None, None, low, high),
                                    hlines=lines)
-        return plot_model.Plot(title, 'E − E_F (eV)', 'DOS（states/eV）', series, limits=(low, high, None, None),
+        return plot_model.Plot(title, 'E − E_F (eV)', tr('DOS (states/eV)'), series, limits=(low, high, None, None),
                                vlines=lines)
 
     def bands_plot(self, low, high, title):
         bands = self.data['bands']
         if bands is None:
-            raise ValueError('这个计算没有能带数据。')
+            raise ValueError(tr('This calculation has no band data.'))
         x = bands['distance']
         series = []
         spins = len(bands['bands'])
         for s, channel in enumerate(bands['bands']):
-            color, name = (TOTAL_COLOR, '自旋上') if s == 0 else (DOWN_COLOR, '自旋下')
+            color, name = (TOTAL_COLOR, tr('spin up')) if s == 0 else (DOWN_COLOR, tr('spin down'))
             for b in range(len(channel[0])):
-                series.append(plot_model.Series(name if spins == 2 else '能带 %d' % (b+1), x, [k[b] for k in channel],
+                series.append(plot_model.Series(name if spins == 2 else tr('Band %d') % (b+1), x, [k[b] for k in channel],
                                                 color=color, points=False, dash=s == 1, legend=spins == 2 and b == 0))
         curves = [c for c in self.data['curves'] if c.weights] if self.fat_switch.get_active() else []
         largest = max((max(max(row) for row in weights) for c in curves for weights in c.weights.values()), default=0.)
@@ -348,7 +348,7 @@ class DosBandsPage(AnalysisPage):
                                                     size_scale=FAT_RADIUS/largest if largest else 0., legend=first))
                     first = False
         ticks = bands['ticks'] or None
-        return plot_model.Plot(title, 'k 路径', 'E − E_F (eV)', series, limits=(x[0], x[-1], low, high),
+        return plot_model.Plot(title, tr('k path'), 'E − E_F (eV)', series, limits=(x[0], x[-1], low, high),
                                xticks=ticks if ticks and any(label for _, label in ticks) else
                                [(p, '') for p, _ in ticks] if ticks else None, hlines=[(0., 'E_F')])
 
@@ -368,47 +368,46 @@ class DosBandsPage(AnalysisPage):
         return plot
 
     def plot_title(self):
-        return '%s · DOS 与能带' % self.document['title']
+        return tr('%s · DOS and bands') % self.document['title']
 
 
 class DbandPage(AnalysisPage):
     """d 带中心 and related moments with the 1.x pymatgen worker (`dos_analysis`)."""
-    title = 'd 带中心'
+    title = tr('d-band center')
     key = 'dband'
     plot_key = 'dos'
-    intro = ('用 pymatgen 算所选原子投影 DOS 的带中心、宽度、填充和上边缘，与 1.x 的 d-band analysis 及命令行 '
-             '`p4v dos` 相同（在单独的 Python 进程里运行）。结果标在“DOS 与能带”的 DOS 图上。')
+    intro = (tr('Computes the band center, width, filling and upper edge of the projected DOS of the chosen atoms with pymatgen, as 1.x d-band analysis and the `p4v dos` command (run in a separate Python process). Results are marked on the DOS plot of “DOS and bands”.'))
 
     def __init__(self, window, panel):
         super().__init__(window, panel)
         self.task = None
         self.result = None
-        self.heading('选择')
+        self.heading(tr('Chose'))
         group = self.boxed()
         line = Gtk.Box(spacing=4)
-        self.atoms_entry = Gtk.Entry(placeholder_text='空 = 全部；1-4 7 或 Fe', width_chars=14, hexpand=True)
-        selected = Gtk.Button(label='用选中原子')
+        self.atoms_entry = Gtk.Entry(placeholder_text=tr('Empty = all; 1-4 7 or Fe'), width_chars=14, hexpand=True)
+        selected = Gtk.Button(label=tr('Take selected atoms'))
         selected.connect('clicked', lambda *_: self.use_selection())
         line.append(self.atoms_entry)
         line.append(selected)
-        self.row(group, '原子', line)
+        self.row(group, tr('Atom'), line)
         self.orbital = Gtk.DropDown.new_from_strings(
             [dict(electronic_data.ORBITALS).get(name, name) for name in DBAND_ORBITALS])
-        self.row(group, '轨道', self.orbital)
+        self.row(group, tr('Orbital'), self.orbital)
         self.spin = Gtk.DropDown.new_from_strings([label for _, label in DBAND_SPINS])
-        self.row(group, '自旋', self.spin)
+        self.row(group, tr('Spin'), self.spin)
         line = Gtk.Box(spacing=4)
-        self.emin = Gtk.Entry(placeholder_text='全部', width_chars=6)
-        self.emax = Gtk.Entry(placeholder_text='全部', width_chars=6)
+        self.emin = Gtk.Entry(placeholder_text=tr('all'), width_chars=6)
+        self.emax = Gtk.Entry(placeholder_text=tr('all'), width_chars=6)
         line.append(self.emin)
-        line.append(Gtk.Label(label='到'))
+        line.append(Gtk.Label(label=tr('to')))
         line.append(self.emax)
-        self.row(group, '能量范围', line, subtitle='E − E_F（eV），空着用整个 DOS')
+        self.row(group, tr('Energy range'), line, subtitle=tr('E − E_F (eV); empty uses the whole DOS'))
         buttons = Gtk.Box(spacing=6)
-        self.run_button = Gtk.Button(label='分析', hexpand=True)
+        self.run_button = Gtk.Button(label=tr('Analysis'), hexpand=True)
         self.run_button.add_css_class('suggested-action')
         self.run_button.connect('clicked', lambda *_: self.start())
-        self.cancel_button = Gtk.Button(label='取消', sensitive=False)
+        self.cancel_button = Gtk.Button(label=tr('Cancel'), sensitive=False)
         self.cancel_button.connect('clicked', lambda *_: self.cancel())
         buttons.append(self.run_button)
         buttons.append(self.cancel_button)
@@ -419,16 +418,16 @@ class DbandPage(AnalysisPage):
         self.hint = InstallHint('pymatgen', 'install-science.sh')
         self.hint.set_visible(False)
         self.box.append(self.hint)
-        self.heading('结果')
+        self.heading(tr('Result'))
         self.results = self.boxed()
         self.notes = caption('')
         self.box.append(self.notes)
         line = Gtk.Box(spacing=6, homogeneous=True)
-        self.copy_button = Gtk.Button(label='复制结果')
+        self.copy_button = Gtk.Button(label=tr('Copy results'))
         self.copy_button.connect('clicked', lambda *_: self.copy())
-        self.csv_button = Gtk.Button(label='导出 CSV…')
+        self.csv_button = Gtk.Button(label=tr('Export CSV…'))
         self.csv_button.connect('clicked', lambda *_: self.save_dialog('d-band-analysis.csv', self.save_csv))
-        self.script_button = Gtk.Button(label='导出脚本…', tooltip_text='Python 与 Bash 重放脚本（不需要 p4vasp）')
+        self.script_button = Gtk.Button(label=tr('Export script…'), tooltip_text=tr('Python and Bash replay scripts (no p4vasp needed)'))
         self.script_button.connect('clicked', lambda *_: self.save_dialog('d-band-analysis.py', self.save_script))
         for button in (self.copy_button, self.csv_button, self.script_button):
             line.append(button)
@@ -438,14 +437,14 @@ class DbandPage(AnalysisPage):
     def read(self, document):
         """The vasprun.xml or DOSCAR the worker reads (no parsing here)."""
         if not document.get('path'):
-            raise ValueError('新建的结构没有计算文件。')
+            raise ValueError(tr('A new structure has no calculation files.'))
         path = Path(document['path'])
         if path.name.upper() == 'DOSCAR' or path.suffix.lower() == '.xml':
             return None, str(path)
         for name in ('vasprun.xml', 'DOSCAR'):
             if (path.parent/name).is_file():
                 return None, str(path.parent/name)
-        raise ValueError('d 带分析要用 vasprun.xml 或 DOSCAR（当前文件旁边都没有）。')
+        raise ValueError(tr('d-band analysis needs vasprun.xml or DOSCAR (neither is next to the current file).'))
 
     def load(self, force=False):
         document = self.window.analysis_document()
@@ -461,7 +460,7 @@ class DbandPage(AnalysisPage):
         self.loading = None
         if error is not None:
             self.path = None
-            self.source.set_text('读不到数据：%s' % short_error(error))
+            self.source.set_text(tr('No data could be read: %s') % short_error(error))
             return GLib.SOURCE_REMOVE
         self.data, self.path = True, result[1]
         document['analysis'][self.key] = (True, self.path)
@@ -475,7 +474,7 @@ class DbandPage(AnalysisPage):
         view = self.window.structure_view_of(self.document) if self.document is not None else None
         text = selection_text(view)
         if not text:
-            self.window.toast('还没有选中原子：先在该文件的结构标签里点选原子。')
+            self.window.toast(tr("No atoms selected yet: select atoms in this file's structure tab first."))
             return
         self.atoms_entry.set_text(text)
 
@@ -490,7 +489,7 @@ class DbandPage(AnalysisPage):
             try:
                 request[key] = float(text) if text else None
             except ValueError:
-                raise ValueError('能量范围要填数字（eV），或空着。') from None
+                raise ValueError(tr('Enter numbers for the energy range (eV), or leave it empty.')) from None
         return request
 
     def start(self, command_factory=None):
@@ -508,7 +507,7 @@ class DbandPage(AnalysisPage):
         task = BulkTask(request, lambda result, error: GLib.idle_add(self._finished, task, result, error),
                         timeout=120, command_factory=command_factory or worker_command, label='d-band analysis')
         self.task = task
-        self.set_status('正在读投影 DOS 并分析…')
+        self.set_status(tr('Reading the projected DOS and analyzing…'))
         self.run_button.set_sensitive(False)
         self.cancel_button.set_sensitive(True)
         task.start()
@@ -522,16 +521,16 @@ class DbandPage(AnalysisPage):
         self.run_button.set_sensitive(self.path is not None)
         if error:
             self.hint.set_visible(bool(MISSING.search(error)))
-            self.set_status('没能分析：%s' % error, error=True)
+            self.set_status(tr('Analysis failed: %s') % error, error=True)
             return GLib.SOURCE_REMOVE
         self.show_result(result)
         center = next((value for name, value, _ in result['rows'] if name.endswith('center')), None)
-        self.document.setdefault('analysis', {})['dband_center'] = (center, '%s 带中心' % result['band_label'])
+        self.document.setdefault('analysis', {})['dband_center'] = (center, tr('%s-band center') % result['band_label'])
         self.panel.dos_page.redraw()
-        self.set_status('原子 %s；%s；%s；E − E_F %.4g 到 %.4g eV。%s' % (
+        self.set_status(tr('Atoms %s; %s; %s; E − E_F %.4g to %.4g eV. %s') % (
             electronic_data.compact([i-1 for i in result['atoms']]), result['orbital'],
             dict(DBAND_SPINS)[result['spin']], result['emin'], result['emax'],
-            '求和：所选原子与自旋通道之和，不按原子平均。'))
+            tr('Sum: total over the chosen atoms and spin channels, not averaged per atom.')))
         return GLib.SOURCE_REMOVE
 
     def cancel(self):
@@ -540,7 +539,7 @@ class DbandPage(AnalysisPage):
             self.task = None
             self.cancel_button.set_sensitive(False)
             self.run_button.set_sensitive(self.path is not None)
-            self.set_status('已取消。')
+            self.set_status(tr('Canceled.'))
 
     def shutdown(self):
         if self.task is not None:
@@ -557,7 +556,7 @@ class DbandPage(AnalysisPage):
         for name, value, unit in result['rows']:
             key = name.split('-band ', 1)[-1]
             title = DBAND_ROWS[key] % label if key in DBAND_ROWS else name
-            rows.append((title, '无法计算' if value is None else '%.3f' % value, unit))
+            rows.append((title, tr('Cannot compute') if value is None else '%.3f' % value, unit))
         return rows
 
     def show_result(self, result):
@@ -565,7 +564,7 @@ class DbandPage(AnalysisPage):
         while (row := self.results.get_row_at_index(0)) is not None:
             self.results.remove(row)
         if result is None:
-            self.row(self.results, '还没有结果')
+            self.row(self.results, tr('No result yet'))
         else:
             for title, value, unit in self.rows(result):
                 self.row(self.results, title, Gtk.Label(label='%s %s' % (value, unit), selectable=True))
@@ -577,11 +576,11 @@ class DbandPage(AnalysisPage):
         if self.result is not None:
             text = '\n'.join('\t'.join(row) for row in self.rows(self.result))
             self.get_clipboard().set(text)
-            self.window.toast('已复制 d 带结果')
+            self.window.toast(tr('d-band results copied'))
 
     def save_dialog(self, name, callback):
         from p4vasp.gtk4 import Gio
-        dialog = Gtk.FileDialog(title='导出', modal=True, initial_name=name)
+        dialog = Gtk.FileDialog(title=tr('Export'), modal=True, initial_name=name)
         folder = os.path.dirname(self.path) if self.path else None
         if folder:
             dialog.set_initial_folder(Gio.File.new_for_path(folder))
@@ -603,9 +602,9 @@ class DbandPage(AnalysisPage):
                 os.remove(path)  # the file dialog already asked before replacing
             save_result(path, self.result)
         except Exception as error:
-            self.window.toast('没能导出：%s' % short_error(error))
+            self.window.toast(tr('Could not export: %s') % short_error(error))
             return False
-        self.window.toast('已导出 %s' % path)
+        self.window.toast(tr('Exported %s') % path)
         return True
 
     def save_script(self, path):
@@ -613,7 +612,7 @@ class DbandPage(AnalysisPage):
         try:
             paths = save_scripts(path, self.result)
         except Exception as error:
-            self.window.toast('没能导出脚本：%s' % short_error(error))
+            self.window.toast(tr('Could not export the script: %s') % short_error(error))
             return False
-        self.window.toast('已导出 %s' % '、'.join(str(p) for p in paths))
+        self.window.toast(tr('Exported %s') % enumeration().join(str(p) for p in paths))
         return True

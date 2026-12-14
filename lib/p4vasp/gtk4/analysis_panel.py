@@ -8,6 +8,7 @@ Batches 1–6 brought every entry (收敛, DOS / 能带 / d 带, 振动 + 热化
 migrate, shown dimmed with a hint to use 1.x.
 """
 import os
+from p4vasp.i18n import enumeration, punct, tr
 import threading
 
 from p4vasp import convergence_data, plot_model
@@ -16,20 +17,20 @@ from p4vasp.gtk4.model_panel import ModelPage, caption, short_error
 
 # (group, ((key, title, needed files (any one), batch or None when available, search words), ...))
 ENTRIES = (
-    ('电子结构', (('dos', 'DOS 与能带', ('vasprun.xml',), None,
+    (tr('Electronic structure'), (('dos', tr('DOS and Bands'), ('vasprun.xml',), None,
                   'dos bands pdos ldos fat band 态密度 能带 局域态密度 投影 胖能带'),
-                 ('dband', 'd 带中心', ('vasprun.xml', 'DOSCAR'), None, 'd-band center width filling pymatgen d带 带中心'))),
-    ('结构优化', (('convergence', '能量与力收敛', ('vasprun.xml',), None,
+                 ('dband', tr('d-band center'), ('vasprun.xml', 'DOSCAR'), None, 'd-band center width filling pymatgen d带 带中心'))),
+    (tr('Structure relaxation'), (('convergence', tr('Energy and force convergence'), ('vasprun.xml',), None,
                   'convergence energy forces relax 收敛 能量 力 离子步'),)),
-    ('振动', (('vibrations', '振动模式与热化学', ('OUTCAR',), None,
+    (tr('Vibrations'), (('vibrations', tr('Vibrational modes and thermochemistry'), ('OUTCAR',), None,
               'vibrations frequency thermochemistry zpe 振动 频率 热化学 零点能'),)),
-    ('势与介电', (('locpot', '局域势（平面平均）', ('LOCPOT',), None, 'local potential locpot work function 局域势 功函数'),
-                 ('dielectric', '介电函数', ('vasprun.xml',), None, 'dielectric optics loptics epsilon 介电 光学'))),
-    ('扫描隧道显微镜', (('stm', 'STM（二维）', ('PARCHG',), None, 'stm parchg constant current height 扫描隧道 恒流 恒高'),)),
-    ('声子与动力学', (('phonon', '声子色散', ('vasprun.xml',), None, 'phonon dispersion dyna force constants 声子 色散 k 点路径'),
-                    ('vac', '速度自相关（VAC）', ('vasprun.xml',), None, 'vac velocity autocorrelation md spectrum 速度自相关 分子动力学 振动谱'))),
+    (tr('Potential and dielectric'), (('locpot', tr('Local potential (planar average)'), ('LOCPOT',), None, 'local potential locpot work function 局域势 功函数'),
+                 ('dielectric', tr('Dielectric function'), ('vasprun.xml',), None, 'dielectric optics loptics epsilon 介电 光学'))),
+    (tr('Scanning tunneling microscopy'), (('stm', tr('STM (2D)'), ('PARCHG',), None, 'stm parchg constant current height 扫描隧道 恒流 恒高'),)),
+    (tr('Phonons and dynamics'), (('phonon', tr('Phonon dispersion'), ('vasprun.xml',), None, 'phonon dispersion dyna force constants 声子 色散 k 点路径'),
+                    ('vac', tr('Velocity autocorrelation (VAC)'), ('vasprun.xml',), None, 'vac velocity autocorrelation md spectrum 速度自相关 分子动力学 振动谱'))),
 )
-CURVES = (('energy', '能量'), ('forces', '力（全部原子）'), ('free', '可动自由度的力分量'), ('selected', '选中原子的力'))
+CURVES = (('energy', tr('Energy')), ('forces', tr('Forces (all atoms)')), ('free', tr('Force components on free degrees of freedom')), ('selected', tr('Forces on selected atoms')))
 
 
 def folder_files(folder):
@@ -40,7 +41,7 @@ def folder_files(folder):
         return set()
 
 
-def xml_system(document, what='收敛曲线'):
+def xml_system(document, what=tr('Convergence plot')):
     """The vasprun.xml system of a document: its own, or vasprun.xml beside it. Worker thread."""
     from p4vasp.SystemPM import XMLSystemPM
     system = document.get('system')
@@ -50,7 +51,7 @@ def xml_system(document, what='收敛曲线'):
         path = os.path.join(os.path.dirname(document['path']), 'vasprun.xml')
         if os.path.isfile(path):
             return XMLSystemPM(path), path
-    raise ValueError('%s要用 vasprun.xml（当前文件旁边没有）。' % what)
+    raise ValueError(tr('%s needs vasprun.xml (there is none next to the current file).') % what)
 
 
 class AnalysisPage(ModelPage):
@@ -63,7 +64,7 @@ class AnalysisPage(ModelPage):
         super().__init__(window)
         self.panel = panel
         self.data, self.document, self.path, self.loading = None, None, None, None
-        back = Gtk.Button(label='← 全部分析', halign=Gtk.Align.START)
+        back = Gtk.Button(label=tr('← All analyses'), halign=Gtk.Align.START)
         back.add_css_class('flat')
         back.connect('clicked', lambda *_: panel.show('list'))
         self.box.prepend(back)
@@ -84,7 +85,7 @@ class AnalysisPage(ModelPage):
         document = self.window.analysis_document()
         if document is None:
             self.document, self.data = None, None
-            self.source.set_text('先打开一个计算的 vasprun.xml（或它所在文件夹里的 POSCAR / CONTCAR）。')
+            self.source.set_text(tr('Open the vasprun.xml of a calculation first (or the POSCAR / CONTCAR in its folder).'))
             self.cleared()
             self.set_ready(False)
             return
@@ -99,7 +100,7 @@ class AnalysisPage(ModelPage):
         self.loading = document
         self.set_ready(False)
         self.cleared()
-        self.source.set_text('正在读取 %s 的计算数据 …' % document['title'])
+        self.source.set_text(tr('Reading the calculation data of %s…') % document['title'])
 
         def work():
             try:
@@ -115,7 +116,7 @@ class AnalysisPage(ModelPage):
         self.loading = None
         if error is not None:
             self.data = None
-            self.source.set_text('读不到数据：%s' % short_error(error))
+            self.source.set_text(tr('No data could be read: %s') % short_error(error))
             self.cleared()
             return GLib.SOURCE_REMOVE
         document['analysis'][self.key] = result
@@ -129,7 +130,7 @@ class AnalysisPage(ModelPage):
         """No data: clear what the page shows."""
 
     def loaded(self):
-        self.source.set_text('数据：%s' % self.path)
+        self.source.set_text(tr('Data: %s') % self.path)
         self.set_ready(True)
 
     def make_plot(self):
@@ -158,28 +159,28 @@ class AnalysisPage(ModelPage):
 
 
 class ConvergencePage(AnalysisPage):
-    title = '能量与力收敛'
+    title = tr('Energy and force convergence')
     key = plot_key = 'convergence'
-    intro = '离子步的能量和力（vasprun.xml），和 1.x 的 Energy / Forces / Selected forces convergence 相同；图在中间的新标签里。'
+    intro = tr('Energies and forces of the ionic steps (vasprun.xml), as 1.x Energy / Forces / Selected forces convergence; plots open in a new tab in the middle.')
 
     def __init__(self, window, panel):
         super().__init__(window, panel)
-        self.heading('曲线')
+        self.heading(tr('Curves'))
         group = self.boxed()
         self.curve = Gtk.DropDown.new_from_strings([label for _, label in CURVES])
         self.curve.connect('notify::selected', lambda *_: (self.update_note(), self.update_plot(select=False)))
-        self.row(group, '画什么', self.curve)
+        self.row(group, tr('What to plot'), self.curve)
         self.curve_note = caption('')
         self.box.append(self.curve_note)
         self.summary = caption('', css='body')
         self.summary.set_selectable(True)
         self.box.append(self.summary)
         buttons = Gtk.Box(spacing=6)
-        self.draw_button = Gtk.Button(label='画图', hexpand=True)
+        self.draw_button = Gtk.Button(label=tr('Plot'), hexpand=True)
         self.draw_button.add_css_class('suggested-action')
         self.draw_button.connect('clicked', lambda *_: self.update_plot(select=True))
         buttons.append(self.draw_button)
-        self.reload_button = Gtk.Button(label='重新读取', tooltip_text='计算还在跑时读最新的离子步')
+        self.reload_button = Gtk.Button(label=tr('Reload file'), tooltip_text=tr('Reads the latest ionic steps while the calculation is still running'))
         self.reload_button.connect('clicked', lambda *_: self.load(force=True))
         buttons.append(self.reload_button)
         self.box.append(buttons)
@@ -200,18 +201,17 @@ class ConvergencePage(AnalysisPage):
         self.summary.set_text(convergence_data.summary(self.data))
 
     def plot_title(self):
-        return '%s · 收敛' % self.document['title']
+        return tr('%s · convergence') % self.document['title']
 
     def curve_key(self):
         return CURVES[self.curve.get_selected()][0]
 
     def update_note(self):
         notes = {
-            'energy': '每个离子步的自由能 TOTEN（eV）。',
-            'forces': '每个原子的合力 |F| 的平均值和最大值（eV/Å）。',
-            'free': '选择性动力学里没固定（T）的坐标上，力分量 |Fx|、|Fy|、|Fz| 的平均值和最大值；'
-                    '没有选择性动力学时用全部坐标。1.x 的 Selected forces 就是这条曲线，与选中原子无关。',
-            'selected': '在结构标签里选中的原子：合力 |F| 的平均值和最大值。没选原子时请先到该文件的结构标签里选。',
+            'energy': tr('Free energy TOTEN of each ionic step (eV).'),
+            'forces': tr('Mean and maximum of the total force |F| on each atom (eV/Å).'),
+            'free': tr('Mean and maximum of the force components |Fx|, |Fy|, |Fz| on coordinates left free (T) in selective dynamics; without selective dynamics all coordinates are used. This is 1.x Selected forces; it has nothing to do with selected atoms.'),
+            'selected': tr("Atoms selected in the structure tab: mean and maximum of the total force |F|. With no atoms selected, select some in that file's structure tab first."),
         }
         self.curve_note.set_text(notes[self.curve_key()])
 
@@ -223,27 +223,27 @@ class ConvergencePage(AnalysisPage):
         key, data, title = self.curve_key(), self.data, self.document['title']
         if key == 'energy':
             rows = convergence_data.energy_rows(data)
-            series = [plot_model.Series('能量', [r[0] for r in rows], [r[1] for r in rows])]
-            return plot_model.Plot('%s · 能量收敛' % title, '离子步', '能量 (eV)', series)
+            series = [plot_model.Series(tr('Energy'), [r[0] for r in rows], [r[1] for r in rows])]
+            return plot_model.Plot(tr('%s · energy convergence') % title, tr('Ionic steps'), tr('Energy (eV)'), series)
         if key == 'selected':
             atoms = self.selected_atoms()
             if not atoms:
-                raise ValueError('还没有选中原子：到 %s 的结构标签里点选原子后再画。' % title)
+                raise ValueError(tr('No atoms selected yet: select atoms in the structure tab of %s, then plot.') % title)
             rows = convergence_data.atom_forces(data, atoms)
-            name, note = '选中原子', '原子 %s' % ' '.join(str(i+1) for i in atoms[:12]) + (' …' if len(atoms) > 12 else '')
+            name, note = tr('selected atoms'), tr('atoms %s') % ' '.join(str(i+1) for i in atoms[:12]) + (' …' if len(atoms) > 12 else '')
         elif key == 'free':
             rows = convergence_data.free_components(data)
-            name, note = '可动自由度', '' if data['selective'] is not None else '没有选择性动力学：全部坐标'
+            name, note = tr('free degrees of freedom'), '' if data['selective'] is not None else tr('no selective dynamics: all coordinates')
         else:
             rows = convergence_data.atom_forces(data)
-            name, note = '全部原子', ''
+            name, note = tr('All atoms'), ''
         if not rows:
-            raise ValueError('这个文件没有离子步的力。')
+            raise ValueError(tr('This file has no forces for the ionic steps.'))
         steps = [r[0] for r in rows]
-        series = [plot_model.Series('平均', steps, [r[1] for r in rows]),
-                  plot_model.Series('最大', steps, [r[2] for r in rows])]
-        unit = '力分量 (eV/Å)' if key == 'free' else '力 (eV/Å)'
-        return plot_model.Plot('%s · %s的力' % (title, name), '离子步', unit, series, note)
+        series = [plot_model.Series(tr('Avg'), steps, [r[1] for r in rows]),
+                  plot_model.Series(tr('Max'), steps, [r[2] for r in rows])]
+        unit = tr('Force component (eV/Å)') if key == 'free' else tr('Force (eV/Å)')
+        return plot_model.Plot(tr('%s · forces on %s') % (title, name), tr('Ionic steps'), unit, series, note)
 
 class AnalysisPanel(Gtk.Box):
     """分析 section: the entry list, and the pages it opens."""
@@ -253,7 +253,7 @@ class AnalysisPanel(Gtk.Box):
         self.window = window
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.SLIDE_LEFT_RIGHT, vexpand=True)
         self.list_page = ModelPage(window)
-        self.list_page.box.get_first_child().set_text('分析')
+        self.list_page.box.get_first_child().set_text(tr('Analysis'))
         self.source = caption('')
         self.list_page.box.append(self.source)
         self.rows = {}
@@ -261,7 +261,7 @@ class AnalysisPanel(Gtk.Box):
             self.list_page.heading(group_title)
             group = self.list_page.boxed()
             for key, title, files, batch, _ in entries:
-                row = Adw.ActionRow(title=title if batch is None else '%s（%s）' % (title, batch))
+                row = Adw.ActionRow(title=title if batch is None else punct('%s (%s)') % (title, batch))
                 row.entry = (key, files, batch)
                 if batch is None:
                     row.set_activatable(True)
@@ -272,7 +272,7 @@ class AnalysisPanel(Gtk.Box):
                 group.append(row)
                 self.rows[key] = row
         if any(batch for _, entries in ENTRIES for _, _, _, batch, _ in entries):
-            self.list_page.box.append(caption('标“批次”的分析还没搬进 V2，现在请用 1.x 界面（p4v.py）。'))
+            self.list_page.box.append(caption(tr('Analyses marked with a batch are not in V2 yet; use the 1.x interface (p4v.py) for now.')))
         self.stack.add_named(self.list_page, 'list')
         self.convergence_page = ConvergencePage(window, self)
         self.stack.add_named(self.convergence_page, 'convergence')
@@ -321,17 +321,17 @@ class AnalysisPanel(Gtk.Box):
         document = self.window.analysis_document()
         folder = self.window._folder(document) if document and (document.get('path') or document.get('folder')) else None
         names = folder_files(folder) if document and document.get('path') else set()
-        self.source.set_text('文件夹：%s' % folder if names else
-                             '当前标签没有对应的计算文件夹；先打开 vasprun.xml 或计算文件夹里的结构文件。')
+        self.source.set_text(tr('Folder: %s') % folder if names else
+                             tr('The current tab has no calculation folder; open a vasprun.xml or a structure file in a calculation folder first.'))
         for key, row in self.rows.items():
             _, files, batch = row.entry
             present = [name for name in files if name in names or any(n.startswith(name+'.') for n in names)]
             if not names:
-                hint = '需要 %s' % ' 或 '.join(files)
+                hint = tr('Needs %s') % tr(' or ').join(files)
             elif present:
-                hint = '有 %s' % '、'.join(present)
+                hint = tr('Has %s') % enumeration().join(present)
             else:
-                hint = '需要 %s（这个文件夹里没有）' % ' 或 '.join(files)
+                hint = tr('Needs %s (not in this folder)') % tr(' or ').join(files)
             row.set_subtitle(hint)
 
     def register(self, search):
@@ -341,4 +341,4 @@ class AnalysisPanel(Gtk.Box):
             self.show(key if self.rows[key].entry[2] is None else 'list')
         for _, entries in ENTRIES:
             for key, title, _, batch, words in entries:
-                search.add(title if batch is None else '%s（%s）' % (title, batch), '分析', lambda k=key: go(k), words)
+                search.add(title if batch is None else punct('%s (%s)') % (title, batch), tr('Analysis'), lambda k=key: go(k), words)
