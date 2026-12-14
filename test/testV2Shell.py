@@ -17,6 +17,32 @@ assert gtk4.version_problem() == '', gtk4.version_problem()
 assert not gtk4.gtk3_loaded()
 
 app = start_app(P4vaspApp())
+
+# Cyclic garbage collection runs on the GTK thread only (a worker thread freeing
+# GTK objects crashed V2): automatic collection is off, the main loop collects.
+import gc  # noqa: E402
+import threading  # noqa: E402
+assert not gc.isenabled()
+
+
+class Cycle:
+    pass
+
+
+def garbage(count=5000):
+    for _ in range(count):
+        a, b = Cycle(), Cycle()
+        a.other, b.other = b, a
+
+
+collected = []
+gc.callbacks.append(lambda phase, info: phase == 'stop' and collected.append(threading.current_thread()))
+worker = threading.Thread(target=garbage)
+worker.start(); worker.join()
+assert not collected, 'the collector ran in a worker thread'
+garbage(); pump(1.2)
+assert collected and all(t is threading.main_thread() for t in collected), collected
+gc.callbacks.pop()
 window = app.window
 assert isinstance(window, Adw.ApplicationWindow) and window.get_mapped()
 assert window.get_title() == TITLE

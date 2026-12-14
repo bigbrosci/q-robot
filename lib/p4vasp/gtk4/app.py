@@ -4,6 +4,7 @@ Start with ``p4v.py --v2 [files or folders]``; ``p4v.py --v2 --check`` opens the
 window, reports the GTK/libadwaita versions and exits (used by tests and by
 checks on other computers).
 """
+import gc
 import os
 import sys
 
@@ -61,6 +62,35 @@ def apply_accent():
     return css
 
 
+def collect_on_main_thread(interval_ms=500):
+    """Run Python's cyclic garbage collection only on the GTK thread.
+
+    Background reads allocate a lot, so the collector would otherwise often run in a
+    worker thread and free unreachable GTK objects there; GTK is not thread-safe and
+    that crashed V2 now and then (double free in gdk_x11_display_error_trap_push).
+    The automatic collector is switched off and the same thresholds are checked here.
+    """
+    if not gc.isenabled():
+        return
+    gc.disable()
+    first, second, third = gc.get_threshold()
+    ticks = {'young': 0, 'middle': 0}
+
+    def collect():
+        if gc.get_count()[0] < first:
+            return True
+        ticks['young'] += 1
+        generation = 0
+        if ticks['young'] >= second:
+            ticks['young'], ticks['middle'] = 0, ticks['middle']+1
+            generation = 1
+            if ticks['middle'] >= third:
+                ticks['middle'], generation = 0, 2
+        gc.collect(generation)
+        return True
+    GLib.timeout_add(interval_ms, collect)
+
+
 class P4vaspApp(Adw.Application):
     """One window per launch for now (NON_UNIQUE: no D-Bus needed in tests)."""
 
@@ -73,6 +103,7 @@ class P4vaspApp(Adw.Application):
         for action, keys in ACCELS.items():
             self.set_accels_for_action(action, keys)
         self.window = None
+        collect_on_main_thread()
 
     def close_all(self):
         """Ctrl+Q: asks first when a tab has unsaved structure edits."""
