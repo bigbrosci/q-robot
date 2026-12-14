@@ -9,27 +9,28 @@ imaginary part dashed in the colour of its component, and lists ε₁ at the low
 energy.
 """
 from pathlib import Path
+from p4vasp.i18n import punct, tr
 
 from p4vasp import dielectric_data, locpot_data, plot_model
 from p4vasp.gtk4 import Gtk
 from p4vasp.gtk4.analysis_panel import AnalysisPage, xml_system
 from p4vasp.gtk4.model_panel import caption
 
-DIRECTIONS = (('X', '沿 a（X）'), ('Y', '沿 b（Y）'), ('Z', '沿 c（Z）'))
-STATISTICS = (('minimum', '最小'), ('average', '平均'), ('maximum', '最大'))
-PARTS = (('both', '实部 ε₁ 和虚部 ε₂'), ('imag', '只画虚部 ε₂'), ('real', '只画实部 ε₁'))
+DIRECTIONS = (('X', tr('Along a (X)')), ('Y', tr('Along b (Y)')), ('Z', tr('Along c (Z)')))
+STATISTICS = (('minimum', tr('Min')), ('average', tr('Avg')), ('maximum', tr('Max')))
+PARTS = (('both', tr('Real part ε₁ and imaginary part ε₂')), ('imag', tr('Imaginary part ε₂ only')), ('real', tr('Real part ε₁ only')))
 
 
 def locpot_path(document):
     """LOCPOT of a document: the file itself, or LOCPOT beside it."""
     if not document.get('path'):
-        raise ValueError('新建的结构没有计算文件。')
+        raise ValueError(tr('A new structure has no calculation files.'))
     path = Path(document['path'])
     if path.name.upper().startswith('LOCPOT'):
         return path
     if (path.parent/'LOCPOT').is_file():
         return path.parent/'LOCPOT'
-    raise ValueError('局域势要用 LOCPOT（LVTOT = .TRUE. 或 LVHAR = .TRUE.，当前文件旁边没有）。')
+    raise ValueError(tr('The local potential needs LOCPOT (LVTOT = .TRUE. or LVHAR = .TRUE.; none next to the current file).'))
 
 
 def toggles(page, labels, active):
@@ -46,37 +47,36 @@ def toggles(page, labels, active):
 
 
 class LocpotPage(AnalysisPage):
-    title = '局域势（平面平均）'
+    title = tr('Local potential (planar average)')
     key = plot_key = 'locpot'
-    intro = 'LOCPOT 每个网格平面上的最小、平均、最大值，和 1.x 的 Local potential 相同；另给出 E_F、真空能级估计和功函数。'
+    intro = tr('Minimum, average and maximum of LOCPOT on each grid plane, as 1.x Local potential; also gives E_F, an estimate of the vacuum level and the work function.')
 
     def __init__(self, window, panel):
         super().__init__(window, panel)
-        self.heading('曲线')
+        self.heading(tr('Curves'))
         group = self.boxed()
         self.direction = Gtk.DropDown.new_from_strings([label for _, label in DIRECTIONS])
         self.direction.set_selected(2)
         self.direction.connect('notify::selected', lambda *_: (self.update_summary(), self.update_plot(select=False)))
-        self.row(group, '方向', self.direction)
+        self.row(group, tr('Direction'), self.direction)
         box, self.statistics = toggles(self, STATISTICS, ('minimum', 'average', 'maximum'))
-        self.row(group, '画哪些', box)
+        self.row(group, tr('What to draw'), box)
         self.fermi_switch = Gtk.Switch(active=True)
         self.fermi_switch.connect('notify::active', lambda *_: self.update_plot(select=False))
-        self.row(group, '标出 E_F 和真空能级', self.fermi_switch)
+        self.row(group, tr('Mark E_F and the vacuum level'), self.fermi_switch)
         self.summary = caption('', css='body')
         self.summary.set_selectable(True)
         self.box.append(self.summary)
         buttons = Gtk.Box(spacing=6)
-        self.draw_button = Gtk.Button(label='画图', hexpand=True)
+        self.draw_button = Gtk.Button(label=tr('Plot'), hexpand=True)
         self.draw_button.add_css_class('suggested-action')
         self.draw_button.connect('clicked', lambda *_: self.update_plot(select=True))
         buttons.append(self.draw_button)
-        reload_button = Gtk.Button(label='重新读取', tooltip_text='LOCPOT 或 E_F 换了以后重新读')
+        reload_button = Gtk.Button(label=tr('Reload file'), tooltip_text=tr('Read again after LOCPOT or E_F changed'))
         reload_button.connect('clicked', lambda *_: self.load(force=True))
         buttons.append(reload_button)
         self.box.append(buttons)
-        self.box.append(caption('功函数 = 真空能级 − E_F。真空能级取平均势的最大值，只适合有真空层的平板；'
-                                '偶极修正（LDIPOL）后两侧真空能级不同，请看图判断。'))
+        self.box.append(caption(tr('Work function = vacuum level − E_F. The vacuum level is the maximum of the average potential, which suits only slabs with a vacuum layer; with a dipole correction (LDIPOL) the two sides differ, so judge from the plot.')))
 
     def read(self, document):
         path = locpot_path(document)
@@ -102,18 +102,18 @@ class LocpotPage(AnalysisPage):
             return
         axis, data = self.axis(), self.data
         level, where = locpot_data.vacuum(data, axis)
-        lines = ['网格 %d × %d × %d；沿 %s 长 %.3f Å，%d 个平面。' % (
+        lines = [tr('Grid %d × %d × %d; along %s %.3f Å, %d planes.') % (
             *data['grid'], axis, data['lengths'][locpot_data.AXES.index(axis)], data['grid'][locpot_data.AXES.index(axis)]),
-            '平均势最大值（真空能级估计）：%.4f eV，位于 %.3f Å。' % (level, where)]
+            tr('Maximum of the average potential (vacuum level estimate): %.4f eV, at %.3f Å.') % (level, where)]
         if data['efermi'] is None:
-            lines.append('没找到 E_F（旁边没有带 efermi 的 vasprun.xml 或 OUTCAR），不能算功函数。')
+            lines.append(tr('E_F not found (no vasprun.xml or OUTCAR with efermi alongside), so the work function cannot be computed.'))
         else:
-            lines.append('E_F = %.4f eV（%s）；功函数 ≈ %.4f eV。' % (data['efermi'], data['efermi_source'],
+            lines.append(tr('E_F = %.4f eV (%s); work function ≈ %.4f eV.') % (data['efermi'], data['efermi_source'],
                                                                level-data['efermi']))
         self.summary.set_text('\n'.join(lines))
 
     def plot_title(self):
-        return '%s · 局域势' % self.document['title']
+        return tr('%s · Local potential') % self.document['title']
 
     def make_plot(self):
         axis, data = self.axis(), self.data
@@ -121,43 +121,43 @@ class LocpotPage(AnalysisPage):
         series = [plot_model.Series(label, x, data['planes'][axis][index], points=False)
                   for index, (key, label) in enumerate(STATISTICS) if self.statistics[key].get_active()]
         if not series:
-            raise ValueError('最小、平均、最大至少选一条。')
+            raise ValueError(tr('Choose at least one of minimum, average and maximum.'))
         lines = []
         if self.fermi_switch.get_active():
-            lines.append((locpot_data.vacuum(data, axis)[0], '真空能级'))
+            lines.append((locpot_data.vacuum(data, axis)[0], tr('Vacuum level')))
             if data['efermi'] is not None:
                 lines.append((data['efermi'], 'E_F'))
-        return plot_model.Plot('%s · 局域势（%s 方向）' % (self.document['title'], axis), '%s (Å)' % axis,
-                               '局域势 (eV)', series, hlines=lines)
+        return plot_model.Plot(tr('%s · Local potential (%s direction)') % (self.document['title'], axis), '%s (Å)' % axis,
+                               tr('Local potential (eV)'), series, hlines=lines)
 
 
 class DielectricPage(AnalysisPage):
-    title = '介电函数'
+    title = tr('Dielectric function')
     key = plot_key = 'dielectric'
-    intro = 'vasprun.xml 里的介电函数（LOPTICS 或线性响应），和 1.x 的 Dielectric function 相同；虚部用同色虚线。'
+    intro = tr('The dielectric function in vasprun.xml (LOPTICS or linear response), as 1.x Dielectric function; the imaginary part is a dashed line of the same color.')
 
     def __init__(self, window, panel):
         super().__init__(window, panel)
-        self.heading('曲线')
+        self.heading(tr('Curves'))
         group = self.boxed()
         self.function = Gtk.DropDown.new_from_strings([])
         self.function.connect('notify::selected', lambda *_: (self.update_summary(), self.update_plot(select=False)))
-        self.row(group, '哪个函数', self.function)
+        self.row(group, tr('Which function'), self.function)
         self.part = Gtk.DropDown.new_from_strings([label for _, label in PARTS])
         self.part.connect('notify::selected', lambda *_: self.update_plot(select=False))
-        self.row(group, '实部 / 虚部', self.part)
+        self.row(group, tr('Real / imaginary'), self.part)
         box, self.components = toggles(self, [(c, c) for c in dielectric_data.COMPONENTS], ('xx', 'yy', 'zz'))
-        self.row(group, '分量', box)
+        self.row(group, tr('Components'), box)
         self.summary = caption('', css='body')
         self.summary.set_selectable(True)
         self.box.append(self.summary)
-        self.draw_button = Gtk.Button(label='画图')
+        self.draw_button = Gtk.Button(label=tr('Plot'))
         self.draw_button.add_css_class('suggested-action')
         self.draw_button.connect('clicked', lambda *_: self.update_plot(select=True))
         self.box.append(self.draw_button)
 
     def read(self, document):
-        system, path = xml_system(document, '介电函数')
+        system, path = xml_system(document, tr('Dielectric function'))
         return dielectric_data.read(system), path
 
     def set_ready(self, ready):
@@ -185,18 +185,18 @@ class DielectricPage(AnalysisPage):
             return
         energy = function['imag']['energy']
         static = dielectric_data.static(function)
-        self.summary.set_text('%d 个能量点，%.3g 到 %.3g eV。\n最低能量处的 ε₁（静态介电常数，能量从 0 开始时）：%s' % (
+        self.summary.set_text(tr('%d energy points, %.3g to %.3g eV.\nε₁ at the lowest energy (static dielectric constant when energies start at 0): %s') % (
             len(energy), min(energy), max(energy),
-            '，'.join('%s %.4g' % (c, v) for c, v in static.items() if c in ('xx', 'yy', 'zz'))))
+            punct(', ').join('%s %.4g' % (c, v) for c, v in static.items() if c in ('xx', 'yy', 'zz'))))
 
     def plot_title(self):
-        return '%s · 介电函数' % self.document['title']
+        return tr('%s · Dielectric function') % self.document['title']
 
     def make_plot(self):
         function, part = self.current(), PARTS[self.part.get_selected()][0]
         chosen = [c for c in dielectric_data.COMPONENTS if self.components[c].get_active()]
         if function is None or not chosen:
-            raise ValueError('至少选一个分量。')
+            raise ValueError(tr('Choose at least one component.'))
         series = []
         for index, component in enumerate(dielectric_data.COMPONENTS):
             if component not in chosen:
@@ -208,6 +208,6 @@ class DielectricPage(AnalysisPage):
                     series.append(plot_model.Series('%s %s' % (symbol, component), function[name]['energy'], values,
                                                     color=color, points=False, dash=dash))
         if not series:
-            raise ValueError('这个介电函数没有所选的分量。')
-        return plot_model.Plot('%s · %s' % (self.document['title'], function['title']), '能量 (eV)', '介电函数 ε', series,
+            raise ValueError(tr('This dielectric function has none of the chosen components.'))
+        return plot_model.Plot('%s · %s' % (self.document['title'], function['title']), tr('Energy (eV)'), tr('Dielectric function ε'), series,
                                hlines=[(0., '')] if part != 'imag' else [])
