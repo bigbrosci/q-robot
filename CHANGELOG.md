@@ -30,6 +30,11 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.1.1] - 2026-12-14
+
+- Fix: crashes after reading several vasprun.xml files in one session (a segmentation fault, “double free or corruption”, or “free(): invalid pointer”, often only when p4vasp quit). Arrays read from vasprun.xml took ownership of their C++ data in a way that SWIG 4 counts wrongly: every array released one reference to SWIG's shared type record that it never took, until the record was freed while still in use. p4vasp now takes that reference itself (`lib/p4vasp/FArray.py`); no rebuild of cp4vasp is needed. Test `test/testSwigOwnership.py` (it crashed before the fix).
+  修复：同一会话中读取多个 vasprun.xml 后崩溃（段错误、“double free or corruption”或“free(): invalid pointer”，常在退出 p4vasp 时出现）。从 vasprun.xml 读出的数组接管 C++ 数据的方式在 SWIG 4 下计数有误：每个数组都会释放一次从未取得的 SWIG 共享类型记录引用，最终该记录在仍被使用时被释放。现在由 p4vasp 自己补上这一引用（`lib/p4vasp/FArray.py`），不需要重新编译 cp4vasp。测试 `test/testSwigOwnership.py`（修复前该测试崩溃）。
+
 ## [1.1.0] - 2026-12-14
 
 - New: interface language. Settings › General › Language offers eleven languages: English, 简体中文, 繁體中文, Español, हिन्दी, العربية, Français, Português, Русский, 日本語, Deutsch; the choice applies the next time p4vasp starts. Menus, side buttons, panels, dialogs, tooltips and status messages are translated from `data/i18n/<code>.json` (about 1,200 entries each); English stays the default and is unchanged. Arabic switches the layout to right-to-left. The environment variable `P4VASP_LANGUAGE` (`zh_CN`, `zh_TW`, `ja`, `de`, …, or `en`) overrides the setting for one run.
