@@ -6,6 +6,7 @@ and marks the tab as changed. While the tab shows the final structure or a
 trajectory step the edit controls are off and a banner offers to go back.
 """
 from gi.repository import GObject
+from p4vasp.i18n import tr
 
 from p4vasp import structure_ops as ops
 from p4vasp.gtk4 import Adw, Gio, Gtk
@@ -38,69 +39,69 @@ class EditPanel(Gtk.Box):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=12, margin_bottom=12,
                       margin_start=12, margin_end=12)
         self.box = box
-        title = Gtk.Label(label='结构 · 编辑', xalign=0)
+        title = Gtk.Label(label=tr('Structure · Edit'), xalign=0)
         title.add_css_class('title-4')
         box.append(title)
 
         # Only the initial structure is editable (as in 1.x).
-        self.banner = Adw.Banner(title='只能编辑初始结构', button_label='回到初始结构', revealed=False)
+        self.banner = Adw.Banner(title=tr('Only the initial structure can be edited'), button_label=tr('Back to the initial structure'), revealed=False)
         self.banner.connect('button-clicked', lambda *_: self.window.show_frame('initial', 0))
         self.append(self.banner)
 
         # Undo / redo / save
         line = Gtk.Box(spacing=6)
-        self.undo_button = Gtk.Button(icon_name='edit-undo-symbolic', action_name='win.undo', tooltip_text='撤销（Ctrl+Z）')
-        self.redo_button = Gtk.Button(icon_name='edit-redo-symbolic', action_name='win.redo', tooltip_text='重做（Ctrl+Shift+Z）')
-        self.save_button = Gtk.Button(label='另存为 POSCAR…', action_name='win.save-as', hexpand=True,
-                                      tooltip_text='把当前显示的结构写成 POSCAR（Ctrl+S）')
+        self.undo_button = Gtk.Button(icon_name='edit-undo-symbolic', action_name='win.undo', tooltip_text=tr('Undo (Ctrl+Z)'))
+        self.redo_button = Gtk.Button(icon_name='edit-redo-symbolic', action_name='win.redo', tooltip_text=tr('Redo (Ctrl+Shift+Z)'))
+        self.save_button = Gtk.Button(label=tr('Save as POSCAR…'), action_name='win.save-as', hexpand=True,
+                                      tooltip_text=tr('Write the structure on screen as a POSCAR (Ctrl+S)'))
         for widget in (self.undo_button, self.redo_button, self.save_button):
             line.append(widget)
         box.append(line)
-        self.export_button = Gtk.Button(label='导出轨迹为 XDATCAR…', action_name='win.export-trajectory',
-                                        tooltip_text='把离子步 / XDATCAR 轨迹写成一个 XDATCAR 文件')
+        self.export_button = Gtk.Button(label=tr('Export trajectory as XDATCAR…'), action_name='win.export-trajectory',
+                                        tooltip_text=tr('Write the ionic-step / XDATCAR trajectory into one XDATCAR file'))
         box.append(self.export_button)
         self.edits = []  # widgets that need an editable structure
 
         # Atoms: table or POSCAR text (1.x Build)
-        self.heading('原子')
+        self.heading(tr('Atom'))
         self.atom_stack = Gtk.Stack()
         switcher = Gtk.StackSwitcher(stack=self.atom_stack)
         box.append(switcher)
-        self.atom_stack.add_titled(self._table(), 'table', '表格')
-        self.atom_stack.add_titled(self._text(), 'text', 'POSCAR 文本')
+        self.atom_stack.add_titled(self._table(), 'table', tr('table'))
+        self.atom_stack.add_titled(self._text(), 'text', tr('POSCAR text'))
         self.atom_stack.connect('notify::visible-child-name', lambda *_: self._stack_switched())
         box.append(self.atom_stack)
 
         options = self.boxed()
-        self.coordinates = Gtk.DropDown.new_from_strings(['分数（Direct）', '笛卡尔（Cartesian, Å）'])
+        self.coordinates = Gtk.DropDown.new_from_strings([tr('Fractional (Direct)'), tr('Cartesian (Å)')])
         self.coordinates.set_valign(Gtk.Align.CENTER)
         self.coordinates.connect('notify::selected', lambda *_: self._coordinates_changed())
-        self.row(options, '坐标', self.coordinates)
+        self.row(options, tr('Coordinates'), self.coordinates)
         self.selective = Gtk.Switch(valign=Gtk.Align.CENTER)
         self.selective.connect('notify::active', lambda *_: self._selective_changed())
-        self.row(options, '选择性动力学', self.selective, '开启后表格多出 SX SY SZ（T 可动，F 固定）')
+        self.row(options, tr('Selective dynamics'), self.selective, tr('When on, the table gains SX SY SZ (T movable, F fixed)'))
 
-        self.heading('选中的原子')
+        self.heading(tr('Selected atoms'))
         flow = self.flow()
         for label, tip, callback in (
-                ('删除', '删除选中原子（视图中按 Delete）', self.delete_selected),
-                ('固定 F F F', '选中原子不动（选择性动力学）', lambda: self.set_flags((0, 0, 0))),
-                ('可动 T T T', '选中原子可动（选择性动力学）', lambda: self.set_flags((1, 1, 1)))):
+                (tr('Delete'), tr('Delete selected atoms (or Delete in the view)'), self.delete_selected),
+                (tr('Fix F F F'), tr('Selected atoms stay fixed (selective dynamics)'), lambda: self.set_flags((0, 0, 0))),
+                (tr('Free T T T'), tr('Selected atoms can move (selective dynamics)'), lambda: self.set_flags((1, 1, 1)))):
             button = Gtk.Button(label=label, tooltip_text=tip)
             button.connect('clicked', lambda b, c=callback: c())
             flow.append(button)
             self.edits.append(button)
         add = Gtk.Box(spacing=6)
-        self.element_entry = Gtk.Entry(placeholder_text='元素，如 O', width_chars=6, hexpand=True)
+        self.element_entry = Gtk.Entry(placeholder_text=tr('Element, e.g. O'), width_chars=6, hexpand=True)
         self.element_entry.connect('activate', lambda *_: self.add_atom())
-        add_button = Gtk.Button(label='添加原子', tooltip_text='在原点添加一个原子并选中，再用方向键或表格移动')
+        add_button = Gtk.Button(label=tr('Add atoms'), tooltip_text=tr('Adds an atom at the origin and selects it; move it with the arrow keys or the table'))
         add_button.connect('clicked', lambda *_: self.add_atom())
         add.append(self.element_entry)
         add.append(add_button)
         box.append(add)
         self.edits += [self.element_entry, add_button]
         step = Gtk.Box(spacing=6)
-        step.append(Gtk.Label(label='方向键步长 (Å)', xalign=0, hexpand=True))
+        step.append(Gtk.Label(label=tr('Arrow-key step (Å)'), xalign=0, hexpand=True))
         self.step_spin = Gtk.SpinButton.new_with_range(0.01, 5., 0.01)
         self.step_spin.set_digits(2)
         from p4vasp import atom_movement
@@ -108,16 +109,15 @@ class EditPanel(Gtk.Box):
         self.step_spin.connect('value-changed', lambda s: atom_movement.set_arrow_step(s.get_value()))
         step.append(self.step_spin)
         box.append(step)
-        box.append(_caption('视图中：Delete 删除，方向键沿屏幕移动，Shift+方向键绕质心转 5°，'
-                            'Ctrl+左键拖动选中原子平移。Ctrl+Z 撤销，最多 5 步。'))
+        box.append(_caption(tr('In the view: Delete removes, arrow keys move along the screen, Shift+arrow rotates 5° about the centroid, Ctrl+left-drag translates the selected atoms. Ctrl+Z undoes, up to 5 steps.')))
 
-        self.heading('整理')
+        self.heading(tr('Tidy up'))
         flow = self.flow()
         for label, tip, change in (
-                ('移回晶胞内', '坐标映射到 [0, 1)', lambda s: s.toUnitCell()),
-                ('以原点为中心', '坐标映射到 [-0.5, 0.5)', lambda s: s.toCenteredUnitCell()),
-                ('删除重叠原子', '删除与其他原子距离小于 0.001 Å 的原子', lambda s: s.removeDuplicate()),
-                ('缩放系数归一', '把缩放系数乘进晶格矢量（1.x Rescale）', lambda s: s.correctScaling())):
+                (tr('Wrap into the cell'), tr('Maps coordinates to [0, 1)'), lambda s: s.toUnitCell()),
+                (tr('Center on the origin'), tr('Maps coordinates to [-0.5, 0.5)'), lambda s: s.toCenteredUnitCell()),
+                (tr('Remove overlapping atoms'), tr('Removes atoms closer than 0.001 Å to another atom'), lambda s: s.removeDuplicate()),
+                (tr('Set scale factor to 1'), tr('Multiplies the scale factor into the lattice vectors (1.x Rescale)'), lambda s: s.correctScaling())):
             button = Gtk.Button(label=label, tooltip_text=tip)
             button.connect('clicked', lambda b, l=label, c=change: self.window.edit(l, c))
             flow.append(button)
@@ -167,7 +167,7 @@ class EditPanel(Gtk.Box):
         self.table.add_css_class('data-table')
         self.columns = {}
         self._column('#', 'index', fixed=42)
-        self._column('元素', 'element', fixed=56)
+        self._column(tr('Elements'), 'element', fixed=56)
         for axis in range(3):
             self._column('xyz'[axis], ('coordinate', axis), fixed=96)
         for axis in range(3):
@@ -225,16 +225,16 @@ class EditPanel(Gtk.Box):
         if text == old:
             return
         if kind == 'element':
-            ok = self.window.edit('改元素', lambda s: ops.set_element(s, index, text))
+            ok = self.window.edit(tr('Change element'), lambda s: ops.set_element(s, index, text))
         else:
             try:
                 value = float(text)
             except ValueError:
                 value = None
             ok = value is not None and self.window.edit(
-                '改坐标', lambda s: ops.set_coordinate(s, index, kind[1], value))
+                tr('Change coordinates'), lambda s: ops.set_coordinate(s, index, kind[1], value))
             if value is None:
-                self.window.toast('坐标应为数字：%s' % text)
+                self.window.toast(tr('Coordinates must be numbers: %s') % text)
         if not ok:
             widget.atom = None
             widget.set_text(old)
@@ -244,7 +244,7 @@ class EditPanel(Gtk.Box):
         if widget.atom is None or self.syncing:
             return
         index, value = widget.atom, widget.get_active()
-        if not self.window.edit('改选择性标记', lambda s: ops.set_flag(s, index, axis, value)):
+        if not self.window.edit(tr('Change selective flags'), lambda s: ops.set_flag(s, index, axis, value)):
             widget.atom = None
             widget.set_active(not value)
             widget.atom = index
@@ -288,9 +288,9 @@ class EditPanel(Gtk.Box):
         scroller.set_child(self.textview)
         box.append(Gtk.Frame(child=scroller))
         line = Gtk.Box(spacing=6, homogeneous=True)
-        self.text_apply = Gtk.Button(label='应用文本', tooltip_text='按 POSCAR 格式读入文本，替换当前结构')
+        self.text_apply = Gtk.Button(label=tr('Apply text'), tooltip_text=tr('Reads the text as a POSCAR and replaces the current structure'))
         self.text_apply.connect('clicked', lambda *_: self.apply_text())
-        self.text_revert = Gtk.Button(label='还原', tooltip_text='放弃文本改动')
+        self.text_revert = Gtk.Button(label=tr('Revert'), tooltip_text=tr('Discard text changes'))
         self.text_revert.connect('clicked', lambda *_: self.fill_text())
         line.append(self.text_apply)
         line.append(self.text_revert)
@@ -319,9 +319,9 @@ class EditPanel(Gtk.Box):
         try:
             parsed = ops.parse_poscar(text)
         except Exception as error:
-            self.window.toast('POSCAR 文本有误：%s' % (str(error).strip().splitlines() or ['格式不对'])[0])
+            self.window.toast(tr('Error in the POSCAR text: %s') % (str(error).strip().splitlines() or [tr('Wrong format')])[0])
             return False
-        if self.window.edit('应用文本', lambda s: s.setStructure(parsed), clear_selection=True):
+        if self.window.edit(tr('Apply text'), lambda s: s.setStructure(parsed), clear_selection=True):
             self.text_dirty = False
             return True
         return False
@@ -339,43 +339,43 @@ class EditPanel(Gtk.Box):
     def _coordinates_changed(self):
         if not self.syncing:
             cartesian = self.coordinates.get_selected() == 1
-            self.window.edit('坐标', lambda s: ops.set_coordinates_mode(s, cartesian))
+            self.window.edit(tr('Coordinates'), lambda s: ops.set_coordinates_mode(s, cartesian))
 
     def _selective_changed(self):
         if not self.syncing:
             value = self.selective.get_active()
-            self.window.edit('选择性动力学', lambda s: s.setSelective(1 if value else 0))
+            self.window.edit(tr('Selective dynamics'), lambda s: s.setSelective(1 if value else 0))
 
     def selected(self):
         view = self.window.current_view()
         atoms = view.selected_atoms() if view else []
         if not atoms:
-            self.window.toast('先选择原子（视图中 Space 或 Shift+拖框，或在表格中点选）')
+            self.window.toast(tr('Select atoms first (Space or Shift+drag in the view, or click in the table)'))
         return atoms
 
     def delete_selected(self):
         atoms = self.selected()
         if atoms:
             from p4vasp.atom_movement import delete_selected
-            self.window.edit('删除 %d 个原子' % len(atoms), lambda s: delete_selected(s, atoms, len(s)),
+            self.window.edit(tr('Delete %d atoms') % len(atoms), lambda s: delete_selected(s, atoms, len(s)),
                              clear_selection=True)
 
     def set_flags(self, flags):
         atoms = self.selected()
         if atoms:
             label = ' '.join('T' if f else 'F' for f in flags)
-            self.window.edit('选中原子设为 %s' % label, lambda s: ops.set_flags(s, atoms, flags))
+            self.window.edit(tr('Set selected atoms to %s') % label, lambda s: ops.set_flags(s, atoms, flags))
 
     def add_atom(self):
         element = self.element_entry.get_text()
         added = []
-        if self.window.edit('添加原子', lambda s: added.append(ops.add_atom(s, element))):
+        if self.window.edit(tr('Add atoms'), lambda s: added.append(ops.add_atom(s, element))):
             view = self.window.current_view()
             view.set_selection([(added[0], 0, 0, 0)])
 
     # ---- lattice (1.x Lattice) ---------------------------------------------------------------
     def _lattice(self):
-        self.heading('晶格')
+        self.heading(tr('Lattice'))
         self.crystal = Gtk.DropDown.new_from_strings([label for _, label, _ in ops.CRYSTAL_SYSTEMS])
         self.crystal.connect('notify::selected', lambda *_: self._lattice_changed())
         self.box.append(self.crystal)
@@ -396,12 +396,11 @@ class EditPanel(Gtk.Box):
         self.basis_label.add_css_class('monospace')
         self.basis_label.add_css_class('caption')
         self.box.append(self.basis_label)
-        self.lattice_apply = Gtk.Button(label='应用晶格')
+        self.lattice_apply = Gtk.Button(label=tr('Apply lattice'))
         self.lattice_apply.connect('clicked', lambda *_: self.apply_lattice())
         self.box.append(self.lattice_apply)
         self.edits.append(self.lattice_apply)
-        self.box.append(_caption('新晶格按 a 沿 x、b 在 xy 平面摆放。分数坐标的原子随晶胞变化，'
-                                 '笛卡尔坐标的原子位置不变（同 1.x Lattice）。'))
+        self.box.append(_caption(tr('The new lattice is placed with a along x and b in the xy plane. Atoms in fractional coordinates follow the cell; atoms in Cartesian coordinates stay put (as 1.x Lattice).')))
         self.new_basis = None
 
     def lattice_values(self):
@@ -444,24 +443,24 @@ class EditPanel(Gtk.Box):
     def apply_lattice(self):
         basis = self.new_basis
         if basis is not None:
-            self.window.edit('应用晶格', lambda s: ops.set_basis(s, basis))
+            self.window.edit(tr('Apply lattice'), lambda s: ops.set_basis(s, basis))
 
     # ---- multiply cell (1.x Multiply cell) --------------------------------------------------
     def _multiply(self):
-        self.heading('扩胞')
+        self.heading(tr('Make supercell'))
         line = Gtk.Box(spacing=6)
         self.multiply_spins = []
         for axis in 'abc':
             spin = Gtk.SpinButton.new_with_range(1, 20, 1)
-            spin.set_tooltip_text('沿 %s 的倍数' % axis)
+            spin.set_tooltip_text(tr('Multiple along %s') % axis)
             line.append(spin)
             self.multiply_spins.append(spin)
-        button = Gtk.Button(label='扩胞', hexpand=True)
+        button = Gtk.Button(label=tr('Make supercell'), hexpand=True)
         button.connect('clicked', lambda *_: self.multiply())
         line.append(button)
         self.box.append(line)
         self.edits += self.multiply_spins+[button]
-        expander = Gtk.Expander(label='按整数矩阵（超胞 / 换晶胞）')
+        expander = Gtk.Expander(label=tr('By an integer matrix (supercell / cell change)'))
         inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_top=6)
         grid = Gtk.Grid(column_spacing=6, row_spacing=6, column_homogeneous=True)
         self.matrix_spins = []
@@ -475,8 +474,8 @@ class EditPanel(Gtk.Box):
                 self.edits.append(spin)
             self.matrix_spins.append(row)
         inner.append(grid)
-        inner.append(_caption("新晶格 a'ᵢ = Σⱼ nᵢⱼ aⱼ；晶胞外和重叠的原子去掉。"))
-        button = Gtk.Button(label='按矩阵扩胞')
+        inner.append(_caption(tr("New lattice a'ᵢ = Σⱼ nᵢⱼ aⱼ; atoms outside the cell or overlapping are removed.")))
+        button = Gtk.Button(label=tr('Apply matrix'))
         button.connect('clicked', lambda *_: self.multiply_matrix())
         inner.append(button)
         self.edits.append(button)
@@ -486,12 +485,12 @@ class EditPanel(Gtk.Box):
     def multiply(self):
         counts = [int(s.get_value()) for s in self.multiply_spins]
         if counts != [1, 1, 1]:
-            self.window.edit('扩胞 %d×%d×%d' % tuple(counts), lambda s: ops.multiply(s, *counts),
+            self.window.edit(tr('Supercell %d×%d×%d') % tuple(counts), lambda s: ops.multiply(s, *counts),
                              clear_selection=True)
 
     def multiply_matrix(self):
         matrix = [[int(s.get_value()) for s in row] for row in self.matrix_spins]
-        self.window.edit('按矩阵扩胞', lambda s: ops.multiply_matrix(s, matrix), clear_selection=True)
+        self.window.edit(tr('Apply matrix'), lambda s: ops.multiply_matrix(s, matrix), clear_selection=True)
 
     # ---- refresh -------------------------------------------------------------------------------
     def window_editable(self):
