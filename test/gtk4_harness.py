@@ -52,10 +52,14 @@ def screenshot(widget, path):
     """Render a mapped widget to a PNG (GTK4 has no get_window() capture)."""
     from gi.repository import Gtk
     paintable = Gtk.WidgetPaintable.new(widget)
-    w, h = widget.get_width(), widget.get_height()
-    snapshot = Gtk.Snapshot()
-    paintable.snapshot(snapshot, w, h)
-    node = snapshot.to_node()
+    for _ in range(20):  # a widget swapped a moment ago (e.g. GL → Cairo) can give no node yet
+        w, h = widget.get_width(), widget.get_height()
+        snapshot = Gtk.Snapshot()
+        paintable.snapshot(snapshot, w, h)
+        node = snapshot.to_node()
+        if node is not None:
+            break
+        pump(.1)
     texture = widget.get_native().get_renderer().render_texture(node, None)
     texture.save_to_png(str(path))
     return w, h

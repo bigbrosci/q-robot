@@ -104,9 +104,11 @@ def scene_arrays(view):
         bonds[:, 7] = .7*view.bond_radius
         bonds[:, 8:11], bonds[:, 11:14] = colors[a], colors[b]
         out['bonds'] = bonds
-    if view.show_cell and view.cell_edges:
+    if view.cell_edges:
         ends = numpy.asarray(view.cell_edges, dtype=float).reshape(-1, 3)
         ex, ey, ez, _ = _project(view, ends)
+        zmax = max(zmax, float(numpy.max(numpy.abs(ez))+1.))  # also bounds isosurfaces when the cell is hidden
+    if view.show_cell and view.cell_edges:
         cell = numpy.zeros((len(ends)//2, 8), numpy.float32)
         cell[:, 0], cell[:, 1], cell[:, 2], cell[:, 3] = ex[0::2], ey[0::2], ex[1::2], ey[1::2]
         cell[:, 4], cell[:, 5] = ez[0::2], ez[1::2]
@@ -114,6 +116,5 @@ def scene_arrays(view):
         cell[:, 6] = (max(1.2, CELL_LINE_WIDTH) if modern_cell else CELL_LINE_WIDTH)/2
         out['cell'] = cell
         out['cell_color'] = tuple(theme['cell']) if modern_cell else tuple(view.cell_color)+(1.,)
-        zmax = max(zmax, float(numpy.max(numpy.abs(ez))+1.))
     out['zmax'] = zmax
     return out

@@ -72,6 +72,9 @@ class StructureView(SelectionRenderer, ModeRenderer, Gtk.Overlay):
         self.arrows = None         # per-atom Cartesian vectors (p4vasp.arrow_data), drawn × arrow_scale
         self.arrow_kind = None     # 'forces' / 'from_initial' / 'to_final' (the window fills arrows)
         self.arrow_scale = 1.
+        self.iso = None            # isosurface settings of this tab (gtk4/iso_panel.py)
+        self.iso_volume = None     # loaded grid (p4vasp.iso_mesh.load)
+        self.iso_mesh = None       # dict(key, positive, negative, colors, points) drawn by GL or Cairo
         self.set_hexpand(True)
         self.set_vexpand(True)
         self.set_focusable(True)
@@ -430,6 +433,60 @@ class StructureView(SelectionRenderer, ModeRenderer, Gtk.Overlay):
                 else:
                     cr.fill()
         cr.set_line_join(0)
+
+    # ---- isosurfaces --------------------------------------------------------------------
+    ISO_COLORS = {'positive': (99/255., 195/255., 1.), 'negative': (198/255., 29/255., 72/255.)}  # 1.x colors
+
+    def set_isosurface(self, mesh, points=False):
+        """Show iso_mesh.mesh() output (None: no isosurface); points draws only the vertices."""
+        if mesh is None:
+            self.iso_mesh = None
+        else:
+            StructureView._mesh_key = getattr(StructureView, '_mesh_key', 0)+1
+            self.iso_mesh = dict(mesh, key=StructureView._mesh_key, points=bool(points), colors=self.ISO_COLORS)
+        self.queue_draw()
+
+    def image_shifts(self):
+        """Lattice translations of the displayed cells (as the atoms' repeats)."""
+        import itertools
+        cell = self.data['cell']
+        shifts = []
+        for image in itertools.product(*(range(n) for n in self.repeats)):
+            if self.centered_images:
+                image = tuple(image[j]-self.repeats[j]//2 for j in range(3))
+            shifts.append([sum(image[k]*cell[k][j] for k in range(3)) for j in range(3)])
+        return shifts
+
+    def extra_objects(self):
+        """Cairo: isosurface triangles (or points) for the painter's sort; skipped while dragging."""
+        mesh = self.iso_mesh
+        if not mesh or not self.data or self.interactive():
+            return ()
+        import numpy
+        rotation = numpy.asarray(self.rotation, dtype=float)
+        light = numpy.array([-.4, .45, .8])/numpy.linalg.norm([-.4, .45, .8])
+        objects = []
+        for sign in ('positive', 'negative'):
+            surface = mesh.get(sign)
+            if surface is None or not len(surface[0]):
+                continue
+            positions, normals = surface
+            base = numpy.asarray(mesh['colors'][sign])
+            for shift in self.image_shifts():
+                points = self.project_all(positions+numpy.asarray(shift, dtype=numpy.float32))
+                if mesh['points']:
+                    color = tuple(base)
+                    objects.extend((z, 'point', ((x, y), color)) for x, y, z in points)
+                    continue
+                xyz = numpy.asarray(points).reshape(-1, 3, 3)
+                normal = (numpy.asarray(normals).reshape(-1, 3, 3).mean(axis=1)) @ rotation.T
+                length = numpy.linalg.norm(normal, axis=1)
+                shade = .35+.65*numpy.abs(normal @ light)/numpy.where(length > 0, length, 1)
+                colors = numpy.clip(shade[:, None]*base, 0, 1)
+                depth = xyz[:, :, 2].mean(axis=1)
+                for triangle, color, z in zip(xyz.tolist(), colors.tolist(), depth.tolist()):
+                    objects.append((z, 'surface', (triangle, tuple(color))))
+        return objects
 
     def draw_annotations(self, cr):
         self.draw_arrows(cr)  # under the legend and info line, over the scene (GL or Cairo)

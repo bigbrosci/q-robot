@@ -375,14 +375,20 @@ class ModeRenderer:
         objects.extend((p[2],'atom',i) for i,p in enumerate(points) if self.indices[i] not in self.hidden)
         objects.extend(self.extra_objects())
         for _,kind,item in sorted(objects,key=lambda obj:obj[0]):
-            if kind=='surface':
+            if kind=='point':
+                (x,y),color=item
+                cr.set_source_rgb(*color);cr.rectangle(x-1,y-1,2,2);cr.fill()
+            elif kind=='surface':
                 vertices,gray=item
-                cr.set_source_rgb(gray,gray,gray)
+                cr.set_source_rgb(*(gray if isinstance(gray,tuple) else (gray,gray,gray)))
                 cr.move_to(*vertices[0][:2])
                 cr.line_to(*vertices[1][:2])
                 cr.line_to(*vertices[2][:2])
                 cr.close_path()
-                cr.fill()
+                if isinstance(gray,tuple):  # V2 isosurface: a hairline hides the seams between triangles
+                    cr.fill_preserve();cr.set_line_width(.6);cr.stroke()
+                else:
+                    cr.fill()
             elif kind=='bond':
                 i,j=item
                 depth = (points[i][2]+points[j][2])/2

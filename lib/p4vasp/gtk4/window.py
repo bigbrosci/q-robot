@@ -401,6 +401,12 @@ class MainWindow(Adw.ApplicationWindow):
             self.hide_buttons[mode] = button
         box.append(hide)
 
+        # Isosurface (1.x Control › Isosurface)
+        heading(tr('Isosurface'))
+        from p4vasp.gtk4.iso_panel import IsoPanel
+        self.iso_panel = IsoPanel(self)
+        box.append(self.iso_panel)
+
         # Information
         heading(tr('Structure info'))
         self.info = boxed()
@@ -477,6 +483,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.edit_panel.refresh()
         for page in (self.rotate_page, self.move_page):
             page.refresh()
+        self.iso_panel.refresh()
         self.update_selection(view)
         self.input_panel.refresh()
         self.analysis_panel.refresh()
