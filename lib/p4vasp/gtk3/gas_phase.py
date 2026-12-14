@@ -254,7 +254,9 @@ class GasPhasePage(Gtk.Box):
                 if row[4] is self.generated:
                     self.tree.get_selection().select_iter(row.iter);break
             self.preview()
-            preview_note='' if self.status.get_text().startswith('3D preview:') else ' Preview: '+self.status.get_text()
+            from p4vasp.i18n import tr  # the label may show the translated prefix
+            shown=tr('3D preview: %s. Coordinates are unchanged by preview.',log=False).split('%s')[0]
+            preview_note='' if self.status.get_text().startswith(('3D preview:',shown)) else ' Preview: '+self.status.get_text()
             self.status.set_text(self.generated_note+' Confirm charge / multiplicity before exporting.'+preview_note)
         except Exception as exc:self.status.set_text(str(exc))
         return False

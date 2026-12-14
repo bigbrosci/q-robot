@@ -76,6 +76,7 @@ import p4vasp.util
 #import p4vasp.Structure
 import p4vasp.Selection
 import p4vasp.message
+import p4vasp.i18n
 from   p4vasp.applet import *
 #from   p4vasp.applet.AppletTree import *
 #import p4vasp.repository as repository
@@ -358,7 +359,7 @@ class Frame(SystemListListener):
         for button in self.toolbar.get_children():
             if isinstance(button,gtk.ToolButton):
                 from p4vasp.gtk3.icons import SIDEBAR,replace_icon
-                if replace_icon(button,SIDEBAR.get(button.get_label(),''),36,tile=True):
+                if replace_icon(button,SIDEBAR.get(p4vasp.i18n.source(button.get_label()),''),36,tile=True):
                     button.set_homogeneous(True);self.toolbar_size_group.add_widget(button)
                     continue
                 image=button.get_icon_widget()
@@ -485,7 +486,7 @@ class Frame(SystemListListener):
         helpmenu.add(acknowledgment)
         helpmenu.add(community)
         for item in (about,lic,acknowledgment,community):
-            item.set_name(item.get_label())
+            item.set_name(p4vasp.i18n.source(item.get_label()))  # English name; the label may be translated
         about.connect("activate",self.show_about_dialog)
         lic.connect("activate",self.show_license_dialog)
         acknowledgment.connect("activate",self.show_acknowledgment_dialog)

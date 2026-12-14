@@ -48,6 +48,16 @@ class GeneralSettings(Gtk.Box):
         self.accent = AccentPicker()
         grid.attach(Gtk.Label(label='Accent color', xalign=0), 0, 11, 1, 1)
         grid.attach(self.accent, 1, 11, 2, 1)
+        from p4vasp.i18n import LANGUAGES
+        self.language = Gtk.ComboBoxText()
+        for code, name in LANGUAGES:
+            self.language.append(code, name)
+        self.language.set_tooltip_text('Language of menus, panels and messages. Applies when p4vasp starts again.')
+        grid.attach(Gtk.Label(label='Language', xalign=0), 0, 12, 1, 1)
+        grid.attach(self.language, 1, 12, 1, 1)
+        self.language_note = Gtk.Label(xalign=0, label='Restart p4vasp to apply the language.')
+        self.language_note.get_style_context().add_class('dim-label')
+        grid.attach(self.language_note, 2, 12, 1, 1)
 
         grid.attach(self.heading('Materials Project'), 0, 6, 3, 1)
         self.mp_key = entry('')
@@ -97,6 +107,7 @@ class GeneralSettings(Gtk.Box):
             self.sphere.set_value(float(load(self.store)['sphere_size']))
             self.appearance.set_active_id(load(self.store).get('appearance', 'light'))
             self.accent.set_active_id(load(self.store).get('accent', 'blue'))
+            self.language.set_active_id(load(self.store).get('language', 'en'))
             from p4vasp import mp_key
             self.mp_saved = mp_key.saved_key()
             self.mp_key.set_text(self.mp_saved)
@@ -177,6 +188,10 @@ class GeneralSettings(Gtk.Box):
                 general_settings.save(self.store, dict(accent=accent))
                 saved.append('accent color (%s)' % accent)
                 self.apply_appearance()
+            language = self.language.get_active_id() or 'en'
+            if language != general_settings.load(self.store).get('language', 'en'):
+                general_settings.save(self.store, dict(language=language))
+                saved.append('language (restart p4vasp to apply)')
             if key != getattr(self, 'mp_saved', ''):
                 mp_key.save(key)
                 saved.append('Materials Project key' if key else 'removal of the Materials Project key')
@@ -185,7 +200,10 @@ class GeneralSettings(Gtk.Box):
             return False
         self.load()
         note = ' New structure views use the new sphere size.' if any(s.startswith('sphere') for s in saved) else ''
-        self.status.set_text(('Saved %s.%s' % (' and '.join(saved), note)) if saved else 'No changes to save.')
+        from p4vasp import i18n
+        # Each item is translated alone, so the joined list reads right in every language.
+        joined = i18n.list_separator().join(i18n.tr(item) for item in saved)
+        self.status.set_text(('Saved %s.%s' % (joined, note)) if saved else 'No changes to save.')
         return True
 
 

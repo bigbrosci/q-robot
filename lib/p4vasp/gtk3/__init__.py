@@ -393,3 +393,7 @@ from . import gdk  # noqa: E402  (export gtk.gdk)
 for _legacy_name in ("gtk", "gtk.gdk", "gobject", "pango"):
     if type(sys.modules.get(_legacy_name)).__name__ == "_DummyStaticModule":
         sys.modules.pop(_legacy_name, None)
+
+# Settings › General › Language: translate shown text (no effect in English).
+from p4vasp import i18n as _i18n  # noqa: E402
+_i18n.install_gtk3(_Gtk)
