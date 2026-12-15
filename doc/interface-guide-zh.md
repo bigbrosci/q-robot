@@ -747,6 +747,7 @@ Linux/WSL的该窗口通过GLUT使用X11/GLX，需要有效DISPLAY及GLUT/GLU；
 - 助手只读当前计算文件夹中的 INCAR、KPOINTS、POSCAR、CONTCAR、OUTCAR、OSZICAR 和 vasprun.xml，从不读 POTCAR。
 - 助手建议修改 INCAR 时弹出卡片，**Apply change** 才写入（先备份为 `INCAR.before-ai`），**Ignore** 不改。
 - 每个计算文件夹一段对话，切换体系时切换对话；**New conversation** 清空当前文件夹的对话。
+- 1.4.0 起助手可以替你运行 p4vasp 功能：例如“把受力最小的一步存成 POSCAR”“做 2×2×1 超胞”“用 EMT 预优化”“打开 DOS 页面”。会写文件的操作先显示要运行的命令，点 **Run** 才执行，不覆盖已有文件。工具清单和后续计划见 [AI 助手的工具](ai-tools-zh.md)。
 
 ## 启动结构预览
 

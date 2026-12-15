@@ -161,6 +161,7 @@ DOS、d 带等用到 pymatgen 的分析，以及振动、热化学，都在后�
 
 - 助手只读当前计算文件夹里的 INCAR、KPOINTS、POSCAR、CONTCAR、OUTCAR、OSZICAR 和 vasprun.xml，从不读 POTCAR。
 - 助手建议修改 INCAR 时，面板上出现卡片，点 **应用修改** 才写入（先把原文件备份为 `INCAR.before-ai`），点 **忽略** 不改。
+- 助手还能替你运行 p4vasp 功能：例如“把受力最小的一步存成 POSCAR”“做 2×2×1 超胞”“用 EMT 预优化”“打开分析里的 DOS”。它可以搜索并打开 Ctrl+K 里的任意功能；会写文件的操作先在卡片上显示要运行的命令，点 **运行** 才执行，不覆盖已有文件。清单见 [AI 助手的工具](ai-tools-zh.md)。
 - 每个计算文件夹一段对话，切换标签就切换对话；**新对话** 清空当前文件夹的对话。
 - 云端需要 `pip install anthropic`，并在终端用 `ant auth login` 登录，或设置 ANTHROPIC_API_KEY；本地需要在本机运行 Ollama 和支持工具调用的模型，数据不离开电脑。
 - 模型、Effort、本地服务器地址在 设置… › AI 助手 中修改。

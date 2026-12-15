@@ -1,7 +1,8 @@
 """AI 助手 (stage 4): chat with Claude (cloud) or an Ollama model (local) about the current calculation.
 
-The assistant itself is p4vasp.ai (no GTK): tools read the calculation's files, and
-the only file-changing tool (set_incar_tag) runs after the user confirms it.
+The assistant itself is p4vasp.ai (no GTK): tools read the calculation's files, run p4v
+functions and open Ctrl+K functions (gtk4/ai_window.py); tools that change files run only
+after the user confirms them on the card (the command is shown; Run / Ignore).
 
 - One conversation per calculation folder (the folder of the current tab, or of the
   calculation an analysis tab belongs to); switching tabs switches conversation.
@@ -41,6 +42,16 @@ def missing_note():
     return sdk.missing_message(tr)
 
 
+def command_text(conversation, tool, arguments):
+    """The command a file-changing tool will run (shown on the confirmation card)."""
+    assistant = getattr(conversation, 'assistant', None)
+    toolbox = getattr(assistant, 'toolbox', None)
+    try:
+        return toolbox.describe(tool.name, arguments) if toolbox is not None else tool.name
+    except Exception:
+        return tool.name
+
+
 def load_settings():
     from p4vasp.ai import settings
     return settings.load()
@@ -76,6 +87,8 @@ class AiPanel(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=12, margin_bottom=10,
                          margin_start=12, margin_end=12)
         self.window = window
+        from p4vasp.gtk4.ai_window import CommandWindow
+        self.commands = CommandWindow(window)   # Ctrl+K functions and window state as AI tools
         self.conversations = {}
         self.conversation = None
         title = Gtk.Label(label=tr('AI assistant'), xalign=0)
@@ -251,7 +264,7 @@ class AiPanel(Gtk.Box):
         from p4vasp.ai import Assistant
         provider = self.provider_factory(settings) if self.provider_factory else None
         confirm = lambda tool, arguments, c=conversation: self.confirm(c, tool, arguments)  # noqa: E731
-        return Assistant(settings, conversation.folder, confirm, provider=provider)
+        return Assistant(settings, conversation.folder, confirm, provider=provider, interface=self.commands)
 
     def send(self, text=None):
         text = (text if text is not None else self.entry.get_text()).strip()
@@ -306,16 +319,19 @@ class AiPanel(Gtk.Box):
         arguments = arguments if isinstance(arguments, dict) else {}
         if name == 'read_vasp_file':
             text = TOOL_NOTES[name] % arguments.get('name', '?')
+        elif name == 'open_interface_function':
+            text = tr('Opened %s') % arguments.get('id', '?')
         elif name == 'set_incar_tag':
             text = TOOL_NOTES[name] % ('%s = %s' % (str(arguments.get('tag', '?')).upper(), arguments.get('value', '')))
         else:
-            text = TOOL_NOTES.get(name, name)
+            text = TOOL_NOTES[name] if name in TOOL_NOTES else tr('Used %s') % name
         return '· '+text+(tr(' (failed)') if is_error else '')
 
     # ---- confirming a change (called in the worker thread) -------------------------------------
     def confirm(self, conversation, tool, arguments):
         event = threading.Event()
-        pending = dict(tool=tool, arguments=dict(arguments), event=event, answer=False)
+        pending = dict(tool=tool, arguments=dict(arguments), event=event, answer=False,
+                       command=command_text(conversation, tool, arguments))
 
         def show():
             if conversation.assistant is None:
@@ -336,6 +352,13 @@ class AiPanel(Gtk.Box):
         if pending is None:
             return
         arguments = pending['arguments']
+        if pending['tool'].name != 'set_incar_tag':
+            self.confirm_button.set_label(tr('Run'))
+            self.card_title.set_text(tr('Run a p4vasp function'))
+            self.card_body.set_text('\n'.join((pending['command'], tr(
+                'New files go into the calculation folder; nothing is overwritten.'))))
+            return
+        self.confirm_button.set_label(tr('Apply change'))
         tag, value = str(arguments.get('tag', '')).strip().upper(), str(arguments.get('value', '')).strip()
         current = self.current_value(tag)
         if value:
@@ -368,8 +391,9 @@ class AiPanel(Gtk.Box):
         conversation.pending = None
         pending['answer'] = bool(accepted)
         arguments = pending['arguments']
-        self.add(conversation, 'note', (tr('You applied: %s') if accepted else tr('You ignored: %s')) %
-                 ('%s = %s' % (str(arguments.get('tag', '')).upper(), arguments.get('value', ''))))
+        what = (pending['command'] if pending['tool'].name != 'set_incar_tag' else
+                '%s = %s' % (str(arguments.get('tag', '')).upper(), arguments.get('value', '')))
+        self.add(conversation, 'note', (tr('You applied: %s') if accepted else tr('You ignored: %s')) % what)
         pending['event'].set()
         self.show_pending()
         self.update_controls()

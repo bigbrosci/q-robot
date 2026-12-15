@@ -1,5 +1,10 @@
 """Functions the AI model may call, shared by every provider.
 
+Three kinds: the calculation files (list, read, change INCAR), p4vasp's command-line
+functions (ai/cli_tools.py: energies, structures, supercell, bulk, POTCAR, PNG, force-field
+pre-relax) and, when the GUI passes an interface adapter, every function of the window
+(ai/interface.py: find, open, read the window state).
+
 Each tool has a JSON schema (strict: no extra keys).  ``changes_files`` tools never run
 without the user's confirmation; the GUI supplies ``confirm(tool, arguments) -> bool``.
 Paths are confined to the calculation folder the assistant was opened on, and POTCAR is
@@ -33,10 +38,11 @@ def _schema(properties, required):
 
 
 class ToolBox:
-    """The tools for one calculation folder."""
+    """The tools for one calculation folder (and the window, when ``interface`` is given)."""
 
-    def __init__(self, folder):
+    def __init__(self, folder, interface=None):
         self.folder = Path(folder).resolve()
+        self.interface = interface
         self.tools = {tool.name: tool for tool in (
             Tool('list_calculation_files',
                  'List the VASP files in the open calculation folder (names and sizes).',
@@ -53,6 +59,27 @@ class ToolBox:
                           'reason': {'type': 'string'}}, ('tag', 'value', 'reason')),
                  self.set_incar_tag, changes_files=True),
         )}
+        from p4vasp.ai import cli_tools
+        for name, (description, properties, required, changes, *_rest) in cli_tools.SPECS.items():
+            self.tools[name] = Tool(name, description, _schema(properties, required),
+                                    lambda name=name, **arguments: self.run_cli(name, arguments), changes)
+        if interface is not None:
+            for tool in (
+                Tool('find_interface_functions',
+                     'Search the functions of the p4vasp window (menus, pages, buttons) by words in '
+                     'their name, e.g. "dos", "surface", "export image". An empty query lists the groups.',
+                     _schema({'query': {'type': 'string'}}, ('query',)), self.find_functions),
+                Tool('open_interface_function',
+                     'Open a function of the p4vasp window by its id from find_interface_functions, as '
+                     'if the user clicked it (opens the page or runs the button). Writes nothing to disk; '
+                     'dialogs it opens still wait for the user.',
+                     _schema({'id': {'type': 'string'}}, ('id',)), self.open_function),
+                Tool('get_window_state',
+                     'What the p4vasp window shows now: open structure, number of atoms, frame, '
+                     'selected atoms, current page.',
+                     _schema({}, ()), self.window_state),
+            ):
+                self.tools[tool.name] = tool
 
     def definitions(self):
         return list(self.tools.values())
@@ -75,7 +102,40 @@ class ToolBox:
         except ToolError as error:
             return str(error), True
 
+    def describe(self, name, arguments):
+        """One line for the confirmation card: the command a file-changing tool will run."""
+        from p4vasp.ai import cli_tools
+        if name in cli_tools.SPECS:
+            return cli_tools.command_line(name, arguments)
+        return '%s %s' % (name, json.dumps(arguments, ensure_ascii=False))
+
     # Tool implementations ---------------------------------------------------------
+    def run_cli(self, name, arguments):
+        from p4vasp.ai import cli_tools
+        try:
+            return cli_tools.run(name, self.folder, arguments)
+        except cli_tools.CliError as error:
+            raise ToolError(str(error)) from None
+
+    def find_functions(self, query):
+        from p4vasp.ai.interface import find
+        return json.dumps(find(self.interface.commands(), query), ensure_ascii=False)
+
+    def open_function(self, id):
+        ids = {command['id'] for command in self.interface.commands()}
+        if id not in ids:
+            raise ToolError('No function with id %r; use find_interface_functions first.' % id)
+        try:
+            return self.interface.run(id) or 'Opened.'
+        except Exception as error:
+            raise ToolError('Could not open it: %s' % error) from None
+
+    def window_state(self):
+        try:
+            return json.dumps(self.interface.state(), ensure_ascii=False, default=str)
+        except Exception as error:
+            raise ToolError('Could not read the window: %s' % error) from None
+
     def _path(self, name):
         if name not in READABLE and name != 'INCAR':
             raise ToolError('Not an allowed file: %s' % name)

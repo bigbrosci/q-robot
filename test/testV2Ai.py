@@ -194,6 +194,50 @@ check(panel.conversation.folder == str(second) and panel.conversation.entries ==
 show_tab(first)
 check(panel.conversation.entries[-1][1] == 'first folder answer', 'first folder conversation lost')
 
+# Window tools: every Ctrl+K function and the window state, from the worker thread.
+from p4vasp.i18n import tr
+from p4vasp.model_worker import scientific_python
+box = {}
+worker = threading.Thread(target=lambda: box.update(commands=panel.commands.commands(), state=panel.commands.state()))
+worker.start()
+for _ in range(100):
+    pump(.05)
+    if not worker.is_alive():
+        break
+ids = [c['id'] for c in box.get('commands', [])]
+check(len(ids) > 40, 'Ctrl+K functions: %d' % len(ids))
+state = box['state']
+check(state['current_tab']['folder'] == str(first) and state['atoms'] == 1 and state['sidebar'] == 'ai', state)
+sidebar = next(c for c in box['commands'] if c['group'] == tr('Sidebar'))  # the first section (structure)
+script[:] = [calls(('find_interface_functions', {'query': sidebar['label']})),
+             calls(('open_interface_function', {'id': sidebar['id']})), calls(('get_window_state', {})), text('Opened.')]
+ask('Open %s' % sidebar['label'])
+check(not panel.conversation.busy and panel.conversation.pending is None, 'opening needs no card')
+results = [m['content'] for m in seen[-1]['messages'] if m['role'] == 'tool']
+check(sidebar['id'] in results[0] and results[1] == 'Opened %s.' % sidebar['id'], results[:2])
+check(json.loads(results[2])['sidebar'] == window.panel.get_visible_child_name() != 'ai', results[2])
+window.select_section('ai')
+pump(.3)
+if scientific_python('ase') is not None:
+    script[:] = [calls(('make_supercell', {'input': 'POSCAR', 'nx': 2, 'ny': 2, 'nz': 2, 'output': 'POSCAR_222'})),
+                 text('Done.')]
+    ask('Make a 2x2x2 supercell')
+    check(panel.conversation.pending is not None and panel.card.get_visible(), 'card not shown')
+    check(panel.card_body.get_text().startswith('p4v supercell POSCAR 2 2 2 -o POSCAR_222'), panel.card_body.get_text())
+    check(panel.confirm_button.get_label() == tr('Run'), panel.confirm_button.get_label())
+    check(not (first/'POSCAR_222').exists(), 'ran before confirming')
+    pump(.3)
+    screenshot(window, SHOTS/'ai_tool_card.png')
+    panel.confirm_button.emit('clicked')
+    for _ in range(1200):
+        pump(.05)
+        if not panel.conversation.busy:
+            break
+    check((first/'POSCAR_222').is_file(), 'supercell not written')
+    check(panel.confirm_button.get_label() == tr('Run') or not panel.card.get_visible(), 'card state')
+else:
+    print('SKIP p4v supercell (no science Python)', flush=True)
+
 # Settings › AI 助手.
 dialog = window.show_settings('ai')
 pump(.4)

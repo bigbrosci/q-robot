@@ -103,8 +103,8 @@ class OllamaTests(Folder):
         self.assertEqual(self.asked, [('set_incar_tag', {'tag': 'ISIF', 'value': '2', 'reason': 'slab'})])
         self.assertEqual(sent[0][0], 'http://localhost:11434/api/chat')
         self.assertEqual(sent[0][1]['messages'][0]['role'], 'system')
-        self.assertEqual({t['function']['name'] for t in sent[0][1]['tools']},
-                         {'list_calculation_files', 'read_vasp_file', 'set_incar_tag'})
+        self.assertTrue({'list_calculation_files', 'read_vasp_file', 'set_incar_tag', 'make_supercell',
+                         'build_bulk'} <= {t['function']['name'] for t in sent[0][1]['tools']})
         tool_message = sent[1][1]['messages'][-1]
         self.assertEqual((tool_message['role'], tool_message['tool_name']), ('tool', 'read_vasp_file'))
         self.assertIn('ENCUT = 400', tool_message['content'])

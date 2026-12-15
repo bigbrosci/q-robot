@@ -18,9 +18,9 @@ class Assistant:
     Blocking: the GUI runs ask() in a worker thread and shows the Reply when it returns.
     """
 
-    def __init__(self, settings, folder, confirm, provider=None):
+    def __init__(self, settings, folder, confirm, provider=None, interface=None):
         self.settings = settings.validate()
-        self.toolbox = ToolBox(folder)
+        self.toolbox = ToolBox(folder, interface)
         self.confirm = confirm
         self.provider = provider or make_provider(settings)
 
