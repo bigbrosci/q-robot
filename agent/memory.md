@@ -97,7 +97,7 @@ Last updated: 2026-12-15 (1.8.0: AI tools batch 3, p4v analyze + 7 analysis/plot
 
 ## 接手检查点：1.9.0 AI 助手页面（2026-12-15，云端 Linux）
 
-- 1.9.0：多段对话（`ai/chats.py`）、1.x 切页对话保留、写入文件提示、1.x 设置窗口。详见 [12-15](update_history/update_2026_12_15.md) “1.9.0” 节。V2 同步待做（合并后在 `gtk4/ai_panel.py` 用 chats.py 与 Reply.written）。
+- 1.9.0（Release 已上传并核验 2026-12-15）：多段对话（`ai/chats.py`）、1.x 切页对话保留、写入文件提示、1.x 设置窗口。详见 [12-15](update_history/update_2026_12_15.md) “1.9.0” 节。V2 已同步（gtk4 714bae3）。待用户：Windows 一键更新到 1.9.0 与 AI 页面实测。
 - 已知：`test/testChatContextGtk.py` 改动前就失败（标签顺序），未修。
 
 ## 接手检查点：1.8.1 本地 Ollama 修复（2026-12-15，云端 Linux）
