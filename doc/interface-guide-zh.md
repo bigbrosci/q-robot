@@ -117,7 +117,7 @@ Show的Shift＋左键框选属于结构编辑功能，振动预览不增加框�
 | Models | 单原子、气相、体相、表面、吸附建模和 NEB 图像插值（见 [neb-zh.md](neb-zh.md)） |
 | Help（左侧最下） | 使用说明：鼠标与键盘操作、从终端打开文件、命令行工具（p4v energy 等，可一键 Copy）、bin/ 与 install/ 脚本 |
 | Analysis（左侧按钮 / 顶部菜单） | 结果分析统一入口：DOS+bands、收敛、Vibrations、STM 等（见下） |
-| Settings → General / Elements | General：POTCAR 库文件夹、默认球大小、外观主题（Light／Dark／Follow system）与强调色 Accent color（Blue、Pink、Purple、Green、Orange、Teal，改变按钮高亮、侧栏底色、工具栏图标、选中原子与 3D 背景色调；侧栏彩色方块图标不变）、界面语言 Language（English、简体中文、繁體中文、Español、हिन्दी、العربية、Français、Português、Русский、日本語、Deutsch，重启 p4vasp 后生效，阿拉伯语为自右向左布局；环境变量 `P4VASP_LANGUAGE=zh_CN`、`zh_TW`、`ja` 等或 `en` 可临时覆盖；译文在 `data/i18n/<代码>.json`）；Elements：周期表及个人元素／赝势默认设置 |
+| Settings → General / Elements | General：POTCAR 库文件夹、默认球大小、外观主题（Light／Dark／Follow system）与强调色 Accent color（Blue、Pink、Purple、Green、Orange、Teal，改变按钮高亮、侧栏底色、工具栏图标、选中原子与 3D 背景色调；侧栏彩色方块图标不变）、图标风格 Icons（1.10.0 起：Modern 现代版为现在的图标，Classic 怀旧版为 p4vasp 原来的图片；保存后左侧栏立即更换，工具栏在页面或窗口再次打开时更换）、界面语言 Language（English、简体中文、繁體中文、Español、हिन्दी、العربية、Français、Português、Русский、日本語、Deutsch，重启 p4vasp 后生效，阿拉伯语为自右向左布局；环境变量 `P4VASP_LANGUAGE=zh_CN`、`zh_TW`、`ja` 等或 `en` 可临时覆盖；译文在 `data/i18n/<代码>.json`）；Elements：周期表及个人元素／赝势默认设置 |
 | Database → Databases／Useful tools／Useful links | 在线数据库导航、常用工具、常用链接（交流二维码见 About → Community） |
 | File → Save system as | 保存当前系统的初始／Build 结构等内容 |
 

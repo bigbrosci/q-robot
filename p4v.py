@@ -362,22 +362,10 @@ class Frame(SystemListListener):
         # File icons are 32 px; use the same size for theme/stock icons too.
         self.toolbar.set_icon_size(gtk.IconSize.DND)
         self.toolbar_size_group=gtk.SizeGroup(mode=gtk.SizeGroupMode.BOTH)
+        from p4vasp.gtk3.icons import style_sidebar
+        style_sidebar(self.toolbar)   # modern app tiles, or the original pictures (Settings › General › Icons)
         for button in self.toolbar.get_children():
             if isinstance(button,gtk.ToolButton):
-                from p4vasp.gtk3.icons import SIDEBAR,replace_icon
-                if replace_icon(button,SIDEBAR.get(p4vasp.i18n.source(button.get_label()),''),36,tile=True):
-                    button.set_homogeneous(True);self.toolbar_size_group.add_widget(button)
-                    continue
-                image=button.get_icon_widget()
-                pixels=image.get_pixbuf() if isinstance(image,gtk.Image) and image.get_storage_type()==gtk.ImageType.PIXBUF else None
-                if pixels is not None:
-                    width,height=pixels.get_width(),pixels.get_height();scale=32./max(width,height)
-                    width,height=max(1,round(width*scale)),max(1,round(height*scale))
-                    pixels=pixels.scale_simple(width,height,gtk.GdkPixbuf.InterpType.BILINEAR)
-                    canvas=gtk.GdkPixbuf.Pixbuf.new(gtk.GdkPixbuf.Colorspace.RGB,True,8,32,32);canvas.fill(0)
-                    pixels.copy_area(0,0,width,height,canvas,(32-width)//2,(32-height)//2)
-                    image=gtk.Image.new_from_pixbuf(canvas);button.set_icon_widget(image);image.show()
-                button.set_homogeneous(True)
                 self.toolbar_size_group.add_widget(button)
 
         # Automatic file logging disabled; restore the next line to re-enable it.

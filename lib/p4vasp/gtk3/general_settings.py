@@ -1,4 +1,4 @@
-"""Settings › General: POTCAR library, default sphere size, Materials Project key and appearance."""
+"""Settings › General: POTCAR library, default sphere size, Materials Project key, appearance and icon style."""
 import json
 from pathlib import Path
 
@@ -48,16 +48,23 @@ class GeneralSettings(Gtk.Box):
         self.accent = AccentPicker()
         grid.attach(Gtk.Label(label='Accent color', xalign=0), 0, 11, 1, 1)
         grid.attach(self.accent, 1, 11, 2, 1)
+        self.icon_style = Gtk.ComboBoxText()
+        for value, text in (('modern', 'Modern'), ('classic', 'Classic (original p4vasp)')):
+            self.icon_style.append(value, text)
+        self.icon_style.set_tooltip_text('Modern: the current icons. Classic: the original p4vasp pictures. The sidebar '
+                                         'changes when you save; toolbars when their page or window opens again.')
+        grid.attach(Gtk.Label(label='Icons', xalign=0), 0, 12, 1, 1)
+        grid.attach(self.icon_style, 1, 12, 1, 1)
         from p4vasp.i18n import LANGUAGES
         self.language = Gtk.ComboBoxText()
         for code, name in LANGUAGES:
             self.language.append(code, name)
         self.language.set_tooltip_text('Language of menus, panels and messages. Applies when p4vasp starts again.')
-        grid.attach(Gtk.Label(label='Language', xalign=0), 0, 12, 1, 1)
-        grid.attach(self.language, 1, 12, 1, 1)
+        grid.attach(Gtk.Label(label='Language', xalign=0), 0, 13, 1, 1)
+        grid.attach(self.language, 1, 13, 1, 1)
         self.language_note = Gtk.Label(xalign=0, label='Restart p4vasp to apply the language.')
         self.language_note.get_style_context().add_class('dim-label')
-        grid.attach(self.language_note, 2, 12, 1, 1)
+        grid.attach(self.language_note, 2, 13, 1, 1)
 
         grid.attach(self.heading('Materials Project'), 0, 6, 3, 1)
         self.mp_key = entry('')
@@ -94,6 +101,18 @@ class GeneralSettings(Gtk.Box):
             window.queue_draw()
 
     @staticmethod
+    def apply_icon_style():
+        """Switch the main sidebar now; open toolbars follow when their page or window opens again."""
+        try:
+            from p4vasp.applet import getAppletFrame
+            from p4vasp.gtk3.icons import style_sidebar
+            toolbar = getattr(getAppletFrame(), 'toolbar', None)
+            if toolbar is not None:
+                style_sidebar(toolbar)
+        except Exception:
+            return
+
+    @staticmethod
     def heading(text):
         label = Gtk.Label(xalign=0); label.set_markup('<b>%s</b>' % text)
         return label
@@ -107,6 +126,7 @@ class GeneralSettings(Gtk.Box):
             self.sphere.set_value(float(load(self.store)['sphere_size']))
             self.appearance.set_active_id(load(self.store).get('appearance', 'light'))
             self.accent.set_active_id(load(self.store).get('accent', 'blue'))
+            self.icon_style.set_active_id(load(self.store).get('icon_style', 'modern'))
             self.language.set_active_id(load(self.store).get('language', 'en'))
             from p4vasp import mp_key
             self.mp_saved = mp_key.saved_key()
@@ -188,6 +208,11 @@ class GeneralSettings(Gtk.Box):
                 general_settings.save(self.store, dict(accent=accent))
                 saved.append('accent color (%s)' % accent)
                 self.apply_appearance()
+            icons = self.icon_style.get_active_id() or 'modern'
+            if icons != general_settings.load(self.store).get('icon_style', 'modern'):
+                general_settings.save(self.store, dict(icon_style=icons))
+                saved.append('icons (%s)' % icons)
+                self.apply_icon_style()
             language = self.language.get_active_id() or 'en'
             if language != general_settings.load(self.store).get('language', 'en'):
                 general_settings.save(self.store, dict(language=language))

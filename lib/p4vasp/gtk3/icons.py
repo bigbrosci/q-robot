@@ -3,6 +3,11 @@
 Each icon is vector-drawn with Cairo on a 24×24 grid (no image files), so it
 stays sharp at any HiDPI scale and follows light/dark mode on every redraw.
 Only the picture changes: buttons, names, tooltips and callbacks stay as they were.
+
+Settings › General › Icons can choose "Classic" (the original p4vasp pictures in
+data/glade2): replace_icon then leaves the Glade picture in place, Icon draws the
+original picture where p4vasp had one (CLASSIC_FILES), and style_sidebar switches the
+main sidebar at once.
 """
 import math
 
@@ -416,6 +421,68 @@ def draw_tile(cr, name, size, lift=0., press=0.):
         DRAW[name](cr, palette); cr.restore()
 
 
+# Original p4vasp pictures (data/glade2) for icons drawn in code; others stay vector (without tiles).
+CLASSIC_FILES = {'pin': 'pin_i.png', 'unpin': 'unpin_i.png', 'pop_out': 'External_i.png', 'dock': 'Embedded_i.png',
+                 'dos': 'electron_i.png', 'stm': 'tip.png', 'vibrations': 'anim_i.png', 'convergence': 'autoscale_i.png',
+                 'kpoints': 'cubepersp_i.png'}
+
+
+def classic():
+    """True when Settings › General › Icons is Classic."""
+    try:
+        from p4vasp.general_settings import icon_style
+        return icon_style() == 'classic'
+    except Exception:
+        return False
+
+
+def classic_pixbuf(name, size):
+    """The original picture for an icon, scaled to fit size (None if p4vasp had none)."""
+    filename = CLASSIC_FILES.get(name)
+    if not filename:
+        return None
+    from p4vasp import p4vasp_home
+    from p4vasp.gtk3 import GdkPixbuf
+    import os
+    try:
+        return GdkPixbuf.Pixbuf.new_from_file_at_scale(os.path.join(p4vasp_home, 'data', 'glade2', filename), size, size, True)
+    except Exception:
+        return None
+
+
+def fit_pixbuf(pixels, size):
+    """A picture scaled to fit and centred on a transparent size × size square (sidebar buttons line up)."""
+    from p4vasp.gtk3 import GdkPixbuf
+    width, height = pixels.get_width(), pixels.get_height(); scale = float(size) / max(width, height)
+    width, height = max(1, round(width*scale)), max(1, round(height*scale))
+    pixels = pixels.scale_simple(width, height, GdkPixbuf.InterpType.BILINEAR)
+    canvas = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, True, 8, size, size); canvas.fill(0)
+    pixels.copy_area(0, 0, width, height, canvas, (size-width)//2, (size-height)//2)
+    return canvas
+
+
+def style_sidebar(toolbar, size=32):
+    """Give the main sidebar buttons the chosen icon style (at start and when the setting changes).
+
+    The original Glade picture of each button is kept on first use, so the style can switch back."""
+    from p4vasp import i18n
+    for button in toolbar.get_children():
+        if not isinstance(button, Gtk.ToolButton):
+            continue
+        if not hasattr(button, 'p4v_classic'):
+            image = button.get_icon_widget()
+            pixels = image.get_pixbuf() if isinstance(image, Gtk.Image) and image.get_storage_type() == Gtk.ImageType.PIXBUF else None
+            button.p4v_classic = fit_pixbuf(pixels, size) if pixels is not None else None
+        name = SIDEBAR.get(i18n.source(button.get_label() or ''), '')
+        if not replace_icon(button, name, 36, tile=True):
+            if button.p4v_classic is not None:
+                image = Gtk.Image.new_from_pixbuf(button.p4v_classic)
+                button.set_icon_widget(image); image.show()
+            else:
+                button.set_icon_widget(None)  # a theme icon (Open: document-open)
+        button.set_homogeneous(True)
+
+
 class Icon(Gtk.DrawingArea):
     """A vector icon widget usable wherever a Gtk.Image icon was used.
 
@@ -423,7 +490,8 @@ class Icon(Gtk.DrawingArea):
 
     def __init__(self, name, size=24, tile=False):
         super().__init__()
-        self.icon_name, self.size, self.tile = name, size, tile and name in TILE_COLORS
+        self.pixbuf = classic_pixbuf(name, size) if classic() else None
+        self.icon_name, self.size, self.tile = name, size, tile and name in TILE_COLORS and not classic()
         self.lift = self.press = 0.; self._tick = None
         self.set_size_request(size, size)
         self.connect('draw', self.on_draw)
@@ -452,7 +520,12 @@ class Icon(Gtk.DrawingArea):
         cr.translate((w - self.size) / 2, (h - self.size) / 2)
         if not self.get_sensitive():
             cr.push_group()
-        if self.tile:
+        if self.pixbuf is not None:
+            from p4vasp.gtk3 import Gdk
+            Gdk.cairo_set_source_pixbuf(cr, self.pixbuf, (self.size-self.pixbuf.get_width())/2,
+                                        (self.size-self.pixbuf.get_height())/2)
+            cr.paint()
+        elif self.tile:
             draw_tile(cr, self.icon_name, self.size, self.lift, self.press)
         else:
             cr.scale(self.size / 24., self.size / 24.)
@@ -464,8 +537,8 @@ class Icon(Gtk.DrawingArea):
 
 
 def replace_icon(item, name, size, tile=False):
-    """Give a Gtk.ToolButton a vector icon; returns True if it was replaced."""
-    if name not in DRAW or not hasattr(item, 'set_icon_widget'):
+    """Give a Gtk.ToolButton a vector icon; returns True if it was replaced (never in the classic style)."""
+    if classic() or name not in DRAW or not hasattr(item, 'set_icon_widget'):
         return False
     icon = Icon(name, size, tile)
     item.set_icon_widget(icon); icon.show()

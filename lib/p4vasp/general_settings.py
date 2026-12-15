@@ -6,6 +6,8 @@ APPEARANCES = ('light', 'dark', 'system')
 DEFAULT_APPEARANCE = 'light'
 ACCENTS = ('blue', 'pink', 'purple', 'green', 'orange', 'teal')
 DEFAULT_ACCENT = 'blue'
+ICON_STYLES = ('modern', 'classic')   # current vector icons, or the original p4vasp pictures
+DEFAULT_ICON_STYLE = 'modern'
 _cache = None
 
 
@@ -38,6 +40,12 @@ def accent():
     """Settings › General › Appearance › Accent color (one of ACCENTS)."""
     value = load().get('accent', DEFAULT_ACCENT)
     return value if value in ACCENTS else DEFAULT_ACCENT
+
+
+def icon_style():
+    """Settings › General › Appearance › Icons: 'modern' (vector, app tiles) or 'classic' (original p4vasp)."""
+    value = load().get('icon_style', DEFAULT_ICON_STYLE)
+    return value if value in ICON_STYLES else DEFAULT_ICON_STYLE
 
 
 def dark_mode_active():
