@@ -265,13 +265,13 @@ assert inside[0:2] == ['QQ群', '微信群'] and inside[-1] == 'All QR codes' an
 before = set(Gtk.Window.list_toplevels())
 frame.getMenuItem(['Community', 'All QR codes']).activate(); pump(1)
 dialog = [w for w in Gtk.Window.list_toplevels() if w not in before and isinstance(w, Gtk.Dialog) and w.get_visible()][0]
-assert dialog.get_title() == 'Community' and len(dialog.page.buttons) == 5
+assert dialog.get_title() == 'Community' and len(dialog.page.buttons) == 6
 dialog.response(Gtk.ResponseType.CLOSE); pump(.5)
 print('PASS Database menu (Databases, Useful tools, Useful links) and the Community menu')
 
 # 9. 公众号 on the bar, QQ群 / 微信群 in Community open their QR codes directly
 from p4vasp.gtk3 import community
-for path, expect in ((['公众号'], ['微信公众号']), (['Community', 'QQ群'], ['QQ群', 'QQ群 VI', 'QQ群 V']), (['Community', '微信群'], ['微信'])):
+for path, expect in ((['公众号'], ['微信公众号']), (['Community', 'QQ群'], ['QQ群', 'QQ群 VI', 'QQ群 V', 'QQ群 I']), (['Community', '微信群'], ['微信'])):
     label = path[-1]
     item = frame.getMenuItem(path)
     assert item.get_submenu() is None
@@ -285,12 +285,14 @@ for path, expect in ((['公众号'], ['微信公众号']), (['Community', 'QQ群
         assert window.image.get_pixbuf() is not None
     else:
         # QQ群: the QQ groups side by side, each card clickable, number copyable
-        assert window.get_title() == label and len(window.page.buttons) == 3
-        assert len(window.page.copy_buttons) == 3
+        assert window.get_title() == label and len(window.page.buttons) == 4
+        assert len(window.page.copy_buttons) == 4
         window.page.copy_buttons[1].clicked()
         assert Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text() == '1140206432'
-        a, b = window.page.buttons[:2]
-        assert a.translate_coordinates(window, 0, 0)[0] < b.translate_coordinates(window, 0, 0)[0]
+        window.page.copy_buttons[3].clicked()
+        assert Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text() == '217821116'
+        xs = [b.translate_coordinates(window, 0, 0) for b in window.page.buttons]
+        assert xs[0][0] < xs[1][0] < xs[2][0] < xs[3][0] and max(y for x, y in xs)-min(y for x, y in xs) < 40, xs   # one row
     if os.environ.get('P4V_SHOT') and label == 'QQ群':
         pump(.5); v = window.get_window()
         Gdk.pixbuf_get_from_window(v, 0, 0, v.get_width(), v.get_height()).savev(os.environ['P4V_SHOT']+'/qq.png', 'png', [], [])

@@ -71,13 +71,15 @@ CONTACTS = (
     ('QQ群', 'p4vasp · 群号 1131610080', 'QQ.jpg', (215, 850, 855, 855)),
     ('QQ群 V', '大师兄科研群-V · 群号 1012023869', 'QQgroup_V.jpg', (200, 740, 885, 885)),
     ('QQ群 VI', '大师兄科研群-VI · 群号 1140206432', 'QQgroup_VI.jpg', (125, 565, 605, 605)),
+    ('QQ群 I', '大师兄科研群-I · 群号 217821116', 'QQgroup_I.jpg', (215, 850, 855, 855)),
     ('微信', 'BigBroSci · 扫码添加微信', 'WeChat.jpg', (120, 360, 870, 870)),
     ('微信公众号', '扫码关注公众号', 'public-account.jpg', None),
 )
 
 
 # Group numbers for the 复制群号 buttons, by image file.
-QQ_NUMBERS = {'QQ.jpg': '1131610080', 'QQgroup_V.jpg': '1012023869', 'QQgroup_VI.jpg': '1140206432'}
+QQ_NUMBERS = {'QQ.jpg': '1131610080', 'QQgroup_V.jpg': '1012023869', 'QQgroup_VI.jpg': '1140206432',
+              'QQgroup_I.jpg': '217821116'}
 
 
 def qr_image(original, crop):
@@ -144,7 +146,7 @@ class CommunityPage(Gtk.ScrolledWindow):
         flow = Gtk.FlowBox()
         flow.set_selection_mode(Gtk.SelectionMode.NONE)
         flow.set_min_children_per_line(1)
-        flow.set_max_children_per_line(3)
+        flow.set_max_children_per_line(4)
         flow.set_column_spacing(12)
         flow.set_row_spacing(12)
         flow.set_border_width(12)
@@ -205,8 +207,8 @@ def show_community(parent=None):
 
 # Menu bar shortcuts right of About (user request 2026-12-12): one click
 # opens the QR code(s).  label -> CONTACTS titles; QQ群 shows the QQ groups, newest
-# 大师兄科研群 (VI, 2026-12-13) before V.
-MENU_SHORTCUTS = (('公众号', ('微信公众号',)), ('QQ群', ('QQ群', 'QQ群 VI', 'QQ群 V')), ('微信群', ('微信',)))
+# 大师兄科研群 (VI, 2026-12-13) before V; 大师兄科研群-I (2026-12-15) last.
+MENU_SHORTCUTS = (('公众号', ('微信公众号',)), ('QQ群', ('QQ群', 'QQ群 VI', 'QQ群 V', 'QQ群 I')), ('微信群', ('微信',)))
 # Community is its own menu right of About (user request 2026-12-15): these
 # shortcuts sit in it, the others stay on the menu bar after it.
 COMMUNITY_MENU = ('QQ群', '微信群')
@@ -248,7 +250,7 @@ def open_contacts(parent, label, titles):
         return open_contact(parent, titles[0])
     dialog = Gtk.Dialog(title=label, transient_for=parent, use_header_bar=False)
     dialog.add_button('关闭', Gtk.ResponseType.CLOSE)
-    fit_dialog(dialog, parent, 560, 460)
+    fit_dialog(dialog, parent, 250*min(len(titles), 4)+60, 460)   # the QQ groups in one row
     dialog.page = CommunityPage(lambda: dialog, titles)
     dialog.get_content_area().pack_start(dialog.page, True, True, 0)
     dialog.connect('response', lambda widget, *_: widget.destroy())

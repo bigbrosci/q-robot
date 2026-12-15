@@ -30,6 +30,13 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.12.2] - 2026-12-15
+
+New QQ group QR code (user request 2026-12-15). 新增 QQ 群二维码（用户 2026-12-15 提供）。
+
+- Added: **Community › QQ群** and **Community › All QR codes** now also show 大师兄科研群-I (group number 217821116, with its copy button). The QQ groups sit in one row.
+  新增：**Community › QQ群** 和 **Community › All QR codes** 增加大师兄科研群-I（群号 217821116，可复制群号）；几个 QQ 群排成一行。
+
 ## [1.12.1] - 2026-12-15
 
 Community gets its own menu (user request 2026-12-15). Community 单独成菜单（用户 2026-12-15 要求）。
