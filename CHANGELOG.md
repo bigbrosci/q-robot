@@ -30,6 +30,12 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.13.6] - 2026-12-15
+
+### Changed / 变更
+- Acknowledgment: every suggestion is now one short sentence (e.g. "Add language selection"); all contributors stay listed.
+- 致谢：每条建议精简为一句话（如“添加语言选择”）；所有贡献者仍全部列出。
+
 ## [1.13.5] - 2026-12-15
 
 Acknowledgment updated. 致谢名单更新。

@@ -157,7 +157,7 @@ dated = [line[-10:] for line in about.acknowledgments if line[-10:-6].isdigit()]
 assert len(about.acknowledgments) == len(rows) and dated == sorted(dated) and len(dated) == sum(1 for r in rows if r.get('date'))
 assert all(line[-10:-6].isdigit() for line in about.acknowledgments[:len(dated)])   # undated rows last
 assert any('ai-vasp' in line and '捐款 20元' in line for line in about.acknowledgments)
-assert any('建议：Windows版本的生成' in line for line in about.acknowledgments)
+assert any('建议：生成 Windows 版本' in line for line in about.acknowledgments)
 assert 'Whitehare2023' in about.get_developers() and 'Orest Dubay' in about.get_copyright()
 assert str(Path(os.environ['P4VASP_HOME'])) in about.get_debug_info()
 about.present(window); pump(.5)
