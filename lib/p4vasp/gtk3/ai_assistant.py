@@ -33,7 +33,8 @@ from p4vasp.gtk3 import Gtk, GLib
 from p4vasp.i18n import tr
 from p4vasp.ai.chats import Conversation, FolderChats  # noqa: F401 (shared with V2)
 
-PROVIDER_NAMES = (('anthropic', 'Cloud: Claude'), ('ollama', 'Local: Ollama'))
+PROVIDER_NAMES = (('anthropic', 'Cloud: Claude'), ('openai', 'Cloud: DeepSeek / Qwen (OpenAI-compatible)'),
+                  ('ollama', 'Local: Ollama'))
 EFFORT_NAMES = (('low', 'Low (fast, fewer tokens)'), ('medium', 'Medium (default)'), ('high', 'High'),
                 ('xhigh', 'Extra high'), ('max', 'Maximum (slowest)'))
 TOOL_NOTES = {'list_calculation_files': 'Listed the calculation files', 'read_vasp_file': 'Read the file %s',
@@ -73,6 +74,12 @@ def save_settings(value):
 
 def describe(settings):
     return '%s · %s' % (tr(dict(PROVIDER_NAMES)[settings.provider]), settings.model)
+
+
+def heading(text):
+    label = Gtk.Label(xalign=0)
+    label.set_markup('<b>%s</b>' % GLib.markup_escape_text(tr(text)))
+    return label
 
 
 def caption(text=''):
@@ -117,7 +124,7 @@ class AssistantPage(Gtk.Box):
             self.provider.append(key, name)
         self.provider.connect('changed', lambda *_: self._setting(provider=self.provider.get_active_id()))
         self.settings_button = Gtk.Button(label='Settings…')
-        self.settings_button.set_tooltip_text('Claude model, effort, local server address and model name')
+        self.settings_button.set_tooltip_text('Claude effort, DeepSeek/Qwen service and key, local server address and model name')
         self.settings_button.connect('clicked', lambda *_: self.open_settings())
         top.pack_start(self.enabled, False, False, 0)
         top.pack_start(Gtk.Label(label='Model'), False, False, 0)
@@ -203,7 +210,7 @@ class AssistantPage(Gtk.Box):
 
     # ---- settings -----------------------------------------------------------------------
     def settings_section(self):
-        from p4vasp.ai.providers import MODELS
+        from p4vasp.ai.providers import MODELS, OPENAI_PRESETS
         self.models = list(MODELS)
         grid = Gtk.Grid(column_spacing=10, row_spacing=6)
         grid.set_border_width(6)
@@ -218,25 +225,54 @@ class AssistantPage(Gtk.Box):
         self.effort.connect('changed', lambda *_: self._setting(effort=self.effort.get_active_id()))
         self.key_info = caption()
         self.key_info.set_selectable(True)
+        self.service = Gtk.ComboBoxText()
+        for key, name, _url, _model in OPENAI_PRESETS:
+            self.service.append(key, name)
+        self.service.append('custom', 'Other (type the address)')
+        self.service.connect('changed', lambda *_: self.choose_service(self.service.get_active_id()))
+        self.openai_url = Gtk.Entry()
+        self.openai_model = Gtk.Entry()
+        self.openai_key = Gtk.Entry()
+        self.openai_key.set_visibility(False)
+        self.openai_key.set_placeholder_text('Paste a new key here, then Apply')
+        self.openai_key.set_tooltip_text('Saved in ~/.p4vasp/api_keys.json, readable only by you; never shown again')
+        self.openai_info = caption()
+        self.openai_info.set_selectable(True)
         self.url = Gtk.Entry()
         self.ollama_model = Gtk.Entry()
-        apply_button = Gtk.Button(label='Apply')
-        apply_button.connect('clicked', lambda *_: self.apply_local())
-        for entry in (self.url, self.ollama_model):
+        for entry in (self.openai_url, self.openai_model, self.openai_key, self.url, self.ollama_model):
             entry.connect('activate', lambda *_: self.apply_local())
-        rows = (('Claude model', self.claude_model), ('Effort', self.effort), (None, self.key_info),
-                ('Server address', self.url), ('Local model name', self.ollama_model))
+        rows = ((None, heading('Claude')), (None, caption('Always the cheapest Claude model, with prompt caching: the tools and earlier turns of a conversation are billed at about a tenth on later questions.')),
+                ('Claude model', self.claude_model), ('Effort', self.effort), (None, self.key_info),
+                (None, heading('DeepSeek, Qwen and other OpenAI-compatible services')),
+                ('Service', self.service), ('Server address', self.openai_url), ('Model name', self.openai_model),
+                ('API key', self.openai_key), (None, self.openai_info),
+                (None, heading('Local: Ollama')),
+                ('Server address', self.url), ('Local model name', self.ollama_model),
+                (None, caption('A model running in Ollama (ollama.com) that supports tool calling; no key, and nothing leaves the computer when the address is this machine.')))
         for row, (label, widget) in enumerate(rows, 1):
             if label is None:
                 grid.attach(widget, 0, row, 3, 1)
                 continue
             grid.attach(Gtk.Label(label=label, xalign=0), 0, row, 1, 1)
             widget.set_hexpand(True)
-            grid.attach(widget, 1, row, 1, 1)
-        grid.attach(apply_button, 2, len(rows)-1, 1, 2)
-        grid.attach(caption('A model running in Ollama (ollama.com) that supports tool calling; no key, and nothing leaves the computer when the address is this machine.'),
-                    0, len(rows)+1, 3, 1)
+            grid.attach(widget, 1, row, 2, 1)
+        apply_button = Gtk.Button(label='Apply')
+        apply_button.set_tooltip_text('Save the addresses, model names and key typed above')
+        apply_button.set_halign(Gtk.Align.END)
+        grid.attach(apply_button, 2, len(rows)+1, 1, 1)
+        apply_button.connect('clicked', lambda *_: self.apply_local())
         return grid
+
+    def choose_service(self, key):
+        """A preset fills the address and model name (the user can still edit them)."""
+        from p4vasp.ai.providers import OPENAI_PRESETS
+        if self.syncing or key in (None, 'custom'):
+            return False
+        for preset, _name, url, model in OPENAI_PRESETS:
+            if preset == key:
+                return self._setting(openai_url=url, openai_model=model)
+        return False
 
     def open_settings(self):
         """The settings window (made on first use, hidden when closed)."""
@@ -258,8 +294,21 @@ class AssistantPage(Gtk.Box):
         return self.settings_dialog
 
     def apply_local(self):
-        return self._setting(ollama_url=self.url.get_text().strip(),
-                             ollama_model=self.ollama_model.get_text().strip() or load_settings().ollama_model)
+        key = self.openai_key.get_text().strip()
+        settings = load_settings()
+        saved = self._setting(ollama_url=self.url.get_text().strip(),
+                              ollama_model=self.ollama_model.get_text().strip() or settings.ollama_model,
+                              openai_url=self.openai_url.get_text().strip().rstrip('/') or settings.openai_url,
+                              openai_model=self.openai_model.get_text().strip() or settings.openai_model)
+        if saved and key:
+            from p4vasp.ai.settings import save_key
+            try:
+                save_key(load_settings().openai_url, key)
+                self.openai_key.set_text('')
+            except (OSError, ValueError) as error:
+                self.note = tr('Not saved: %s') % tr(str(error))
+            self.refresh()
+        return saved
 
     def _setting(self, **values):
         if self.syncing:
@@ -290,6 +339,11 @@ class AssistantPage(Gtk.Box):
                 self.claude_model.append(model, '%s (%s)' % (name, model))
             self.claude_model.set_active_id(settings.anthropic_model)
             self.effort.set_active_id(settings.effort)
+            from p4vasp.ai.providers import preset_of
+            self.service.set_active_id(preset_of(settings.openai_url))
+            for entry, value in ((self.openai_url, settings.openai_url), (self.openai_model, settings.openai_model)):
+                if not entry.has_focus():
+                    entry.set_text(value)
             if not self.url.has_focus():
                 self.url.set_text(settings.ollama_url)
             if not self.ollama_model.has_focus():
@@ -307,6 +361,13 @@ class AssistantPage(Gtk.Box):
         else:
             lines.append(tr('Sign in once with `ant auth login` in a terminal (recommended), or set ANTHROPIC_API_KEY, or put the key in %s (readable only by you). p4vasp never shows the key.') % key_path())
         self.key_info.set_text('\n'.join(lines))
+        from p4vasp.ai.settings import key_env, keys_path, openai_key
+        key, source = openai_key(settings.openai_url)
+        if key:
+            self.openai_info.set_text(tr('Key: from %s.') % source)
+        else:
+            self.openai_info.set_text(tr('No key yet: get one from the service\'s website, paste it above and press Apply (kept in %s, readable only by you), or set %s.')
+                                      % (keys_path(), key_env(settings.openai_url)))
 
     # ---- the current conversation ------------------------------------------------------------
     def folder(self):
@@ -338,6 +399,8 @@ class AssistantPage(Gtk.Box):
                 if anthropic_missing():
                     lines.append(missing_note())
                 lines.append(tr('Questions and the files the model reads are sent to Anthropic. POTCAR is never read.'))
+            elif settings.provider == 'openai':
+                lines.append(tr('Questions and the files the model reads are sent to %s. POTCAR is never read.') % settings.openai_url)
             else:
                 lines.append(tr('Runs on %s; nothing leaves the computer if that is this machine.') % settings.ollama_url)
         lines.append(tr('Folder: %s') % folder if folder else

@@ -80,6 +80,117 @@ class SettingsTests(Folder):
         with self.assertRaises(ValueError):
             AISettings(effort='huge').validate()
 
+    def test_cheapest_claude_and_old_models_moved(self):
+        path = self.folder/'ai.json'
+        self.assertEqual(AISettings().anthropic_model, 'claude-haiku-5-5')
+        from p4vasp.ai.providers import MODELS
+        self.assertEqual([m for m, _ in MODELS], ['claude-haiku-5-5'])
+        for old in ('claude-opus-5-5', 'claude-sonnet-5-5', 'claude-fable-5-2'):
+            path.write_text(json.dumps({'enabled': True, 'anthropic_model': old, 'effort': 'high'}))
+            loaded = ai_settings.load(path)
+            self.assertEqual((loaded.anthropic_model, loaded.effort, loaded.enabled), ('claude-haiku-5-5', 'high', True))
+
+    def test_openai_keys_owner_only(self):
+        from unittest import mock
+        with mock.patch.dict(os.environ, {'HOME': str(self.folder), 'USERPROFILE': str(self.folder)}):
+            for name in ('DEEPSEEK_API_KEY', 'DASHSCOPE_API_KEY', 'OPENAI_API_KEY'):
+                os.environ.pop(name, None)
+            url = 'https://api.deepseek.com'
+            self.assertEqual(ai_settings.openai_key(url), ('', ''))
+            self.assertEqual(ai_settings.key_env(url), 'DEEPSEEK_API_KEY')
+            self.assertEqual(ai_settings.key_env('https://dashscope.aliyuncs.com/compatible-mode/v1'), 'DASHSCOPE_API_KEY')
+            self.assertEqual(ai_settings.key_env('https://example.org/v1'), 'OPENAI_API_KEY')
+            path = ai_settings.save_key(url, ' sk-one ')
+            ai_settings.save_key('https://dashscope.aliyuncs.com/compatible-mode/v1', 'sk-two')
+            if os.name == 'posix':
+                self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(ai_settings.openai_key(url), ('sk-one', str(path)))
+            self.assertEqual(ai_settings.saved_key('https://dashscope.aliyuncs.com/x'), 'sk-two')
+            os.environ['DEEPSEEK_API_KEY'] = 'sk-env'
+            self.assertEqual(ai_settings.openai_key(url), ('sk-env', 'DEEPSEEK_API_KEY'))
+            del os.environ['DEEPSEEK_API_KEY']
+            ai_settings.save_key(url, '')
+            self.assertEqual(ai_settings.saved_key(url), '')
+            settings = AISettings(provider='openai', openai_url=url)
+            ai_settings.save(settings, self.folder/'ai.json')
+            self.assertNotIn('sk-', (self.folder/'ai.json').read_text())
+
+
+class OpenAITests(Folder):
+    def test_tool_loop_and_reasoning(self):
+        from p4vasp.ai.providers import OpenAIProvider
+        sent = []
+        answers = iter([
+            {'choices': [{'message': {'role': 'assistant', 'content': None, 'reasoning_content': 'think',
+                                      'tool_calls': [{'id': 'call_1', 'type': 'function', 'function': {
+                                          'name': 'read_vasp_file', 'arguments': '{"name": "INCAR"}'}}]}}]},
+            {'choices': [{'message': {'role': 'assistant', 'content': 'ENCUT is 400 eV.'}}]},
+            {'choices': [{'message': {'role': 'assistant', 'content': 'Yes.'}}]},
+        ])
+
+        def post(url, payload):
+            sent.append((url, json.loads(json.dumps(payload))))
+            return next(answers)
+        settings = AISettings(enabled=True, provider='openai')
+        provider = OpenAIProvider(settings, post=post, key='sk-test')
+        assistant = Assistant(settings, self.folder, self.confirm_yes, provider=provider)
+        reply = assistant.ask('What is ENCUT?')
+        self.assertEqual((reply.error, reply.text), ('', 'ENCUT is 400 eV.'))
+        url, body = sent[0]
+        self.assertEqual((url, body['model']), ('https://api.deepseek.com/chat/completions', 'deepseek-chat'))
+        self.assertEqual(body['tools'][0]['type'], 'function')
+        second = sent[1][1]['messages']
+        self.assertEqual([m['role'] for m in second], ['system', 'user', 'assistant', 'tool'])
+        self.assertEqual(second[2]['reasoning_content'], 'think')  # kept within the turn
+        self.assertEqual(second[3]['tool_call_id'], 'call_1')
+        self.assertIn('ENCUT = 400', second[3]['content'])
+        assistant.ask('Sure?')
+        self.assertFalse(any('reasoning_content' in m for m in sent[2][1]['messages']))  # dropped next turn
+
+    def test_http_key_and_errors(self):
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        from p4vasp.ai.providers import OpenAIProvider
+        seen = []
+
+        class Fake(BaseHTTPRequestHandler):
+            def do_POST(self):
+                seen.append((self.path, self.headers.get('Authorization')))
+                self.rfile.read(int(self.headers['Content-Length']))
+                code = 401 if self.headers.get('Authorization') == 'Bearer bad' else 200
+                body = json.dumps({'choices': [{'message': {'role': 'assistant', 'content': 'hello'}}]}
+                                  if code == 200 else {'error': {'message': 'bad key'}}).encode()
+                self.send_response(code)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args):
+                pass
+        server = HTTPServer(('127.0.0.1', 0), Fake)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            settings = AISettings(enabled=True, provider='openai',
+                                  openai_url='http://127.0.0.1:%d/v1' % server.server_port, openai_model='m')
+            reply = Assistant(settings, self.folder, self.confirm_yes,
+                              provider=OpenAIProvider(settings, key='good')).ask('hi')
+            self.assertEqual((reply.error, reply.text), ('', 'hello'))
+            self.assertEqual(seen[0], ('/v1/chat/completions', 'Bearer good'))
+            reply = Assistant(settings, self.folder, self.confirm_yes,
+                              provider=OpenAIProvider(settings, key='bad')).ask('hi')
+            self.assertIn('missing or invalid', reply.error)
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_no_key(self):
+        from unittest import mock
+        with mock.patch.dict(os.environ, {'HOME': str(self.folder), 'USERPROFILE': str(self.folder)}):
+            os.environ.pop('DEEPSEEK_API_KEY', None)
+            settings = AISettings(enabled=True, provider='openai')
+            reply = Assistant(settings, self.folder, self.confirm_yes).ask('hi')
+            self.assertIn('DEEPSEEK_API_KEY', reply.error)
+
 
 class OllamaTests(Folder):
     def test_tool_loop_and_confirmation(self):
@@ -243,11 +354,13 @@ class AnthropicTests(Folder):
         reply = assistant.ask('What is ENCUT?')
         self.assertEqual((reply.error, reply.text), ('', 'ENCUT is 400 eV.'))
         headers, body = requests[0]
-        self.assertIn('server-side-fallback-2026-07-01', headers.get('anthropic-beta', ''))
-        self.assertEqual((body['model'], body['fallbacks'], body['output_config']),
-                         ('claude-opus-5-5', 'default', {'effort': 'medium'}))
+        # Default: the cheapest Claude (no server-side fallback there), with prompt caching.
+        self.assertNotIn('server-side-fallback-2026-07-01', headers.get('anthropic-beta', ''))
+        self.assertNotIn('fallbacks', body)
+        self.assertEqual((body['model'], body['output_config'], body['cache_control']),
+                         ('claude-haiku-5-5', {'effort': 'medium'}, {'type': 'ephemeral'}))
         self.assertTrue(all(t['strict'] for t in body['tools']))
-        self.assertNotIn('thinking', body)  # Opus 5.5: adaptive by default
+        self.assertNotIn('thinking', body)  # adaptive by default
         second = requests[1][1]['messages']
         self.assertEqual([m['role'] for m in second], ['user', 'assistant', 'user'])
         self.assertEqual(second[2]['content'][0]['tool_use_id'], 'toolu_1')

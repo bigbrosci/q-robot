@@ -3,6 +3,11 @@
 AnthropicProvider: Claude through the official ``anthropic`` SDK (optional dependency,
   install/install-ai.sh; credentials from ANTHROPIC_API_KEY, `ant auth login`, or ~/.p4vasp/anthropic_api_key).
   Manual tool loop, because file-changing tools wait for the user's confirmation.
+  Always the cheapest Claude tier (Haiku), with prompt caching: the tool list, system prompt
+  and earlier turns are read from the cache on every later request of a conversation.
+OpenAIProvider: any OpenAI-compatible /chat/completions service (DeepSeek, Qwen on
+  DashScope, ...) through the standard library; the key comes from an environment variable
+  or ~/.p4vasp/api_keys.json.
 OllamaProvider: a local model through Ollama's /api/chat (standard library only); no
   key, nothing leaves the machine.
 """
@@ -44,9 +49,23 @@ def _sdk_errors():
     return {n: getattr(anthropic, n, _Never) for n in names}
 
 
-# Claude models offered in Settings (V2 AI page); any other model ID can still be saved.
-MODELS = (('claude-opus-5-5', 'Claude Opus 5.5'), ('claude-sonnet-5-5', 'Claude Sonnet 5.5'),
-          ('claude-haiku-5-5', 'Claude Haiku 5.5'), ('claude-fable-5-2', 'Claude Fable 5.2'))
+# Claude models offered in Settings: only the cheapest tier (user decision 2026-12-15).
+MODELS = (('claude-haiku-5-5', 'Claude Haiku 5.5'),)
+# OpenAI-compatible services offered in Settings: (id, name, server address, model).
+# Model names change; the user can type any other address and model.
+OPENAI_PRESETS = (('deepseek', 'DeepSeek', 'https://api.deepseek.com', 'deepseek-chat'),
+                  ('qwen', 'Qwen (Alibaba DashScope)', 'https://dashscope.aliyuncs.com/compatible-mode/v1', 'qwen-plus'),
+                  ('qwen-intl', 'Qwen (DashScope international)',
+                   'https://dashscope-intl.aliyuncs.com/compatible-mode/v1', 'qwen-plus'))
+
+
+def preset_of(url):
+    """The preset id whose address is this url, or 'custom'."""
+    url = (url or '').rstrip('/')
+    for key, _name, address, _model in OPENAI_PRESETS:
+        if url == address:
+            return key
+    return 'custom'
 # Models with server-side refusal fallbacks (Claude Haiku 5.5 has none: the parameter is left out).
 FALLBACK_MODELS = {'claude-fable-5-2', 'claude-fable-5-1', 'claude-opus-5-5', 'claude-opus-5', 'claude-sonnet-5-5'}
 
@@ -101,7 +120,10 @@ class AnthropicProvider:
                 response = client.beta.messages.create(
                     model=self.settings.anthropic_model, max_tokens=16000,
                     system=SYSTEM_PROMPT, tools=self._tools(toolbox), messages=self.messages,
-                    output_config={'effort': self.settings.effort}, **self._fallback())
+                    output_config={'effort': self.settings.effort},
+                    # Prompt caching: the prefix up to the last block is cached, so later
+                    # requests read the tool list, system prompt and earlier turns at ~1/10 price.
+                    cache_control={'type': 'ephemeral'}, **self._fallback())
             except errors['AuthenticationError'] as error:
                 raise ProviderError(_api_error('AuthenticationError')) from error
             except errors['RateLimitError'] as error:
@@ -237,9 +259,106 @@ class OllamaProvider:
         return 'Stopped after %d tool rounds.' % self.settings.max_tool_rounds, calls
 
 
+CLOUD_TIMEOUT = 300  # seconds for one answer of an OpenAI-compatible service
+
+
+class OpenAIProvider:
+    """OpenAI-compatible chat completions with tool calls (DeepSeek, Qwen, ...)."""
+    name = 'openai'
+
+    def __init__(self, settings, post=None, key=None):
+        self.settings = settings
+        self.messages = [{'role': 'system', 'content': SYSTEM_PROMPT}]
+        self._post = post or self._http_post
+        self._key = key
+
+    def key(self):
+        if self._key is not None:
+            return self._key
+        from p4vasp.ai.settings import key_env, keys_path, openai_key
+        key, _source = openai_key(self.settings.openai_url)
+        if not key:
+            raise ProviderError('No API key for %s: set %s, or save the key in the AI assistant settings '
+                                '(kept in %s, readable only by you).'
+                                % (self.settings.openai_url, key_env(self.settings.openai_url), keys_path()))
+        return key
+
+    def _http_post(self, url, payload):
+        request = urllib.request.Request(url, data=json.dumps(payload).encode('utf-8'),
+                                         headers={'Content-Type': 'application/json',
+                                                  'Authorization': 'Bearer %s' % self.key()})
+        try:
+            with opener(url).open(request, timeout=CLOUD_TIMEOUT) as response:
+                return json.loads(response.read().decode('utf-8'))
+        except urllib.error.HTTPError as error:
+            body = error.read()[:300].decode('utf-8', 'replace')
+            if error.code == 401:
+                raise ProviderError('API key for %s missing or invalid.' % self.settings.openai_url) from error
+            if error.code == 402:
+                raise ProviderError('The account at %s has no balance left (402).' % self.settings.openai_url) from error
+            if error.code == 429:
+                raise ProviderError('Rate limit or quota reached at %s; try again later.' % self.settings.openai_url) from error
+            raise ProviderError('API error %s: %s' % (error.code, body)) from error
+        except (urllib.error.URLError, OSError) as error:
+            reason = getattr(error, 'reason', None) or error
+            if isinstance(reason, TimeoutError) or isinstance(error, TimeoutError):
+                raise ProviderError('%s did not answer within %d s.' % (self.settings.openai_url, CLOUD_TIMEOUT)) from error
+            raise ProviderError('Cannot reach %s (%s).' % (self.settings.openai_url, reason)) from error
+        except ValueError as error:
+            raise ProviderError('%s did not answer with JSON.' % self.settings.openai_url) from error
+
+    def _tools(self, toolbox):
+        return [{'type': 'function', 'function': {'name': t.name, 'description': t.description,
+                                                  'parameters': t.input_schema}}
+                for t in toolbox.definitions()]
+
+    def ask(self, text, toolbox, confirm):
+        url = self.settings.openai_url.rstrip('/')+'/chat/completions'
+        # Reasoning text is needed only within the turn that made it (DeepSeek's tool calls).
+        for message in self.messages:
+            message.pop('reasoning_content', None)
+        self.messages.append({'role': 'user', 'content': text})
+        calls = []
+        for _ in range(self.settings.max_tool_rounds):
+            data = self._post(url, {'model': self.settings.openai_model, 'messages': self.messages,
+                                    'tools': self._tools(toolbox), 'stream': False})
+            if isinstance(data, dict) and data.get('error'):
+                error = data['error']
+                raise ProviderError('API error: %s' % (error.get('message') if isinstance(error, dict) else error))
+            try:
+                message = data['choices'][0]['message'] or {}
+            except (KeyError, IndexError, TypeError):
+                raise ProviderError('Unexpected answer from %s.' % self.settings.openai_url) from None
+            keep = {'role': 'assistant', 'content': message.get('content') or ''}
+            uses = message.get('tool_calls') or []
+            if uses:
+                keep['tool_calls'] = uses
+            if message.get('reasoning_content'):
+                keep['reasoning_content'] = message['reasoning_content']
+            self.messages.append(keep)
+            if not uses:
+                return (message.get('content') or '').strip(), calls
+            for use in uses:
+                function = use.get('function') or {}
+                name = function.get('name', '')
+                arguments = function.get('arguments')
+                if isinstance(arguments, str):
+                    try:
+                        arguments = json.loads(arguments) if arguments.strip() else {}
+                    except ValueError:
+                        arguments = None
+                output, is_error = toolbox.call(name, arguments, confirm)
+                calls.append((name, arguments, is_error))
+                self.messages.append({'role': 'tool', 'tool_call_id': use.get('id', ''),
+                                      'content': ('Error: ' if is_error else '')+output})
+        return 'Stopped after %d tool rounds.' % self.settings.max_tool_rounds, calls
+
+
 def make_provider(settings, **kwargs):
     if settings.provider == 'anthropic':
         return AnthropicProvider(settings, **kwargs)
+    if settings.provider == 'openai':
+        return OpenAIProvider(settings, **kwargs)
     if settings.provider == 'ollama':
         return OllamaProvider(settings, **kwargs)
     raise ProviderError('Unknown provider: %s' % settings.provider)

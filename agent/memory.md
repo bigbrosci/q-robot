@@ -95,6 +95,12 @@ Last updated: 2026-12-15 (1.8.0: AI tools batch 3, p4v analyze + 7 analysis/plot
 
 - **源码仓库：`https://github.com/p4vasp/p4vasp.git`，分支 `p4vasp-py3`**（全新独立仓库，非 fork；由用户从 bigbrosci/p4vasp 镜像推送，旧仓库只读）。网站 https://p4vasp.github.io 在单独仓库 `p4vasp/p4vasp.github.io`（介绍功能，根域名，不能用 /p4vasp 子路径）。About：Homepage＝网站，Source code＝p4vasp/p4vasp。Windows 打包 `REMOTE` 已改，旧 checkout 先 `git remote set-url origin https://github.com/p4vasp/p4vasp.git`。云端会话需选择 p4vasp/p4vasp 作为仓库（不能与 bigbrosci/p4vasp 同会话）。
 
+## 接手检查点：1.11.0 AI 省钱：Haiku + 缓存、DeepSeek／通义（2026-12-15，云端 Linux）
+
+- 已完成：p4vasp-py3 1.11.0（见 update_2026_12_15.md 同名节）；随后合并到 gtk4 并做 V2 设置页。
+- v1.10.0 Release：用户已下载 CI 草稿包测试通过；云端无权编辑 Release（403），需用户在网页把草稿改为 tag v1.10.0 并发布。
+- 待用户：推送 v1.11.0 tag；用真实密钥测试 DeepSeek/通义/Claude；是否启用全自动发版 CI。
+
 ## 接手检查点：云端打包 Windows 版（2026-12-15）
 
 - `.github/workflows/windows-package.yml` 在分支 `claude/epic-gauss-jk3ozd`：试打 v1.10.0 成功（run 49565187713，草稿 Release “p4vasp 1.10.0 (CI test build)”，日志在 `ci-logs` 分支）。详见 [12-15](update_history/update_2026_12_15.md) 末节。下一步待用户：试用草稿包；确认后把工作流并入 p4vasp-py3 并加“版本号变化自动建 tag + 正式 Release”。可读状态：`gh api repos/p4vasp/p4vasp/commits/<sha>/check-runs`。
