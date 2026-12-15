@@ -71,7 +71,7 @@ class PathRules(Folder):
         self.assertEqual(writes, {'set_incar_tag', 'write_vasp_inputs', 'write_structure_step', 'write_lowest_force_structure',
                                   'extract_inputs', 'make_supercell', 'remove_selective_dynamics',
                                   'sort_atoms_by_z', 'build_bulk', 'write_potcar', 'render_structure_png',
-                                  'pre_relax'})
+                                  'pre_relax', 'export_plot_png'})
         for tool in self.box.definitions():  # strict schemas: every required key is a property
             schema = tool.input_schema
             self.assertFalse(schema['additionalProperties'])

@@ -30,6 +30,17 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.8.0] - 2026-12-15
+
+AI assistant tools, batch 3: analysis and plots (user request 2026-12-15). AI 助手工具第 3 批：分析与出图（用户 2026-12-15 要求）。
+
+- New: `p4v analyze` reads numbers from finished runs without opening the window: band gap (`bands`), Fermi level, DOS at E_F and band centre/width/filling of chosen atoms or elements (`dos`, vasprun.xml or DOSCAR), work function from LOCPOT (`workfunction`), ionic convergence against EDIFFG (`convergence`), frequencies and zero-point energy (`vibrations`) and harmonic or ideal-gas thermochemistry (`thermo`); `plot` saves DOS, band structure, convergence or plane-averaged potential as a new PNG. Same definitions as the window's DOS, Local potential, Convergence and vibration pages; `--json` gives one JSON object.
+  新增：`p4v analyze` 不开界面直接读出结果：带隙、E_F 与 E_F 处 DOS、所选原子或元素的带中心/宽度/占据（vasprun.xml 或 DOSCAR）、由 LOCPOT 算功函数、对照 EDIFFG 的收敛情况、频率与零点能、谐振子或理想气体热力学；`plot` 把 DOS、能带、收敛曲线或平面平均势存成新 PNG。定义与界面中的 DOS、Local potential、收敛和振动页相同；`--json` 输出 JSON。
+- New: seven AI assistant tools call it (`band_gap`, `dos_summary`, `work_function`, `convergence_summary`, `vibration_summary`, `thermochemistry`, `export_plot_png`), so the assistant reports these values from the files; saving a plot asks first and never replaces a file. In both 1.x and V2 (shared code).
+  新增：7 个 AI 助手工具调用它，助手给出的这些数值都来自文件；存图前先确认，不覆盖已有文件。1.x 与 V2 共用。
+- Shared code `lib/p4vasp/analysis_cli.py`, `vasprun_light.py` (standard library vasprun.xml reader), `plot_png.py` (cairo only); docs `doc/usage_commands.md`, `doc/ai-tools-zh.md`; test `test/testAnalysisTools.py`.
+  共用代码与文档、测试见左。
+
 ## [1.7.1] - 2026-12-15
 
 Windows package fixes (user request 2026-12-15). Windows 安装包修复（用户 2026-12-15 要求）。

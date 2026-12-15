@@ -80,7 +80,7 @@ p4v relax POSCAR --model uma-s-1p1 --task oc20   # 表面＋吸附物
 
 ## JSON 输出（供脚本和 AI 助手使用）/ JSON output
 
-以下命令加 `--json` 后，在标准输出只打印一个 JSON 对象，不打印表格或提示文字：`energy`、`structure`、`minforce`、`extract`、`supercell`、`unselect`、`sortz`、`pp`／`potcar`、`bulk`、`relax`，以及无界面 DOS 分析。
+以下命令加 `--json` 后，在标准输出只打印一个 JSON 对象，不打印表格或提示文字：`energy`、`structure`、`minforce`、`extract`、`supercell`、`unselect`、`sortz`、`pp`／`potcar`、`bulk`、`relax`、`analyze`，以及无界面 DOS 分析。
 
 ```bash
 p4v energy . --json
@@ -100,6 +100,29 @@ p4v pp Cu O H --json
 - 数值保持为数字，单位写在键名中（如 `e0_eV`、`toten_eV`、`fmax_eV_per_A`、`efermi_eV`、`volume_A3`）；缺失值为 `null`。`energy` 的 `fmax_kind` 为 `stored` 或 `NEB (VTST)`。
 - 原来需要提示的说明（如 `extract` 缺失的 INCAR 标签）放在 `warnings`。
 - 不加 `--json` 时输出与以前相同。
+
+## 计算结果分析与出图 / Analysis and plots（1.8.0）
+
+不打开界面，直接从算完的结果读出数值或保存图片；加 `--json` 输出一个 JSON 对象。SOURCE 可写文件或其所在文件夹。
+
+```bash
+p4v analyze bands .                         # 带隙、直接/间接、VBM/CBM 及所在 k 点（vasprun.xml）
+p4v analyze dos . --elements Pt --orbitals d   # E_F、E_F 处 DOS；Pt 的 d 带中心、宽度、占据
+p4v analyze dos DOSCAR --atoms 1-4 --emin -8 --emax 2
+p4v analyze workfunction LOCPOT --axis Z    # 真空能级、E_F、功函数
+p4v analyze convergence . --atoms 12        # 各步能量和最大力、是否满足 INCAR 的 EDIFFG
+p4v analyze vibrations OUTCAR               # 频率（虚频记为负数）、零点能
+p4v analyze thermo OUTCAR --model harmonic --temperature 300
+p4v analyze thermo OUTCAR --model gas --geometry linear --temperature 300 --pressure 101325 --outcar-energy
+p4v analyze plot dos . -o dos.png --emin -8 --emax 4 --orbitals d
+p4v analyze plot bands . -o bands.png       # 按 line-mode KPOINTS 标出 Γ、X 等高对称点
+p4v analyze plot convergence . -o conv.png
+p4v analyze plot workfunction LOCPOT -o wf.png
+```
+
+- 定义与界面相同：带隙按占据数 > 1e-8 判断（与 pymatgen 一致），自旋极化时分别给出；d 带中心等用 DOS 页同一套计算（需要科学环境中的 pymatgen，`bash install/install-science.sh`）；真空能级取平面平均势的最大值（Analysis › Local potential），E_F 取同一文件夹的 vasprun.xml 或 OUTCAR；可动自由度上的力与收敛页一致，EDIFFG<0 时按力判断，>0 时按能量变化判断。
+- 频率和热力学用振动页的 ASE worker：虚频一律排除；理想气体按 3N−5/3N−6 取最高的实频，其余视为平动/转动并在 warnings 中说明。
+- 只读 vasprun.xml 的部分（带隙、DOS 总览、收敛、出图）不需要原生扩展或 ASE；出图用 cairo，已有同名文件时拒绝，不覆盖。
 
 ## XDATCAR轨迹播放
 

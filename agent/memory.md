@@ -1,6 +1,12 @@
 # p4vasp maintenance memory
 
-Last updated: 2026-12-15 (1.7.1: Windows package runs the cloud AI assistant and EMT pre-relax through the model worker; 1.7.0: Windows package one-click update, package_update.py, GitHub only; 1.6.0: new-version check, update_check.py; 1.5.0: AI "generate input files" tools; 1.4.0: AI assistant tools batch 1, doc/ai-tools-zh.md; 1.3.1: install/install-ai.sh for the cloud AI assistant on Linux/macOS, see update_2026_12_15.md; 1.3.0: all remaining V2-only functions in 1.x; 1.2.0: work function and k-point band path from V2; 1.1.1: fix for crashes after reading several vasprun.xml files; 1.1.0: interface language; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+Last updated: 2026-12-15 (1.8.0: AI tools batch 3, p4v analyze + 7 analysis/plot tools; 1.7.1: Windows package runs the cloud AI assistant and EMT pre-relax through the model worker; 1.7.0: Windows package one-click update, package_update.py, GitHub only; 1.6.0: new-version check, update_check.py; 1.5.0: AI "generate input files" tools; 1.4.0: AI assistant tools batch 1, doc/ai-tools-zh.md; 1.3.1: install/install-ai.sh for the cloud AI assistant on Linux/macOS, see update_2026_12_15.md; 1.3.0: all remaining V2-only functions in 1.x; 1.2.0: work function and k-point band path from V2; 1.1.1: fix for crashes after reading several vasprun.xml files; 1.1.0: interface language; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+
+## 1.8.0（2026-12-15）：AI 工具第 3 批：分析与出图
+
+- 用户 12-15 选定第 3 批 = 分析（并同批做导出图片）。新命令 `p4v analyze bands|dos|workfunction|convergence|vibrations|thermo|plot`（`lib/p4vasp/analysis_cli.py`，p4v.py 在 GTK 之前分派）；`vasprun_light.py` 标准库流式读 vasprun.xml（跳过 `<projected>`）；`plot_png.py` 只用 cairo，`open(...,'xb')` 不覆盖。
+- AI 工具（`ai/cli_tools.py` SPECS，子进程运行 p4v）：`band_gap`、`dos_summary`（vasprun.xml 或 DOSCAR；带中心经 DOS 页的 pymatgen worker）、`work_function`（locpot_data，同 Local potential）、`convergence_summary`（对照 INCAR 的 EDIFFG）、`vibration_summary`、`thermochemistry`（振动 worker；理想气体取最高 3N−5/6−虚频数 个实频）、`export_plot_png`（写文件，先弹卡片）。系统提示要求这些数值必须调用工具。
+- 验证见更新记录（`testAnalysisTools` 9 项含 pymatgen/ASE 部分，`testAiToolsGtk` 新增卡片截图检查）。未用真实 VASP 输出验证（只有合成文件）；请用户用真实计算试 `p4v analyze`。
 
 ## 1.7.1（2026-12-15）：Windows 安装包修复：云端 AI 助手与 EMT 预优化
 

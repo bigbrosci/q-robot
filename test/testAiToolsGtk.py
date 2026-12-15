@@ -119,6 +119,30 @@ print('PASS find, open (Settings › General) and state through the model, no ca
 dialog.hide()
 pump(.5)
 
+# Batch 3 (1.8.0): a number from the files without a card, then a plot after Run on the card.
+sys.path.insert(0, str(ROOT/'test'))
+import analysis_fixtures
+analysis_fixtures.write_vasprun(first/'run')
+script[:] = [calls(('band_gap', {'source': 'run'})),
+             calls(('export_plot_png', {'plot': 'bands', 'source': 'run', 'output': 'bands.png'})),
+             text('Indirect gap 1.0 eV; plot saved as bands.png.')]
+ask('What is the band gap? Save the band structure plot.', 20)
+check(page.conversation.pending is not None and page.card.get_visible(), 'plot card not shown %s' % page.conversation.entries[-3:])
+check(page.card_body.get_text().startswith('p4v analyze plot bands run -o bands.png'), page.card_body.get_text())
+check(any('"gap_eV": 1.0' in m['content'] for m in seen[-1]['messages'] if m['role'] == 'tool'), 'band gap result')
+check(not (first/'bands.png').exists(), 'plot written before confirming')
+if os.environ.get('P4VASP_TEST_SHOT'):
+    pump(.5)
+    from p4vasp.gtk3 import Gdk
+    win = frame.root_window
+    Gdk.pixbuf_get_from_window(win.get_window(), 0, 0, win.get_allocated_width(), win.get_allocated_height()).savev(
+        os.environ['P4VASP_TEST_SHOT'].replace('.png', '-plot.png'), 'png', [], [])
+page.confirm_button.clicked()
+pump(60, until=lambda: not page.conversation.busy)
+check((first/'bands.png').is_file(), 'plot not written')
+check(page.conversation.entries[-1][1] == 'Indirect gap 1.0 eV; plot saved as bands.png.', page.conversation.entries[-1])
+print('PASS band gap without a card, band-structure PNG after Run on the card')
+
 if scientific_python('ase') is None:
     print('SKIP p4v supercell (no science Python)')
     os._exit(0)
