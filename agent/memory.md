@@ -1,6 +1,12 @@
 # p4vasp maintenance memory
 
-Last updated: 2026-12-15 (1.7.0: Windows package one-click update, package_update.py, GitHub only; 1.6.0: new-version check, update_check.py; 1.5.0: AI "generate input files" tools; 1.4.0: AI assistant tools batch 1, doc/ai-tools-zh.md; 1.3.1: install/install-ai.sh for the cloud AI assistant on Linux/macOS, see update_2026_12_15.md; 1.3.0: all remaining V2-only functions in 1.x; 1.2.0: work function and k-point band path from V2; 1.1.1: fix for crashes after reading several vasprun.xml files; 1.1.0: interface language; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+Last updated: 2026-12-15 (1.7.1: Windows package runs the cloud AI assistant and EMT pre-relax through the model worker; 1.7.0: Windows package one-click update, package_update.py, GitHub only; 1.6.0: new-version check, update_check.py; 1.5.0: AI "generate input files" tools; 1.4.0: AI assistant tools batch 1, doc/ai-tools-zh.md; 1.3.1: install/install-ai.sh for the cloud AI assistant on Linux/macOS, see update_2026_12_15.md; 1.3.0: all remaining V2-only functions in 1.x; 1.2.0: work function and k-point band path from V2; 1.1.1: fix for crashes after reading several vasprun.xml files; 1.1.0: interface language; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+
+## 1.7.1（2026-12-15）：Windows 安装包修复：云端 AI 助手与 EMT 预优化
+
+- 窗口用 MSYS2 Python，anthropic 的编译依赖（pydantic-core、jiter）无对应 wheel；改由模型 worker（官方 CPython）携带 anthropic 2.21.0：`lib/p4vasp/ai/worker_client.py`（窗口侧 `WorkerClient` 模拟 `client.beta.messages.create`，worker 侧 `serve`/`main`），`ai/sdk.py` `worker_command()`，`providers.py` 导入失败时改用 worker；错误按类型映射成原提示。
+- EMT：`mlip_launcher.relax_command/frames_command/missing_message`，`mlip_task.RelaxTask` 用命令前缀；worker 新增 `--relax`、`--relax-frames`、`--anthropic`；`model_worker.spec` 加隐藏导入（anthropic 子模块排除 bedrock/vertex/aws/foundry/google）与元数据，`prepare_model_env.py` 加 anthropic==2.21.0。MACE/UMA 在安装包中提示需要 PyTorch。
+- 验证（云端 Linux）：`test/testWindowsWorkerAiRelax.py` 6 项（假 Messages API 经 worker 子进程完成工具轮次与 401 提示；EMT 经 launcher、RelaxTask 和 `--relax-frames`）；Linux 上 PyInstaller 6.22.3 冻结只含 anthropic 的 worker 能完成请求。**未在 Windows 构建验证**：需用户重建安装包后实测 AI 与 EMT。
 
 ## 1.7.0（2026-12-15）：Windows 安装包一键更新（第 2 步）
 

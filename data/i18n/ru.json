@@ -608,6 +608,7 @@
   "Low boundary:": "Нижняя граница:",
   "Low-temperature α solid, ~1 bar": "Низкотемпературная твёрдая α-фаза, ~1 бар",
   "Lowest value for coloring": "Минимальное значение для раскраски",
+  "MACE and UMA need PyTorch, which the Windows package does not include; use EMT here, or run p4vasp from source.": "MACE и UMA требуют PyTorch, которого нет в пакете для Windows; используйте здесь EMT или запустите p4vasp из исходного кода.",
   "MACE-MP medium (default)": "MACE-MP medium (по умолчанию)",
   "MACE-MP small (faster)": "MACE-MP small (быстрее)",
   "Main application remains responsive": "Основное приложение остаётся отзывчивым",

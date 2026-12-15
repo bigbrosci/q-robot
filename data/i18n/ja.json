@@ -609,6 +609,7 @@
   "Low boundary:": "下限:",
   "Low-temperature α solid, ~1 bar": "低温の α 固体、約 1 bar",
   "Lowest value for coloring": "色付けの最小値",
+  "MACE and UMA need PyTorch, which the Windows package does not include; use EMT here, or run p4vasp from source.": "MACE と UMA には PyTorch が必要ですが、Windows パッケージには含まれていません。ここでは EMT を使うか、ソースから p4vasp を実行してください。",
   "MACE-MP medium (default)": "MACE-MP medium（既定）",
   "MACE-MP small (faster)": "MACE-MP small（より速い）",
   "Main application remains responsive": "メインアプリケーションは操作可能なまま",

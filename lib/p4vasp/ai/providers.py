@@ -66,12 +66,17 @@ class AnthropicProvider:
         if self._client is None:
             from p4vasp.ai import sdk
             sdk.use_installed()
+            from p4vasp.ai.settings import saved_api_key
+            key = saved_api_key()
             try:
                 import anthropic
             except ImportError as error:
-                raise ProviderError(sdk.missing_message()) from error
-            from p4vasp.ai.settings import saved_api_key
-            key = saved_api_key()
+                command = sdk.worker_command()  # Windows package: the SDK lives in the model worker
+                if command is None:
+                    raise ProviderError(sdk.missing_message()) from error
+                from p4vasp.ai.worker_client import WorkerClient
+                self._client = WorkerClient(command, key)
+                return self._client
             self._client = anthropic.Anthropic(api_key=key) if key else anthropic.Anthropic()
         return self._client
 
@@ -80,6 +85,7 @@ class AnthropicProvider:
                  'strict': True} for t in toolbox.definitions()]
 
     def ask(self, text, toolbox, confirm):
+        from p4vasp.ai.worker_client import WorkerError
         errors = _sdk_errors()
         client = self.client()
         self.messages.append({'role': 'user', 'content': text})
@@ -93,14 +99,15 @@ class AnthropicProvider:
                     system=SYSTEM_PROMPT, tools=self._tools(toolbox), messages=self.messages,
                     output_config={'effort': self.settings.effort}, **self._fallback())
             except errors['AuthenticationError'] as error:
-                raise ProviderError('Claude API key missing or invalid: run `ant auth login` '
-                                    'or set ANTHROPIC_API_KEY.') from error
+                raise ProviderError(_api_error('AuthenticationError')) from error
             except errors['RateLimitError'] as error:
-                raise ProviderError('Claude API rate limit reached; try again later.') from error
+                raise ProviderError(_api_error('RateLimitError')) from error
             except errors['APIStatusError'] as error:
-                raise ProviderError('Claude API error %s: %s' % (error.status_code, error.message)) from error
+                raise ProviderError(_api_error('APIStatusError', error.status_code, error.message)) from error
             except errors['APIConnectionError'] as error:
-                raise ProviderError('Cannot reach the Claude API (network).') from error
+                raise ProviderError(_api_error('APIConnectionError')) from error
+            except WorkerError as error:  # the same errors, from the Windows model worker
+                raise ProviderError(_api_error(error.kind, error.status, error.message)) from error
             # Keep every block (thinking, fallback, tool_use) in the history unchanged.
             self.messages.append({'role': 'assistant', 'content': response.content})
             if response.stop_reason == 'refusal':
@@ -118,6 +125,18 @@ class AnthropicProvider:
                                 'content': output, 'is_error': is_error})
             self.messages.append({'role': 'user', 'content': results})
         return 'Stopped after %d tool rounds.' % self.settings.max_tool_rounds, calls
+
+
+def _api_error(kind, status=None, message=''):
+    if kind == 'AuthenticationError':
+        return 'Claude API key missing or invalid: run `ant auth login` or set ANTHROPIC_API_KEY.'
+    if kind == 'RateLimitError':
+        return 'Claude API rate limit reached; try again later.'
+    if kind == 'APIStatusError':
+        return 'Claude API error %s: %s' % (status, message)
+    if kind == 'APIConnectionError':
+        return 'Cannot reach the Claude API (network).'
+    return message
 
 
 def _text(blocks):

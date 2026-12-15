@@ -35,14 +35,23 @@ def use_installed(home=None):
     return True
 
 
+def worker_command():
+    """Windows package: the bundled model worker carries anthropic (see ai/worker_client.py)."""
+    if not getattr(sys, 'frozen', False):
+        return None
+    from p4vasp.model_worker import bundled_worker
+    worker = bundled_worker()
+    return [str(worker), '--anthropic'] if worker is not None else None
+
+
 def missing():
-    """True when the cloud assistant cannot import anthropic (find_spec only, no import)."""
+    """True when the cloud assistant has no anthropic: not importable and no model worker."""
     use_installed()
-    return importlib.util.find_spec('anthropic') is None
+    return importlib.util.find_spec('anthropic') is None and worker_command() is None
 
 
 MISSING = 'The cloud assistant needs the anthropic package. Install it with: %s'
-NOT_PACKAGED = 'This package does not include the cloud assistant yet; use Local: Ollama.'
+NOT_PACKAGED = 'This package does not include the cloud assistant yet; use Local: Ollama.'  # model-worker folder missing
 
 
 def missing_message(translate=str):

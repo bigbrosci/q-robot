@@ -30,6 +30,17 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.7.1] - 2026-12-15
+
+Windows package fixes (user request 2026-12-15). Windows 安装包修复（用户 2026-12-15 要求）。
+
+- Fix: the cloud AI assistant (Claude) now works in the Windows package. Its SDK has no wheels for the MSYS2 Python the window runs on, so the bundled model worker (official CPython) now carries `anthropic` 2.21.0 and sends each request (`p4vasp-model-worker.exe --anthropic`, JSON over a pipe; the saved API key is passed in its environment, never on the command line). Errors (invalid key, rate limit, network) show the same messages as before.
+  修复：Windows 安装包现可使用云端 AI 助手（Claude）。其 SDK 没有适用于 MSYS2 Python 的预编译包，因此改由自带的模型 worker（官方 CPython）携带 `anthropic` 2.21.0 并发出每个请求（经管道传 JSON；保存的 API key 通过环境变量传入，不出现在命令行）。密钥无效、限速、网络等错误提示与原来相同。
+- Fix: AI pre-relaxation with EMT and `p4v relax --model emt` now run in the Windows package, through the model worker (`--relax`, `--relax-frames`). MACE and UMA need PyTorch, which the package does not include; choosing them there now says so (use EMT, or run p4vasp from source).
+  修复：Windows 安装包中 EMT 的 AI 预优化和 `p4v relax --model emt` 现可运行（经模型 worker）。MACE 和 UMA 需要 PyTorch，安装包不包含；在安装包中选它们时现会明确说明（请用 EMT，或从源码运行）。
+- To get these, the Windows package must be rebuilt (`install/windows/prepare_model_env.py` installs the new worker package). Test `test/testWindowsWorkerAiRelax.py`; one new string in all 11 languages.
+  需重新构建 Windows 安装包才能生效。测试见左；新增 1 条文字，含 11 种语言。
+
 ## [1.7.0] - 2026-12-15
 
 One-click update for the Windows package (step 2 of the new-version notice, user request 2026-12-15). Windows 安装包一键更新（新版本提示第 2 步，用户 2026-12-15 要求）。
