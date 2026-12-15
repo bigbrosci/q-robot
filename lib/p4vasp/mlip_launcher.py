@@ -62,10 +62,10 @@ NO_TORCH = ('MACE and UMA need PyTorch, which the Windows package does not inclu
 
 def relax_command(backend):
     """Command that runs bin/mlip_relax.py for a back end (arguments follow), or None."""
-    import p4vasp
+    from p4vasp.mlip_task import relax_script
     python = find_python(backend)
     if python is not None:
-        return [python, '-I', str(Path(p4vasp.p4vasp_home)/'bin'/'mlip_relax.py')]
+        return [python, '-I', str(relax_script())]
     from p4vasp.model_worker import bundled_worker
     worker = bundled_worker()
     if worker is not None and backend in (None, 'emt'):
