@@ -98,7 +98,7 @@ Last updated: 2026-12-15 (1.8.0: AI tools batch 3, p4v analyze + 7 analysis/plot
 ## 接手检查点：1.13.x 建议标记 ⓘ（2026-12-15，云端 Linux）
 
 - 1.13.0：根据用户建议开发的功能旁显示 ⓘ（共享 `lib/p4vasp/suggestions.py`，数据 `data/acknowledgments.json` 的 `features`）；新增 2 条建议、10 笔赞赏。1.13.1：Settings › General 可滚动，两个过时窗口测试已修。V2 已合并（gtk4 8a5ed0d 起）。详见 `agent/update_history/update_2026_12_15.md`。
-- 待用户：豁豁的喔喔、我是骄傲的摩羯的赞赏日期（现为空）；龙龙龙建议日期（推定 2026-12-14）；是否收录陈昌磊（赞赏的是非 p4vasp 文章）与截图被截断的“景丘拼图”；更多建议到来后在 `features` 加对应功能。
+- 已解决（2026-12-15）：赞赏与建议日期已补，陈昌磊已收录，景丘拼图按用户要求删除。更多建议到来后在 `features` 加对应功能。
 
 ## 接手检查点：全自动 Windows 发版（2026-12-15）
 

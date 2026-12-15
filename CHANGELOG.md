@@ -30,6 +30,12 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.13.7] - 2026-12-15
+
+### Changed / 变更
+- Acknowledgment: removed the 景丘拼图 entry (its details could not be confirmed).
+- 致谢：删除“景丘拼图”一条（信息无法确认）。
+
 ## [1.13.6] - 2026-12-15
 
 ### Changed / 变更
