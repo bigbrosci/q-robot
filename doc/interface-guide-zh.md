@@ -118,7 +118,7 @@ Show的Shift＋左键框选属于结构编辑功能，振动预览不增加框�
 | Help（左侧最下） | 使用说明：鼠标与键盘操作、从终端打开文件、命令行工具（p4v energy 等，可一键 Copy）、bin/ 与 install/ 脚本 |
 | Analysis（左侧按钮 / 顶部菜单） | 结果分析统一入口：DOS+bands、收敛、Vibrations、STM 等（见下） |
 | Settings → General / Elements | General：POTCAR 库文件夹、默认球大小、外观主题（Light／Dark／Follow system）与强调色 Accent color（Blue、Pink、Purple、Green、Orange、Teal，改变按钮高亮、侧栏底色、工具栏图标、选中原子与 3D 背景色调；侧栏彩色方块图标不变）、图标风格 Icons（1.10.0 起：Modern 现代版为现在的图标，Classic 怀旧版为 p4vasp 原来的图片；保存后左侧栏立即更换，工具栏在页面或窗口再次打开时更换）、界面语言 Language（English、简体中文、繁體中文、Español、हिन्दी、العربية、Français、Português、Русский、日本語、Deutsch，重启 p4vasp 后生效，阿拉伯语为自右向左布局；环境变量 `P4VASP_LANGUAGE=zh_CN`、`zh_TW`、`ja` 等或 `en` 可临时覆盖；译文在 `data/i18n/<代码>.json`）；Elements：周期表及个人元素／赝势默认设置 |
-| Database → Databases／Useful tools／Useful links | 在线数据库导航、常用工具、常用链接（交流二维码见 About → Community） |
+| Database → Databases／Useful tools／Useful links | 在线数据库导航、常用工具、常用链接（交流二维码见 Community 菜单） |
 | File → Save system as | 保存当前系统的初始／Build 结构等内容 |
 
 左侧 **Analysis** 按钮（2026-12-11 起取代左侧的 DOS+bands、Vibrations、STM 三个按钮）在主窗口显示分组卡片，每张卡片有简短说明和当前计算目录的文件提示（绿色 “✓ vasprun.xml found”，灰色 “Needs LOCPOT” 等），点卡片进入对应分析；缺文件的卡片仍可点击。顶部 **Analysis 菜单**列出同样的工具、同样的分组（2026-12-11 起取代原 Electronic、Convergence、Mechanics 三个菜单），熟练时可一步直达：
@@ -592,9 +592,9 @@ About → About p4vasp 分别列出原作者 Orest Dubay、Python 2→3 移植�
 
 p4vasp 每天一次（启动几秒后）在 GitHub 查最新版本 tag。有新版本时菜单栏最右侧出现带红点的 **更新 X.Y.Z**，并弹出窗口显示更新内容；同一版本只自动弹一次，之后点该菜单项再打开。按钮：**立即更新**（Git 源码安装：只快进地拉取 p4vasp-py3 分支，完成后点 **重启 p4vasp**；原生部分有改动时会给出需要先运行的命令；Windows 安装包：下载新版本 ZIP 并显示进度、校验 SHA-256、解压到程序文件夹旁边，完成后点 **重启 p4vasp**，程序关闭、新版本替换原文件夹并自动打开，旧版本保留为 `<文件夹>.previous-<旧版本>`；失败时说明原因并提供 **打开下载页面**；其他安装方式打开下载页）、**稍后**、**跳过此版本**、**立即检查**。窗口底部可关闭“自动检查新版本（每天一次）”。Windows 安装包只提示 GitHub Release 已附 Windows ZIP 的版本。**About → 检查更新…** 随时打开此窗口。设置保存在 `~/.p4vasp/update.json`。
 
-### Community（About 菜单）
+### Community（About 右侧的菜单）
 
-顶部菜单栏 About 右侧的 **公众号**、**QQ群**、**微信群** 点击后直接弹出对应二维码（微信公众号；QQ群 并排显示 p4vasp 群 1131610080、大师兄科研群-VI 1140206432 和大师兄科研群-V 1012023869，各带“复制群号”；作者微信）。最右侧 **使用教程** 弹出作者网站链接 www.bigbrosci.com 和 www.bigbrosci.cn（国内访问），点击用默认浏览器打开 p4vasp 使用教程。打开 **About → Community**（2026-12-11 前位于 Database → Resources → Help and Support），可查看p4vasp QQ群、大师兄科研群-V（群号1012023869）、微信和微信公众号二维码。点击二维码打开大图，可选择适应窗口、100%、缩放或查看原图；大图可滚动，关闭按钮在底部。QQ群号1131610080可直接复制，微信显示的是昵称BigBroSci。
+顶部菜单栏 About 右侧是 **Community** 菜单（2026-12-15 起从 About 中移出）：**QQ群**、**微信群** 点击后直接弹出对应二维码（QQ群 并排显示 p4vasp 群 1131610080、大师兄科研群-VI 1140206432、大师兄科研群-V 1012023869 和大师兄科研群-I 217821116，各带“复制群号”；微信群为作者微信），**All QR codes** 显示全部二维码。Community 右侧的 **公众号** 直接弹出微信公众号二维码。最右侧 **使用教程** 弹出作者网站链接 www.bigbrosci.com 和 www.bigbrosci.cn（国内访问），点击用默认浏览器打开 p4vasp 使用教程。打开 **Community → All QR codes**（2026-12-11 前位于 Database → Resources → Help and Support，2026-12-15 前位于 About → Community），可查看p4vasp QQ群、大师兄科研群-V（群号1012023869）、微信和微信公众号二维码。点击二维码打开大图，可选择适应窗口、100%、缩放或查看原图；大图可滚动，关闭按钮在底部。QQ群号1131610080可直接复制，微信显示的是昵称BigBroSci。
 
 Linux/Windows 使用程序自带的开源中文字体，仅在本程序内加载；macOS 使用系统中文字体，避免调用不兼容的 Fontconfig 后端。无需手动安装字体。图片在 `figures/`，更换方法见该目录 README。图片来源为维护者提供，手机扫码及二维码有效期需实际确认。
 

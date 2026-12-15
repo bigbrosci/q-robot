@@ -77,13 +77,15 @@ CONTACTS = (
     ('QQ群', 'p4vasp · 群号 1131610080', 'QQ.jpg', (215, 850, 855, 855)),
     ('QQ群 V', '大师兄科研群-V · 群号 1012023869', 'QQgroup_V.jpg', (200, 740, 885, 885)),
     ('QQ群 VI', '大师兄科研群-VI · 群号 1140206432', 'QQgroup_VI.jpg', (125, 565, 605, 605)),
+    ('QQ群 I', '大师兄科研群-I · 群号 217821116', 'QQgroup_I.jpg', (215, 850, 855, 855)),
     ('微信', 'BigBroSci · 扫码添加微信', 'WeChat.jpg', (120, 360, 870, 870)),
     ('微信公众号', '扫码关注公众号', 'public-account.jpg', None),
 )
 
 
 # Group numbers for the 复制群号 buttons, by image file.
-QQ_NUMBERS = {'QQ.jpg': '1131610080', 'QQgroup_V.jpg': '1012023869', 'QQgroup_VI.jpg': '1140206432'}
+QQ_NUMBERS = {'QQ.jpg': '1131610080', 'QQgroup_V.jpg': '1012023869', 'QQgroup_VI.jpg': '1140206432',
+              'QQgroup_I.jpg': '217821116'}
 
 
 def qr_image(original, crop):
@@ -93,7 +95,7 @@ def qr_image(original, crop):
 # Menu bar shortcuts right of About (user request 2026-12-12): one click
 # opens the QR code(s).  label -> CONTACTS titles; QQ群 shows the QQ groups, newest
 # 大师兄科研群 (VI, 2026-12-13) before V.
-MENU_SHORTCUTS = (('公众号', ('微信公众号',)), ('QQ群', ('QQ群', 'QQ群 VI', 'QQ群 V')), ('微信群', ('微信',)))
+MENU_SHORTCUTS = (('公众号', ('微信公众号',)), ('QQ群', ('QQ群', 'QQ群 VI', 'QQ群 V', 'QQ群 I')), ('微信群', ('微信',)))
 
 
 # Startup screen, under the daily quote (user request 2026-12-13): CONTACTS title -> caption.
