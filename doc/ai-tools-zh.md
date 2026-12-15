@@ -1,0 +1,52 @@
+# AI 助手的工具（1.4.0 起；V2 相同）
+
+目标（用户 2026-12-15）：界面上有的功能，AI 助手都有对应的工具可以调用。这样用户用一句话（中文或英文）就能让本地模型（Ollama，如 `qwen3`）或云端 Claude 替自己操作 p4vasp。
+
+工具定义在共用、无 GTK 的 `lib/p4vasp/ai/`，V1 和 V2 调用同一份代码。
+
+## 规则
+
+- 路径都相对于当前计算目录，不能跳出该目录。输入文件必须存在；输出必须是新名字，不会覆盖任何文件（从不传 `--force`，PNG 用 `--no-clobber`）。
+- 会写文件的工具先在助手页面显示一张卡片，列出将运行的命令（例如 `p4v supercell POSCAR 2 2 2 -o POSCAR_222`）。用户点 **Run** 才执行，点 **Ignore** 则不执行，模型也不再重试。
+- 打开界面功能等同于用户点击：不写磁盘，功能自己的对话框照常等用户操作。
+- POTCAR 内容从不读取，也不会发给模型；`write_potcar` 只在本机拼装文件。
+
+## 第 1 批（1.4.0）
+
+| 工具 | 作用 | 写文件 | 对应 |
+|---|---|---|---|
+| `list_calculation_files`、`read_vasp_file` | 列出、读取计算文件 | 否 | （1.3.0 起） |
+| `set_incar_tag` | 改一个 INCAR 参数，保留 `INCAR.before-ai` | 是 | （1.3.0 起） |
+| `energy_table` | 各目录的能量、最大力、步数、收敛 | 否 | `p4v energy` |
+| `write_structure_step` | 把某一离子步存成 POSCAR/XYZ | 是 | `p4v structure` |
+| `write_lowest_force_structure` | 受力最小的一步存成 POSCAR | 是 | `p4v minforce` |
+| `extract_inputs` | 从 vasprun.xml 还原 POSCAR、INCAR、KPOINTS | 是 | `p4v extract` |
+| `make_supercell` | 扩胞 | 是 | `p4v supercell` |
+| `remove_selective_dynamics` | 去掉选择性动力学 | 是 | `p4v unselect` |
+| `sort_atoms_by_z` | 按高度排序原子 | 是 | `p4v sortz` |
+| `build_bulk` | 由原型和晶格常数建体相 | 是 | `p4v bulk` |
+| `write_potcar` | 按 POSCAR 元素顺序拼 POTCAR | 是 | `p4v potcar` |
+| `render_structure_png` | 结构导出 PNG（无窗口） | 是 | `p4v POSCAR -o x.png` |
+| `force_field_energy` | 力场单点能和受力（不是 VASP 能量） | 否 | `p4v relax --single` |
+| `pre_relax` | 力场预优化（默认 EMT） | 是 | `p4v relax` |
+| `find_interface_functions` | 按关键词查找窗口里的功能 | 否 | V1 菜单栏全部项目；V2 的 Ctrl+K 功能表 |
+| `open_interface_function` | 打开该功能（等同点击） | 否 | 同上 |
+| `get_window_state` | 当前体系、原子数、Show 帧、选中原子 | 否 | 窗口状态 |
+
+代码位置：
+- `ai/cli_tools.py`：命令工具，每个 `SPECS` 条目对应一条 `p4v` 命令，带 `--json`，在子进程中运行。
+- `ai/interface.py`：窗口工具的接口和 `in_main_thread`。
+- `ai/tools.py`：`ToolBox` 汇总这些工具，`describe()` 给出确认卡片上显示的命令。
+- V1 适配器：`gtk3/ai_window.py`（`MenuWindow`），id 是菜单的英文路径，如 `Settings › General`。
+- V2 适配器：`gtk4/ai_panel.py`（Ctrl+K 功能表）。
+
+测试：`test/testAITools.py`（真实运行 p4v 命令，需 `P4VASP_SCIENCE_PYTHON`）、`test/testAiToolsGtk.py`（V1 窗口）、`test/testV2Ai.py`（V2 窗口）。
+
+## 之后的批次（计划，按用户需要调整）
+
+第 1 批让 AI 能打开任意功能，但还不能替用户在页面里填参数。之后把常用页面做成带参数的工具，逻辑放进共用模块，两版一起加：
+
+1. 结构显示与选择：按元素/编号/表达式选原子、隐藏/只显示、视角（top/front/side）、切换帧、测距离和角度。
+2. 建模：表面（Miller 指数、层数、真空、固定底层）、吸附（位点、分子）、NEB 插值、SMILES 分子、Materials Project 导入。
+3. 分析：DOS/PDOS 与 d 带中心、能带、功函数、收敛曲线、振动频率与热力学，返回数值并可导出图。
+4. 输入文件：INCAR 模板、KPOINTS 生成、检查 INCAR/POSCAR/POTCAR 是否一致。

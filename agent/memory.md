@@ -1,6 +1,14 @@
 # p4vasp maintenance memory
 
-Last updated: 2026-12-15 (1.3.1: install/install-ai.sh for the cloud AI assistant on Linux/macOS, see update_2026_12_15.md; 1.3.0: all remaining V2-only functions in 1.x; 1.2.0: work function and k-point band path from V2; 1.1.1: fix for crashes after reading several vasprun.xml files; 1.1.0: interface language; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+Last updated: 2026-12-15 (1.4.0: AI assistant tools batch 1, doc/ai-tools-zh.md; 1.3.1: install/install-ai.sh for the cloud AI assistant on Linux/macOS, see update_2026_12_15.md; 1.3.0: all remaining V2-only functions in 1.x; 1.2.0: work function and k-point band path from V2; 1.1.1: fix for crashes after reading several vasprun.xml files; 1.1.0: interface language; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+
+## 1.4.0（2026-12-15）：AI 助手工具第 1 批
+
+- 用户 12-15：“先把基础的功能构建好，争取界面上有的功能，都有对应的工具可以调用。”（目的：用本地或云端模型操作 p4vasp）。清单、规则和后续批次见 [doc/ai-tools-zh.md](../doc/ai-tools-zh.md)。
+- 共用（两分支逐字相同）：`ai/cli_tools.py`（12 个 `p4v` 命令工具，`SPECS`，子进程 `--json`，路径限于计算目录，不覆盖文件）、`ai/interface.py`（窗口适配器接口、`in_main_thread`、`find`）、`ai/tools.py`（`ToolBox(folder, interface)`、`describe`）、`ai/assistant.py`（`interface=`）、`providers.py` 的系统提示。
+- V1：`gtk3/ai_window.py` 的 `MenuWindow`（菜单栏各项，id 为英文菜单路径；`window_state`）；`gtk3/ai_assistant.py` 卡片通用化（非 INCAR 工具显示命令行，按钮 **Run**），`command_text`，工具记录 `Used %s`/`Opened %s`。
+- 测试：`testAITools`（8 项，真实运行 p4v 含 EMT 和 PNG）、`testAiToolsGtk`（V1 窗口：46 个菜单项、打开 Settings › General、supercell 经卡片 Run）、`testAIAssistant`、`testAiAssistantGtk`、ChatContext 冒烟、`testI18n` 通过（云端 Linux，Xvfb :91，2026-12-15）。真实 Ollama/Claude 模型调用工具未核验。
+- 下一步（用户授权范围内按计划继续）：第 2 批带参数的页面工具（选择/视角/帧/测量），逻辑放共用模块，两版一起加。
 
 ## 1.3.1（2026-12-15）：Linux/macOS 云端 AI 助手安装
 

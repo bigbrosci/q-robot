@@ -30,6 +30,15 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.4.0] - 2026-12-15
+
+The AI assistant can run p4vasp functions for you (first batch, user request 2026-12-15: every function of the interface should have a tool). AI 助手可以替你运行 p4vasp 功能（第 1 批；用户 2026-12-15 要求界面上的每个功能都有对应工具）。
+
+- New: 12 command tools in the AI assistant, one per `p4v` command: energy table, structure of one ionic step, lowest-force step, inputs from vasprun.xml, supercell, remove selective dynamics, sort by z, bulk crystal, POTCAR, PNG picture, force-field single point and pre-relax (EMT by default). Paths stay inside the calculation folder and nothing is overwritten. A tool that writes files shows the command on a card and runs only after **Run**.
+  新增：AI 助手有 12 个命令工具，各对应一条 `p4v` 命令：能量表、某一离子步结构、受力最小步、从 vasprun.xml 还原输入、扩胞、去掉选择性动力学、按 z 排序、体相建模、POTCAR、PNG 图片、力场单点能和预优化（默认 EMT）。路径限于计算目录，不覆盖文件；写文件的工具先在卡片上显示命令，点 **Run** 才执行。
+- New: window tools. The assistant can search every menu-bar item, open one as if clicked, and read the window state (system, atoms, Show frame, selected atoms). Shared code in `lib/p4vasp/ai/cli_tools.py` and `interface.py`; V1 adapter `gtk3/ai_window.py`. Tool list and next batches: `doc/ai-tools-zh.md`.
+  新增：窗口工具。助手可以搜索菜单栏的每一项、像点击一样打开它，并读取窗口状态（体系、原子数、Show 帧、选中原子）。共用代码在 `lib/p4vasp/ai/cli_tools.py`、`interface.py`；V1 适配器在 `gtk3/ai_window.py`。工具清单和后续批次见 `doc/ai-tools-zh.md`。
+
 ## [1.3.1] - 2026-12-15
 
 The cloud AI assistant can now be installed on Linux and macOS with one command. 云端 AI 助手在 Linux/macOS 上可一条命令安装。
