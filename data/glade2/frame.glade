@@ -258,7 +258,7 @@
                   <property name="visible">True</property>
                   <property name="label">AI chat</property>
                   <property name="tooltip">Summary of the current model to copy into ChatGPT, Claude or another chat (nothing is uploaded)</property>
-                  <property name="icon">tip.png</property>
+                  <property name="icon">ai_i.png</property>
                 </widget>
               </child>
               <child>
@@ -274,7 +274,7 @@
                   <property name="visible">True</property>
                   <property name="label">Help</property>
                   <property name="tooltip">How to use p4vasp: mouse, keyboard, command-line tools and scripts</property>
-                  <property name="icon">tip.png</property>
+                  <property name="icon">help_i.png</property>
                 </widget>
               </child>
 

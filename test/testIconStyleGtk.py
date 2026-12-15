@@ -85,6 +85,13 @@ classic = sidebar()
 pictures = {label: widget for label, widget in classic.items() if isinstance(widget, Gtk.Image)}
 check(len(pictures) == len(classic)-1 and classic.get('Open', 0) is None, 'classic sidebar %s' % classic)
 check(all(widget.get_pixbuf().get_width() == 32 for widget in pictures.values()), 'classic pictures not 32 px')
+# AI chat and Help have their own classic pictures (ai_i.png, help_i.png; 2026-12-15), no longer the STM tip.
+import p4vasp
+from p4vasp.gtk3 import GdkPixbuf
+tip = GdkPixbuf.Pixbuf.new_from_file(str(Path(p4vasp.p4vasp_home)/'data/glade2/tip.png')).get_pixels()
+for label in ('AI chat', 'Help'):
+    check(pictures[label].get_pixbuf().get_pixels() != tip, '%s still uses the STM picture' % label)
+check(pictures['AI chat'].get_pixbuf().get_pixels() != pictures['Help'].get_pixbuf().get_pixels(), 'AI chat and Help share a picture')
 check(icons.Icon('pin', 22).pixbuf is not None and icons.Icon('dos', 40, tile=True).tile is False, 'classic Icon')
 check(not icons.replace_icon(Gtk.ToolButton(), 'home', 20), 'replace_icon in classic')
 print('PASS classic: saved, sidebar switched, original pictures')
