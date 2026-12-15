@@ -30,6 +30,18 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.7.0] - 2026-12-15
+
+One-click update for the Windows package (step 2 of the new-version notice, user request 2026-12-15). Windows 安装包一键更新（新版本提示第 2 步，用户 2026-12-15 要求）。
+
+- New: in the Windows package, **Update now** downloads the release ZIP of the new version from GitHub with progress, checks its SHA-256 against the `.sha256` published with it and unpacks it next to the p4vasp folder; **Restart p4vasp** then closes p4vasp, and a small helper puts the new version in the place of the folder (same path, so shortcuts and PATH keep working) and opens it. The previous version is kept next to it as `<folder>.previous-<old version>` until the next update; settings in `~/.p4vasp` are untouched. If anything fails, the old folder stays (or is put back), the reason is shown, and **Open the download page** offers the manual way.
+  新增：Windows 安装包中，**立即更新** 从 GitHub 下载新版本的发布 ZIP（显示进度），按随附的 `.sha256` 校验 SHA-256，并解压到 p4vasp 文件夹旁边；随后 **重启 p4vasp** 关闭 p4vasp，由一个小助手把新版本放到原文件夹的位置（路径不变，快捷方式和 PATH 照常可用）并打开。旧版本保留在旁边的 `<文件夹>.previous-<旧版本>`，到下次更新为止；`~/.p4vasp` 中的设置不受影响。任何一步失败时旧文件夹保持（或被放回）原样，窗口说明原因，并提供 **打开下载页面**。
+- The Windows package is only told about versions whose GitHub Release carries the Windows ZIP and its `.sha256`, so a new tag without a package does not show a notice there.
+  Windows 安装包只提示 GitHub Release 中已附 Windows ZIP 和 `.sha256` 的版本；只有 tag 而还没有安装包的版本不会在那里提示。
+- Change: GitHub is the only server; Gitee and the server choice are gone (user decision 2026-12-15). 改动：只用 GitHub，去掉 Gitee 和服务器选择（用户 2026-12-15 决定）。
+- Shared code `lib/p4vasp/package_update.py`; tests `test/testPackageUpdate.py` (the PowerShell helper runs under pwsh), `test/testUpdateCheck.py`, `test/testUpdateGtk.py`. New strings in all 11 languages.
+  共用代码 `lib/p4vasp/package_update.py`；测试见左（PowerShell 助手在 pwsh 下实际运行）。新文字有 11 种语言。
+
 ## [1.6.0] - 2026-12-15
 
 p4vasp tells you when a new version is out, so you do not have to watch for announcements (user request 2026-12-15). p4vasp 会提示新版本，不必再看公告（用户 2026-12-15 要求）。

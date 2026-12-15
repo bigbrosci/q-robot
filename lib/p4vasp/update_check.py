@@ -2,14 +2,13 @@
 
 - Versions are the repository's tags vX.Y.Z.  The 1.x interface looks only at 1.x tags and
   V2 only at 2.x, so the two lines never offer each other.
-- Servers: GitHub, then Gitee (mirror for mainland China) when GitHub does not answer;
-  "github" or "gitee" uses one only.  Only public tags and CHANGELOG.md are read; nothing
-  about the user is sent.
+- Server: GitHub (user decision 2026-12-15: no Gitee mirror).  Only public tags,
+  CHANGELOG.md and release files are read; nothing about the user is sent.
 - At most one automatic check a day (manual checks always run); state and choices live in
-  ~/.p4vasp/update.json (enabled, server, last check, notified and skipped versions).
+  ~/.p4vasp/update.json (enabled, last check, notified and skipped versions).
 - Update now: a Git checkout pulls fast-forward only (stops on local changes or another
-  branch) and says when the native extension must be rebuilt; the Windows package and other
-  installs get the download page.
+  branch) and says when the native extension must be rebuilt; the Windows package downloads
+  and swaps its folder (package_update.py); other installs get the download page.
 """
 from dataclasses import asdict, dataclass, field
 import json
@@ -26,18 +25,16 @@ SERVERS = {
     'github': dict(tags='https://api.github.com/repos/%s/tags?per_page=100' % OWNER_REPO,
                    changelog='https://raw.githubusercontent.com/%s/%%s/CHANGELOG.md' % OWNER_REPO,
                    page='https://github.com/%s/releases/tag/%%s' % OWNER_REPO,
+                   releases='https://api.github.com/repos/%s/releases?per_page=30' % OWNER_REPO,
                    git='https://github.com/%s.git' % OWNER_REPO),
-    'gitee': dict(tags='https://gitee.com/api/v5/repos/%s/tags?per_page=100' % OWNER_REPO,
-                  changelog='https://gitee.com/%s/raw/%%s/CHANGELOG.md' % OWNER_REPO,
-                  page='https://gitee.com/%s/tree/%%s' % OWNER_REPO,
-                  git='https://gitee.com/%s.git' % OWNER_REPO),
 }
-CHOICES = ('auto', 'github', 'gitee')
+CHOICES = ('github',)
 DAY = 24*3600
 TIMEOUT = 6
 NATIVE = ('src/', 'include/', 'ext/', 'odpdom/', 'install/build-')   # changed -> rebuild
 BRANCHES = {1: 'p4vasp-py3', 2: 'gtk4'}
 TAG = re.compile(r'^v(\d+)\.(\d+)\.(\d+)$')
+PACKAGE = re.compile(r'^p4vasp-(\d+\.\d+\.\d+)-.+\.zip$')   # Windows release ZIP (install/windows/update_build.py)
 
 
 def parse(version):
@@ -53,7 +50,7 @@ def current_version():
 @dataclass
 class UpdateSettings:
     enabled: bool = True
-    server: str = 'auto'
+    server: str = 'github'        # kept for older files; GitHub is the only server
     last_check: float = 0.0
     latest: str = ''              # newest version found by the last check
     notified: str = ''            # version the window already showed once
@@ -72,7 +69,7 @@ def load():
     known = {k: v for k, v in data.items() if k in UpdateSettings.__dataclass_fields__} if isinstance(data, dict) else {}
     settings = UpdateSettings(**known)
     if settings.server not in CHOICES:
-        settings.server = 'auto'
+        settings.server = 'github'
     return settings
 
 
@@ -123,19 +120,38 @@ def changes_since(changelog, current, limit=12000):
     return '\n'.join(sections).strip()[:limit]
 
 
-def check(settings=None, current=None, fetch=None, force=False, now=None):
-    """Ask the servers.  Returns Found, or None when skipped (off / checked today) or unreachable."""
+def packaged_tags(releases):
+    """Tags of published releases that carry a Windows ZIP and its .sha256."""
+    tags = []
+    for release in releases if isinstance(releases, list) else []:
+        if not isinstance(release, dict) or release.get('draft') or release.get('prerelease'):
+            continue
+        names = {a.get('name', '') for a in release.get('assets') or [] if isinstance(a, dict)}
+        for name in names:
+            match = PACKAGE.match(name)
+            if match and name+'.sha256' in names and release.get('tag_name') == 'v'+match.group(1):
+                tags.append(release['tag_name'])
+                break
+    return tags
+
+
+def check(settings=None, current=None, fetch=None, force=False, now=None, packaged=None):
+    """Ask the servers.  Returns Found, or None when skipped (off / checked today) or unreachable.
+
+    packaged (default: running from the Windows package): only versions with a Windows ZIP count."""
     settings = settings or load()
     current = current or current_version()
     now = time.time() if now is None else now
     if not force and (not settings.enabled or (settings.last_check and 0 <= now-settings.last_check < DAY)):
         return None
     fetch = fetch or _get
-    order = ['github', 'gitee'] if settings.server == 'auto' else [settings.server]
-    for server in order:
+    for server in CHOICES:
         urls = SERVERS[server]
         try:
-            tags = [item.get('name', '') for item in json.loads(fetch(urls['tags'])) if isinstance(item, dict)]
+            if packaged if packaged is not None else install_kind() == 'windows-package':
+                tags = packaged_tags(json.loads(fetch(urls['releases'])))
+            else:
+                tags = [item.get('name', '') for item in json.loads(fetch(urls['tags'])) if isinstance(item, dict)]
         except Exception:
             continue
         version = newest(tags, current)
@@ -180,7 +196,7 @@ def _git(home, *args, timeout=300):
     return done.stdout.strip()
 
 
-def update_checkout(home=None, server='auto', current=None, urls=None):
+def update_checkout(home=None, server='github', current=None, urls=None):
     """git pull --ff-only on the line's branch.  Returns dict(old, new, rebuild, command).
 
     urls: {server: git URL} overrides (tests)."""
@@ -196,14 +212,14 @@ def update_checkout(home=None, server='auto', current=None, urls=None):
         raise UpdateError('The checkout has local changes; commit or stash them first (git status shows them).')
     old = _git(home, 'rev-parse', 'HEAD')
     errors = []
-    for name in (['github', 'gitee'] if server == 'auto' else [server]):
+    for name in CHOICES:
         try:
             _git(home, 'fetch', '--tags', urls.get(name, SERVERS[name]['git']), branch, timeout=120)
             break
         except (UpdateError, subprocess.TimeoutExpired) as error:
             errors.append('%s: %s' % (name, error))
     else:
-        raise UpdateError('Cannot reach the servers. ' + ' | '.join(errors))
+        raise UpdateError('Cannot reach GitHub. ' + ' | '.join(errors))
     try:
         _git(home, 'merge', '--ff-only', 'FETCH_HEAD')
     except UpdateError as error:

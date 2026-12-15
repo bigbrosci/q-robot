@@ -34,12 +34,6 @@ All modifications remain distributed under the GNU General Public License v2 (GP
 Source-code distributions
 ==========================
 
-> **V2 (branch `gtk4`, 2026-12-14):** this branch is the GTK4 + libadwaita version. It needs
-> GTK ≥ 4.14 and libadwaita ≥ 1.5 (Ubuntu 24.04 or newer; macOS Homebrew `gtk4 libadwaita`;
-> MSYS2 `gtk4 libadwaita`). FLTK, GLUT, GLU and GTK3 are no longer needed; PyOpenGL is optional
-> (OpenGL structure view, Cairo otherwise). The 1.x (GTK3) version is installed from branch
-> `p4vasp-py3`. 本分支为 V2（GTK4）；1.x 请用 `p4vasp-py3` 分支安装。
-
 Dependency maintenance / 依赖维护
 --------------------------------
 
@@ -72,9 +66,9 @@ bash install/install.sh
 
 **Other Linux / 其他 Linux：** This uses the preinstalled-dependency build workflow; it does not add automatic dnf/pacman/zypper
 package installation. Install your distribution's equivalents of a C++ compiler,
-Python 3 and development headers/config tool, SWIG, GTK ≥ 4.14 and libadwaita ≥ 1.5
-with their GObject-introspection data, PyGObject/Cairo (including the GI Cairo
-bridge), NumPy, and optionally PyOpenGL first. The build reports missing requirements.
+Python 3 and development headers/config tool, SWIG, FLTK 1.3 development files,
+OpenGL/GLU and X11 development files, GTK3/PyGObject/Cairo (including the GI Cairo
+bridge), NumPy, and PyOpenGL first. The build reports missing requirements.
 非 Debian 系 Linux 仍需先通过自身包管理器准备这些依赖；统一入口不会在其上误用 apt。
 
 **macOS：** Install Xcode Command Line Tools (`xcode-select --install`) and
@@ -107,7 +101,7 @@ bash install/install.sh
 
 启动、结构查看与 top／side 图片导出命令见 [常用命令](../doc/usage_commands.md)。安装末尾只保留安装结果、对应配置文件的 `source` 下一步及该文档入口。
 
-无显示环境时跳过预览并明确提示GUI未验证；`--no-launch`、`--build-only`、`--deps-only` 不打开界面。启动失败不会显示GUI成功。V2 预览窗口约 2 秒后自检（窗口显示、GTK／libadwaita 版本）并退出，失败时返回非零。两秒预览仅验证启动，不代表完整功能或科学计算验证。日常 `bash bin/p4v.sh`／`p4v` 不会自动关闭。
+无显示环境时跳过预览并明确提示GUI未验证；`--no-launch`、`--build-only`、`--deps-only` 不打开界面。启动失败不会显示GUI成功，初始化超过60秒会退出。两秒预览仅验证启动，不代表完整功能或科学计算验证。日常 `bash bin/p4v.sh`／`p4v` 不会自动关闭。
 
 `--skip-apt` and `--skip-brew` are aliases for `--skip-deps` at the unified entry.
 macOS still prepares its Python environment and OpenGL bindings with
@@ -142,14 +136,14 @@ reads `/etc/os-release` and identifies the kernel with `uname -s`.
 pacman -S --needed git make \
   mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-swig \
   mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-python-gobject \
-  mingw-w64-ucrt-x86_64-gtk4 mingw-w64-ucrt-x86_64-libadwaita \
-  mingw-w64-ucrt-x86_64-python-cairo \
-  mingw-w64-ucrt-x86_64-python-numpy mingw-w64-ucrt-x86_64-python-pyopengl
+  mingw-w64-ucrt-x86_64-gtk3 mingw-w64-ucrt-x86_64-python-cairo \
+  mingw-w64-ucrt-x86_64-python-numpy mingw-w64-ucrt-x86_64-python-pyopengl \
+  mingw-w64-ucrt-x86_64-fltk
 # 在独立 Windows 源码根目录执行：
 bash install/build-windows-py3.sh
 ```
 
-V2 构建不再需要 FLTK；会检查 GTK4／libadwaita／Cairo 和 `_cp4vasp` 导入（2026-12-14 起，尚未在 Windows 上实测）。通过后可尝试双击 `bin\p4v-windows.cmd`；
+构建会检查 GTK/Cairo 和 `_cp4vasp` 导入。通过后可尝试双击 `bin\p4v-windows.cmd`；
 它依赖本机 MSYS2（默认 `C:\msys64`，可用 `P4VASP_MSYS2` 指定其他位置），不是便携安装包。
 失败时保留终端错误。启动器的 `--help` 调用已验证，双击 GUI 交互尚待验收。
 
@@ -181,11 +175,8 @@ bash install/package-windows.sh
 
 ```powershell
 .\p4v.exe --check-runtime C:\实际位置\new-runtime-check
-.\p4vasp.exe --check-gui C:\实际位置\new-gui-check
-.\p4v.exe --check-models C:\实际位置\new-model-check
+.\p4v.exe --check-gui C:\实际位置\new-gui-check
 ```
-
-V2（2026-12-14）的这三项检查在 `lib/p4vasp/release_check.py`：运行时（原生扩展、数据文件、POSCAR 读写、PNG 导出，不开窗口）、界面（V2 窗口打开合成结构并截图，约 5 秒）、模型（随包 worker：版本、p4v tools、ASE 导入与体相、RDKit SMILES）。下面一段是 1.x 的历史结果。
 
 诊断会打开测试窗口、保存截图/合成结构/JSON 报告并退出进程，不验证完整正常退出。
 2026-10-29 已在本机“下载”目录中清空 MSYS2/Python 环境变量后验证：40 个 Glade 资源加载、
@@ -198,12 +189,18 @@ GLUT k 点查看器和外部数据库未验证。Windows 图片重放生成 `.ps
 本机最初禁止脚本执行，用户随后自行设置 CurrentUser RemoteSigned，原有重放脚本实测通过。
 其他设备需独立检查策略；也可直接使用控制台 EXE 的 `--preset` 功能。
 
+### Publishing a Windows release / 发布 Windows 版
+
+For the one-click update in the Windows package (1.7.0), each GitHub Release `vX.Y.Z` must carry the ZIP `p4vasp-X.Y.Z-….zip` from `dist/windows-releases/` **and** its `.zip.sha256`, both unchanged; a release without them is not offered to Windows users.
+
+Windows 安装包的一键更新（1.7.0 起）要求每个 GitHub Release `vX.Y.Z` 附上 `dist/windows-releases/` 中的 `p4vasp-X.Y.Z-….zip` **和** 同名 `.zip.sha256`，两者都不改名不改内容；没有附件的版本不会提示 Windows 用户。
+
 ### Update from Git / 从 Git 一键更新 Windows 版
 
 完整日常步骤见 [Linux → Windows 更新操作流程](../doc/windows-update-workflow-zh.md)，
 包含如何进入目录、确认成功、人工验收、替换和保留旧版。
 
-先将 Linux 上需要同步的修改提交并推送到 `origin/p4vasp-py3`（V2：`origin/gtk4`；`gtk4` 分支的 `update_build.py` 要求 checkout 在 `gtk4` 分支，需单独的 V2 checkout，包名以 `p4vasp-V2-` 开头）。Windows 更新只能取得已发布的提交，
+先将 Linux 上需要同步的修改提交并推送到 `origin/p4vasp-py3`。Windows 更新只能取得已发布的提交，
 不会读取 Linux 未提交的文件。本机已建立新的 Git checkout：`C:\msys64\home\lqlhz\p4vasp-checkout`。
 原 `p4vasp-windows` 仍为历史源码副本，保留现有可用程序；不要在那个目录运行 `git pull`。
 
@@ -249,7 +246,7 @@ Python/C++/资源变化统一重编译打包；本机依赖更新不包含在该
 3. 新设备首次安装用 `bash install/install.sh --no-launch`；依赖已经准备好、仅更新源码时可用
    `bash install/install.sh --build-only`。以下为待执行建议，不代表新设备已安装或编译成功。
 4. 安装完成后用 `bash bin/p4v.sh` 检查启动，并按任务运行
-   V2 测试（`doc/GTK3-migration.md` 末尾“V2”一节的命令；1.x 用 `p4vasp-py3` 分支的 GTK3 检查）。无显示环境时可先按
+   [GTK3 与原生选择检查](../doc/GTK3-migration.md#verification)。无显示环境时可先按
    [导出指南](../doc/render-cli.md) 检查无窗口 PNG；导出成功不能代替 GUI 检查。
 5. 在 memory 接手检查点记录日期、平台/设备（未知写未标识）、实际检查范围、失败或未验证项。
    Linux 通过不能代替 macOS、HiDPI 或另一台电脑的验证。
@@ -275,18 +272,17 @@ The installer selects the rc file from `$SHELL`: zsh uses `${ZDOTDIR:-$HOME}/.zs
 `P4VASP_SHELL_RC` overrides the destination. New matching shell terminals load
 the alias automatically. See [usage commands](../doc/usage_commands.md).
 
-GTK4 GUI runtime (V2)
+GTK3 GUI runtime
 --------------------------
 
-V2 uses GTK4 + libadwaita through PyGObject, with Cairo. On Ubuntu/Debian (24.04 or newer):
+The GUI now uses GTK3/PyGObject and Cairo. On Ubuntu/Debian, existing installations
+may need the Cairo bridge package:
 
 ```bash
-sudo apt-get install python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 gir1.2-adw-1
+sudo apt-get install python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-3.0
 ```
 
-`p4v.py --check` opens the window, prints the GTK / libadwaita versions and quits.
-Plan and per-batch notes: [GTK4 migration plan](../doc/GTK4-migration-plan-zh.md); tests: the V2
-section at the end of [GTK3-migration.md](../doc/GTK3-migration.md).
+See [GTK3 migration and verification](../doc/GTK3-migration.md) for details and GUI tests.
 
 ## 无窗口导出 PNG / Headless PNG export
 
@@ -343,7 +339,7 @@ C++/ODP源码、生成包装文件位置和当前构建脚本保留原位。其�
 仍需逐项评估，不代表所有旧依赖已清理。
 
 
-（1.x 记录；`gtk4` 分支已于 2026-12-14 删除 `data/glade2/`、GTK3 适配器和 `util.loadGlade`。）旧`data/glade/`及`util.loadGlade_old`已于2026-11-14移除；当前界面使用
+旧`data/glade/`及`util.loadGlade_old`已于2026-11-14移除；当前界面使用
 `data/glade2/`和GTK3适配器，无需安装libglade。外部插件若使用旧加载函数，
 需迁移到现行布局和`util.loadGlade`，不能直接假定旧布局兼容。历史文件可从Git查阅。
 现有Windows发行包需在后续重新构建才会反映本次资源清理。
@@ -380,9 +376,9 @@ https://pypi.org/project/pymatgen/
 
 ## Updates / 更新
 
-Once a day p4vasp looks for a newer version tag on GitHub (Gitee when GitHub cannot be reached) and shows a red-dot **Update X.Y.Z** item in the menu bar (V2: a button in the header bar). In a Git checkout **Update now** pulls the checkout's own branch, `p4vasp-py3` for 1.x and `gtk4` for V2 (fast-forward only) and offers a restart; if it says the native part changed, run `bash install/install.sh --skip-deps` before restarting. Local changes or local commits stop the update with a message: run `git status`, then update by hand. Elsewhere, **Update now** opens the download page. **About → Check for updates…** checks at once and holds the options (daily check on/off, server). To turn the automatic check off without the window: `export P4VASP_NO_UPDATE_CHECK=1`.
+Once a day p4vasp looks for a newer version tag on GitHub and shows a red-dot **Update X.Y.Z** item in the menu bar (V2: a button in the header bar). In a Git checkout **Update now** pulls the checkout's own branch, `p4vasp-py3` for 1.x and `gtk4` for V2 (fast-forward only) and offers a restart; if it says the native part changed, run `bash install/install.sh --skip-deps` before restarting. Local changes or local commits stop the update with a message: run `git status`, then update by hand. In the Windows package **Update now** downloads the new release ZIP, checks its SHA-256 and unpacks it next to the p4vasp folder; **Restart p4vasp** closes p4vasp, puts the new version in place of the folder (same path) and opens it; the old version stays next to it as `<folder>.previous-<version>` until the next update. Close other p4vasp windows and Explorer windows showing the folder first. Elsewhere, **Update now** opens the download page. **About → Check for updates…** checks at once and turns the daily check on or off. To turn the automatic check off without the window: `export P4VASP_NO_UPDATE_CHECK=1`.
 
-p4vasp 每天一次在 GitHub（连不上时用 Gitee）查新版本 tag，有新版本时菜单栏出现带红点的 **更新 X.Y.Z**。Git 源码安装中 **立即更新** 只快进地拉取本目录的分支（1.x 为 `p4vasp-py3`，V2 为 `gtk4`），然后可重启；提示原生部分有改动时，重启前运行 `bash install/install.sh --skip-deps`。有本地修改或本地提交时不会更新并说明原因，请先 `git status` 再手动更新。其他安装方式打开下载页。**About → 检查更新…** 立即检查，并可关闭每日检查、选择服务器。
+p4vasp 每天一次在 GitHub 查新版本 tag，有新版本时菜单栏出现带红点的 **更新 X.Y.Z**。Git 源码安装中 **立即更新** 只快进地拉取本目录的分支（1.x 为 `p4vasp-py3`，V2 为 `gtk4`），然后可重启；提示原生部分有改动时，重启前运行 `bash install/install.sh --skip-deps`。有本地修改或本地提交时不会更新并说明原因，请先 `git status` 再手动更新。Windows 安装包中 **立即更新** 下载新版本 ZIP、校验 SHA-256 并解压到 p4vasp 文件夹旁边，**重启 p4vasp** 关闭程序、把新版本放到原文件夹的位置（路径不变）并打开；旧版本保留为旁边的 `<文件夹>.previous-<版本>`，到下次更新为止。更新前请关闭其他 p4vasp 窗口和打开着该文件夹的资源管理器窗口。其他安装方式打开下载页。**About → 检查更新…** 立即检查，并可关闭每日检查。
 
 ## Optional AI features (Linux/macOS) / 可选 AI 功能
 

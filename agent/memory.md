@@ -1,6 +1,11 @@
 # p4vasp maintenance memory
 
-Last updated: 2026-12-15 (gtk4 branch: merged 1.6.0 new-version check, V2 header-bar Update button gtk4/update_ui.py; merged 1.5.0 AI "generate input files"; merged 1.4.0 AI assistant tools batch 1 with the V2 Ctrl+K adapter gtk4/ai_window.py, see doc/ai-tools-zh.md; merged 1.3.1 install/install-ai.sh for the cloud AI assistant on Linux/macOS, V2 hint synced, see update_2026_12_15.md; earlier: merged p4vasp-py3 1.1.1 SWIG ownership crash fix and 1.1.0 interface language; V2 to get the same language support, user decision 2026-12-14; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+Last updated: 2026-12-15 (gtk4 branch: merged 1.7.0 Windows one-click update + GitHub only, V2 window synced; merged 1.6.0 new-version check, V2 header-bar Update button gtk4/update_ui.py; merged 1.5.0 AI "generate input files"; merged 1.4.0 AI assistant tools batch 1 with the V2 Ctrl+K adapter gtk4/ai_window.py, see doc/ai-tools-zh.md; merged 1.3.1 install/install-ai.sh for the cloud AI assistant on Linux/macOS, V2 hint synced, see update_2026_12_15.md; earlier: merged p4vasp-py3 1.1.1 SWIG ownership crash fix and 1.1.0 interface language; V2 to get the same language support, user decision 2026-12-14; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+
+## 1.7.0 合并（2026-12-15）：Windows 一键更新，只用 GitHub
+
+- 共用 `lib/p4vasp/package_update.py`（下载 Release ZIP、校验、解压、PowerShell 助手交换文件夹）；用户决定不用 Gitee，服务器选择已去掉。V2 `gtk4/update_ui.py` 同步：下载进度、就绪后“重启 p4vasp”启动助手并经 `app.quit` 退出（有未保存编辑会先问）、失败时“打开下载页面”。`testV2Update` 7 PASS（Xvfb、Broadway）。
+- 发布要求：Release 必须附 ZIP 与 `.zip.sha256`；真实 Windows 未验证。
 
 ## 1.6.0 合并（2026-12-15）：新版本检查
 

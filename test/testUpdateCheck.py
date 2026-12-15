@@ -55,31 +55,51 @@ class Versions(Home):
         self.assertNotIn('2.0.0', text)
         self.assertNotIn('old.', text)
 
-    def test_check_servers_and_once_a_day(self):
-        asked = []
+    def test_check_github_and_once_a_day(self):
+        asked, down = [], []
 
         def fetch(url):
             asked.append(url)
-            if 'github' in url:
+            if down:
                 raise OSError('blocked')
             if 'tags' in url:
                 return json.dumps([{'name': 'v1.6.0'}, {'name': 'v2.0.0'}])
             return CHANGELOG
         settings = uc.load()
         found = uc.check(settings, '1.5.0', fetch, now=1000.0)
-        self.assertEqual((found.version, found.server), ('1.6.0', 'gitee'))   # GitHub failed: Gitee answered
+        self.assertEqual((found.version, found.server), ('1.6.0', 'github'))
+        self.assertTrue(all('github' in url for url in asked) and len(asked) == 2)
         self.assertIn('## [1.6.0]', found.changes)
-        self.assertTrue(found.page.endswith('/tree/v1.6.0'))
+        self.assertTrue(found.page.endswith('/releases/tag/v1.6.0'))
         self.assertEqual(uc.load().latest, '1.6.0')
         asked.clear()
         self.assertIsNone(uc.check(uc.load(), '1.5.0', fetch, now=1000.0+3600))   # checked today
         self.assertEqual(asked, [])
         self.assertIsNotNone(uc.check(uc.load(), '1.5.0', fetch, now=1000.0+3600, force=True))
+        down.append(1)
+        self.assertIsNone(uc.check(uc.load(), '1.5.0', fetch, force=True))       # GitHub unreachable
         settings = uc.load()
-        settings.server = 'github'
-        self.assertIsNone(uc.check(settings, '1.5.0', fetch, force=True))       # only GitHub, unreachable
         settings.enabled = False
         self.assertIsNone(uc.check(settings, '1.5.0', fetch, now=10**9))         # automatic check off
+
+    def test_windows_package_counts_only_releases_with_the_zip(self):
+        def asset(name):
+            return {'name': name, 'browser_download_url': 'https://x/'+name}
+        releases = [{'tag_name': 'v1.8.0', 'assets': []},                                   # tag, no ZIP yet
+                    {'tag_name': 'v1.7.1', 'prerelease': True,
+                     'assets': [asset('p4vasp-1.7.1-a.zip'), asset('p4vasp-1.7.1-a.zip.sha256')]},
+                    {'tag_name': 'v1.7.0', 'assets': [asset('p4vasp-1.7.0-a.zip'), asset('p4vasp-1.7.0-a.zip.sha256')]},
+                    {'tag_name': 'v1.6.5', 'assets': [asset('p4vasp-1.6.5-a.zip')]}]          # no .sha256
+        self.assertEqual(uc.packaged_tags(releases), ['v1.7.0'])
+        asked = []
+
+        def fetch(url):
+            asked.append(url)
+            return json.dumps(releases) if '/releases' in url else CHANGELOG
+        found = uc.check(uc.load(), '1.6.0', fetch, force=True, packaged=True)
+        self.assertEqual(found.version, '1.7.0')
+        self.assertIn('/releases?', asked[0])
+        self.assertEqual(uc.install_kind(), 'git' if (Path(__file__).parents[1]/'.git').exists() else 'other')
 
     def test_announce_once_and_skip(self):
         settings = uc.UpdateSettings()
@@ -93,11 +113,11 @@ class Versions(Home):
         self.assertFalse(uc.should_announce(settings, uc.Found('', 'github')))
 
     def test_settings_file(self):
-        uc.save(uc.UpdateSettings(enabled=False, server='gitee', skipped=['1.6.0']))
+        uc.save(uc.UpdateSettings(enabled=False, skipped=['1.6.0']))
         settings = uc.load()
-        self.assertEqual((settings.enabled, settings.server, settings.skipped), (False, 'gitee', ['1.6.0']))
-        uc.settings_path().write_text('{"server": "elsewhere", "unknown": 1}')
-        self.assertEqual(uc.load().server, 'auto')
+        self.assertEqual((settings.enabled, settings.server, settings.skipped), (False, 'github', ['1.6.0']))
+        uc.settings_path().write_text('{"server": "gitee", "unknown": 1}')   # a 1.6.0 file
+        self.assertEqual(uc.load().server, 'github')
 
 
 def git(folder, *args):
@@ -118,7 +138,7 @@ class GitUpdate(Home):
         git(self.server, 'commit', '-qm', 'one')
         git(base, 'clone', '-q', str(self.server), 'checkout')
         self.home = base/'checkout'
-        self.urls = {'github': str(self.server), 'gitee': str(self.server)}
+        self.urls = {'github': str(self.server)}
 
     def commit(self, path, text):
         (self.server/path).parent.mkdir(parents=True, exist_ok=True)
