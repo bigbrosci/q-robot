@@ -142,6 +142,7 @@
   "B2 substrate site": "B2 基底位点",
   "Back": "后",
   "Back to model": "返回模型",
+  "Back to the defaults: Electronic steps and Smearing on, presets off, custom parameters cleared": "恢复默认：勾选电子步和展宽，关闭预设，清空自定义参数",
   "Back view": "后视图",
   "Background color": "背景色",
   "Band path from KPOINTS: %s": "KPOINTS 中的能带路径：%s",

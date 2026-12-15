@@ -8,6 +8,7 @@ import re
 # (user feedback 2026-12-15: ALGO and NELM were hidden behind “Elec”).
 SECTION_NAMES = {"d_start": "Start-up", "d_elec": "Electronic steps", "d_ionic": "Ionic steps",
                  "d_ismear": "Smearing"}
+DEFAULT_SECTIONS = ("d_elec", "d_ismear")   # ticked when the generator opens (user decision 2026-12-15)
 HIDDEN_SECTIONS = ("d_system", "d_lapack", "d_ncore", "d_write")   # offered as System presets instead
 
 

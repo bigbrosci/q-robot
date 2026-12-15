@@ -137,6 +137,7 @@
   "B2 substrate site": "Site du substrat B2",
   "Back": "Arrière",
   "Back to model": "Retour au modèle",
+  "Back to the defaults: Electronic steps and Smearing on, presets off, custom parameters cleared": "Revenir aux valeurs par défaut : pas électroniques et élargissement activés, préréglages désactivés, paramètres personnalisés effacés",
   "Back view": "Vue arrière",
   "Background color": "Couleur de fond",
   "Band path from KPOINTS: %s": "Chemin de bandes du KPOINTS : %s",

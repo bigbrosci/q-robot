@@ -30,6 +30,12 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.14.2] - 2026-12-15
+
+### Changed / 变更
+- INCAR generator: Electronic steps (ENCUT, ALGO, NELM, EDIFF…) and Smearing (ISMEAR, SIGMA) are ticked by default; Refresh returns to these defaults.
+  INCAR 生成器：Electronic steps（ENCUT、ALGO、NELM、EDIFF…）和 Smearing（ISMEAR、SIGMA）默认勾选；Refresh 恢复到这一默认。
+
 ## [1.14.1] - 2026-12-15
 
 ### Changed / 变更

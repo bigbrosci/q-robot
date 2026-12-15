@@ -141,6 +141,7 @@
   "B2 substrate site": "Позиция подложки B2",
   "Back": "Сзади",
   "Back to model": "Назад к модели",
+  "Back to the defaults: Electronic steps and Smearing on, presets off, custom parameters cleared": "Вернуть настройки по умолчанию: электронные шаги и размытие включены, пресеты выключены, свои параметры очищены",
   "Back view": "Вид сзади",
   "Background color": "Цвет фона",
   "Band path from KPOINTS: %s": "Путь для зон из KPOINTS: %s",

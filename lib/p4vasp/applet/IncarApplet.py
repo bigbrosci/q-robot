@@ -49,7 +49,7 @@ class IncarApplet(Applet):
         defaults = set()
         # Standard sections first: the VASP basics (PREC, ENCUT, ALGO, NELM, EDIFF, IBRION, ISMEAR…).
         from p4vasp import i18n
-        from p4vasp.incar_generator import section_label, section_tooltip, visible_sections
+        from p4vasp.incar_generator import DEFAULT_SECTIONS, section_label, section_tooltip, visible_sections
         frame = gtk.Frame(label="Standard sections (VASP basics)")
         sections = gtk.Box(orientation=gtk.Orientation.VERTICAL)
         sections.set_border_width(6)
@@ -58,7 +58,7 @@ class IncarApplet(Applet):
             check = gtk.CheckButton(label=section_label(name, params, i18n.tr))
             check.get_child().set_line_wrap(True)
             check.set_tooltip_text(section_tooltip(params))
-            check.set_active(False)
+            check.set_active(name in DEFAULT_SECTIONS)
             check.connect("toggled", self.refresh)
             self.sections[name] = check
             sections.pack_start(check, False, False, 0)
@@ -108,6 +108,7 @@ class IncarApplet(Applet):
         actions.pack_start(self.potcar_button, False, False, 0)
         refresh = gtk.Button(label="Refresh")
         refresh.connect("clicked", self.reset)
+        refresh.set_tooltip_text("Back to the defaults: Electronic steps and Smearing on, presets off, custom parameters cleared")
         actions.pack_start(refresh, False, False, 0)
         self.save_button = gtk.Button(label="Save INCAR…")
         self.save_button.connect("clicked", self.on_save)
@@ -131,8 +132,11 @@ class IncarApplet(Applet):
     def reset(self, *args):
         self.updating = True
         try:
-            for button in list(self.buttons.values()) + list(self.sections.values()):
+            from p4vasp.incar_generator import DEFAULT_SECTIONS
+            for button in self.buttons.values():
                 button.set_active(False)
+            for name, check in self.sections.items():   # back to the defaults (Electronic steps, Smearing)
+                check.set_active(name in DEFAULT_SECTIONS)
             self.custom.get_buffer().set_text("")
         finally:
             self.updating = False

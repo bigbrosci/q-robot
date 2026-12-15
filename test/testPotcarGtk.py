@@ -84,10 +84,12 @@ def main():
             # Standard sections are the first frame of the presets column (VASP basics first).
             column=incar.sections['d_elec'].get_parent().get_parent().get_parent()
             assert column.get_children()[0].get_label()=='Standard sections (VASP basics)'
-            incar.sections['d_elec'].set_active(True);pump()
+            # Electronic steps and Smearing are ticked by default (user decision 2026-12-15).
+            assert [incar.sections[k].get_active() for k in ('d_start','d_elec','d_ionic','d_ismear')]==[False,True,False,True]
             text=incar.preview.get_buffer().get_property('text')
-            assert 'ALGO = F' in text and 'NELM = 100' in text, text
-            incar.sections['d_elec'].set_active(False);pump()
+            assert 'ALGO = F' in text and 'NELM = 100' in text and 'ISMEAR = 0' in text and 'PREC' not in text, text
+            incar.sections['d_elec'].set_active(False);incar.reset();pump()
+            assert incar.sections['d_elec'].get_active() and incar.sections['d_ismear'].get_active()
             frame.embedded_applet.potcar_button.clicked();pump()
             dialog=next(w for w in Gtk.Window.list_toplevels() if isinstance(w,PotcarDialog))
             assert dialog.species==['Cu','O','Cu']
