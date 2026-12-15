@@ -2,6 +2,12 @@
 
 Last updated: 2026-12-15 (gtk4 branch: merged 1.7.0 Windows one-click update + GitHub only, V2 window synced; merged 1.6.0 new-version check, V2 header-bar Update button gtk4/update_ui.py; merged 1.5.0 AI "generate input files"; merged 1.4.0 AI assistant tools batch 1 with the V2 Ctrl+K adapter gtk4/ai_window.py, see doc/ai-tools-zh.md; merged 1.3.1 install/install-ai.sh for the cloud AI assistant on Linux/macOS, V2 hint synced, see update_2026_12_15.md; earlier: merged p4vasp-py3 1.1.1 SWIG ownership crash fix and 1.1.0 interface language; V2 to get the same language support, user decision 2026-12-14; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
 
+## gtk4：合并 1.9.0–1.13.7（2026-12-15，云端 Linux）
+
+- 已合并 p4vasp-py3 至 1.13.7（gtk4 42e3bb0）。V2 对应改动：Community 联系人（加群 I、删群 V，`community_data.py`）；ⓘ 建议标记 `gtk4/suggestion_marks.py`（启动界面名言、更新窗口、Analysis DOS 行、Settings 的 Suggestion marks 开关与 Language）；致谢未注日期的行排最后。各次合并见 `agent/update_history/update_2026_12_15.md` 的“gtk4：合并 …”节。
+- 助手核验（Xvfb :91，部分也在 Broadway :7）：testV2SuggestionMarks、testV2Settings、testV2MainWindow、testV2Help、testV2Analysis、testV2Shell、testI18n、testAboutCredits 通过。未核验：真实桌面悬停 ⓘ。
+- 合并规则不变：1.x 专用 GTK3 文件和测试（如 testSuggestionMarks）在 gtk4 删除；memory 取 ours。
+
 ## gtk4：合并 1.8.0（2026-12-15）
 
 - AI 工具第 3 批（`p4v analyze`、7 个工具）是共用代码，V2 的 AI 面板直接可用；`testV2Ai` 新增“带隙无卡片 + DOS 图卡片 Run 后写出”。
