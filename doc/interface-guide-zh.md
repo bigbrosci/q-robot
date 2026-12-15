@@ -747,7 +747,7 @@ Linux/WSL的该窗口通过GLUT使用X11/GLX，需要有效DISPLAY及GLUT/GLU；
 
 左侧 **AI chat** 现在有两个标签：**AI assistant** 和原来的 **Copy summary**（复制当前模型摘要粘贴到聊天工具）。AI 助手与 V2 的 AI 面板相同（共用 `lib/p4vasp/ai/`）：
 
-- 默认关闭；勾选 **Use the AI assistant** 后才会发送内容。可选 **Cloud: Claude**（Linux/macOS 先运行 `bash install/install-ai.sh` 安装 anthropic 包，见[安装说明](../install/install.md#optional-ai-features-linuxmacos--可选-ai-功能)；用 `ant auth login` 登录或设置 ANTHROPIC_API_KEY）或 **Local: Ollama**（本机模型，数据不离开电脑）。**Settings…**（1.9.0 起是单独的小窗口，不再占对话区）中可改 Claude 模型、Effort、本地服务器地址和模型名，地址无效时不保存。
+- 默认关闭；勾选 **Use the AI assistant** 后才会发送内容。可选 **Cloud: Claude**（Linux/macOS 先运行 `bash install/install-ai.sh` 安装 anthropic 包，见[安装说明](../install/install.md#optional-ai-features-linuxmacos--可选-ai-功能)；用 `ant auth login` 登录或设置 ANTHROPIC_API_KEY）或 **Local: Ollama**（本机模型，数据不离开电脑）。**Settings…**（1.9.0 起是单独的小窗口，不再占对话区）中可改 Claude 模型、Effort、本地服务器地址和模型名，地址无效时不保存。1.11.0 起还可选 **Cloud: DeepSeek / Qwen (OpenAI-compatible)**：在 **Settings…** 中选 DeepSeek、通义千问或 **Other**（自填地址和模型名），粘贴 API 密钥后点 **Apply**，密钥保存在 `~/.p4vasp/api_keys.json`（仅本人可读，不再显示）；Claude 固定使用最便宜的 Haiku 并开启提示缓存。
 - 助手只读当前计算文件夹中的 INCAR、KPOINTS、POSCAR、CONTCAR、OUTCAR、OSZICAR 和 vasprun.xml，从不读 POTCAR。
 - 助手建议修改 INCAR 时弹出卡片，**Apply change** 才写入（先备份为 `INCAR.before-ai`），**Ignore** 不改。
 - 对话按计算文件夹保存，切换体系时切换对话。1.9.0 起每个文件夹可以有多段对话：**Conversation** 列表切换，**+** 开始新对话（之前的保留），垃圾桶按钮删除当前对话；切到左侧其他页面再回来，对话还在（p4vasp 运行期间保留，关闭程序后不保存）。

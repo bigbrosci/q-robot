@@ -29,7 +29,8 @@ from p4vasp.gtk4.model_panel import caption
 from p4vasp.i18n import tr
 from p4vasp.ai.chats import Conversation, FolderChats  # noqa: F401 (shared with 1.x)
 
-PROVIDER_NAMES = (('anthropic', tr('Cloud: Claude')), ('ollama', tr('Local: Ollama')))
+PROVIDER_NAMES = (('anthropic', tr('Cloud: Claude')), ('openai', tr('Cloud: DeepSeek / Qwen (OpenAI-compatible)')),
+                  ('ollama', tr('Local: Ollama')))
 TOOL_NOTES = {'list_calculation_files': tr('Listed the calculation files'), 'read_vasp_file': tr('Read the file %s'),
               'set_incar_tag': tr('Proposed INCAR change %s')}
 
@@ -212,6 +213,8 @@ class AiPanel(Gtk.Box):
                 if anthropic_missing():
                     lines.append(missing_note())
                 lines.append(tr('Questions and the files the model reads are sent to Anthropic. POTCAR is never read.'))
+            elif settings.provider == 'openai':
+                lines.append(tr('Questions and the files the model reads are sent to %s. POTCAR is never read.') % settings.openai_url)
             else:
                 lines.append(tr('Runs on %s; nothing leaves the computer if that is this machine.') % settings.ollama_url)
         lines.append(tr('Folder: %s') % folder if folder else
@@ -251,7 +254,8 @@ class AiPanel(Gtk.Box):
             return
         if self.chats.items[index] is not self.conversation:
             self.chats.current = self.chats.items[index]
-            self.refresh()
+            # Not from inside the dropdown's own selection signal: refresh() replaces its model.
+            GLib.idle_add(lambda: self.refresh() and False)
 
     def new_conversation(self):
         if self.chats is None:

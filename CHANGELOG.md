@@ -30,6 +30,16 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.11.0] - 2026-12-15
+
+Cheaper AI assistant (user request 2026-12-15). AI 助手更省钱（用户 2026-12-15 要求）。
+
+- New: **Cloud: DeepSeek / Qwen (OpenAI-compatible)** in the AI assistant's model list. **Settings…** has presets for DeepSeek and Qwen (Alibaba DashScope, mainland China or international) and **Other** for any OpenAI-compatible service; the address and model name can be edited. Paste the API key and press **Apply**: it is saved in `~/.p4vasp/api_keys.json` (one key per server, readable only by you) and never shown again; the environment variables `DEEPSEEK_API_KEY`, `DASHSCOPE_API_KEY` or `OPENAI_API_KEY` also work. Uses only the Python standard library, so it works in the Windows package and from source without installing anything.
+  新增：AI 助手模型列表中的 **云端：DeepSeek / 通义千问（OpenAI 兼容）**。**设置…** 里有 DeepSeek 和通义千问（阿里云百炼 DashScope，国内或国际站）预设，以及可填任意 OpenAI 兼容服务的 **其他**；地址和模型名都可改。粘贴 API 密钥后点 **应用**：保存在 `~/.p4vasp/api_keys.json`（每个服务器一个密钥，只有你能读取），之后不再显示；也可用环境变量 `DEEPSEEK_API_KEY`、`DASHSCOPE_API_KEY` 或 `OPENAI_API_KEY`。只用 Python 标准库，Windows 安装包和源码安装都无需额外安装。
+- Changed: Claude always uses the cheapest model, Claude Haiku 5.5, with prompt caching, so the tool list, instructions and earlier turns cost about a tenth on later questions of a conversation. A saved Opus, Sonnet or Fable choice is moved to Haiku.
+  改动：Claude 始终使用最便宜的 Claude Haiku 5.5，并开启提示缓存：同一对话之后的提问中，工具列表、说明和之前的内容只按约十分之一计费。以前保存的 Opus、Sonnet 或 Fable 会改为 Haiku。
+- Local: Ollama is unchanged. 本地 Ollama 不变。
+
 ## [1.10.0] - 2026-12-15
 
 Icon styles (user request 2026-12-15). 图标风格（用户 2026-12-15 要求）。

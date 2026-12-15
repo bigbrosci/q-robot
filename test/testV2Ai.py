@@ -112,7 +112,7 @@ check('关闭' in panel.state.get_text() or 'Off' in panel.state.get_text(), 'st
 check(str(first) in panel.state.get_text(), 'folder in state')
 
 panel.enabled_row.set_active(True)
-panel.provider_row.set_selected(1)
+panel.provider_row.set_selected(2)
 pump(.2)
 saved = ai_settings.load()
 check(saved.enabled and saved.provider == 'ollama', 'switch and model choice saved: %s' % saved)
@@ -302,7 +302,27 @@ check((saved.effort, saved.anthropic_model, saved.ollama_url) == ('high', 'claud
 check('ant auth login' in page.key_info.get_text() or 'ANTHROPIC_API_KEY' in page.key_info.get_text(), 'key info %r' % page.key_info.get_text())
 page.url_row.set_text('localhost:11434')
 check(not page.save() and ai_settings.load().ollama_url == 'http://127.0.0.1:9', 'bad address saved')
+page.url_row.set_text('http://127.0.0.1:9')
+# DeepSeek / Qwen: presets fill address and model; the key goes to an owner-only file, never shown.
+for name in ('DEEPSEEK_API_KEY', 'DASHSCOPE_API_KEY'):
+    os.environ.pop(name, None)
+check(models == ['claude-haiku-5-5'], 'Claude models %s' % models)
+services = [k for k, _ in page.services]
+check(services[page.service_row.get_selected()] == 'deepseek' and 'DEEPSEEK_API_KEY' in page.openai_info.get_text(), page.openai_info.get_text())
+page.service_row.set_selected(services.index('qwen'))
+pump(.2)
+saved = ai_settings.load()
+check((saved.openai_url, saved.openai_model) == ('https://dashscope.aliyuncs.com/compatible-mode/v1', 'qwen-plus'), 'preset %s' % saved)
+page.openai_model_row.set_text('qwen-max')
+page.openai_key_row.set_text('sk-secret-test')
+check(page.save_key(), 'key not saved')
+check(ai_settings.load().openai_model == 'qwen-max' and page.openai_key_row.get_text() == '', 'model or key row')
+check(ai_settings.saved_key(saved.openai_url) == 'sk-secret-test', 'key file')
+check(ai_settings.keys_path().stat().st_mode & 0o777 == 0o600, 'key file not owner-only')
+check('sk-secret' not in page.openai_info.get_text() and 'api_keys.json' in page.openai_info.get_text(), page.openai_info.get_text())
 screenshot(dialog, SHOTS/'ai_settings.png')
+page.service_row.set_selected(services.index('deepseek'))
+pump(.2)
 dialog.close()
 pump(.3)
 
@@ -310,6 +330,13 @@ pump(.3)
 AiPanel.provider_factory = None
 ask('Are you there?', steps=200)
 check(kinds()[-3:] == ['note', 'user', 'error'] and 'Ollama' in panel.conversation.entries[-1][1], 'entries %s' % panel.conversation.entries[-3:])
+
+# DeepSeek without a key: the error names the environment variable and the key file.
+panel.provider_row.set_selected(1)
+pump(.2)
+check('api.deepseek.com' in panel.state.get_text(), 'state %r' % panel.state.get_text())
+ask('Hello?', steps=200)
+check(panel.conversation.entries[-1][0] == 'error' and 'DEEPSEEK_API_KEY' in panel.conversation.entries[-1][1], 'no-key error %s' % panel.conversation.entries[-1:])
 
 # The cloud choice without the anthropic package.
 panel.provider_row.set_selected(0)

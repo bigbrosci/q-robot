@@ -658,7 +658,7 @@ class PotcarChoice(Adw.PreferencesGroup):
 
 
 class AiPage(Adw.PreferencesPage):
-    """AI assistant: on/off, cloud or local, Claude model and effort, Ollama address and model.
+    """AI assistant: on/off, cloud or local, Claude effort, OpenAI-compatible service, Ollama address and model.
 
     Saved in ~/.p4vasp/ai_settings.json (p4vasp.ai.settings), which holds no key.
     """
@@ -681,7 +681,7 @@ class AiPage(Adw.PreferencesPage):
         group.add(self.provider_row)
         self.add(group)
 
-        group = Adw.PreferencesGroup(title=tr('Cloud: Claude'))
+        group = Adw.PreferencesGroup(title=tr('Cloud: Claude'), description=tr('Always the cheapest Claude model, with prompt caching: the tools and earlier turns of a conversation are billed at about a tenth on later questions.'))
         self.model_row = Adw.ComboRow(title=tr('Claude model'))
         self.model_row.connect('notify::selected', lambda *_: self.save())
         group.add(self.model_row)
@@ -693,6 +693,28 @@ class AiPage(Adw.PreferencesPage):
         self.key_info.add_css_class('caption')
         self.key_info.add_css_class('dim-label')
         group.add(self.key_info)
+        self.add(group)
+
+        from p4vasp.ai.providers import OPENAI_PRESETS
+        self.services = [(key, name) for key, name, _url, _model in OPENAI_PRESETS] + [('custom', tr('Other (type the address)'))]
+        group = Adw.PreferencesGroup(title=tr('DeepSeek, Qwen and other OpenAI-compatible services'))
+        self.service_row = Adw.ComboRow(title=tr('Service'), model=Gtk.StringList.new([n for _, n in self.services]))
+        self.service_row.connect('notify::selected', lambda *_: self.choose_service())
+        group.add(self.service_row)
+        self.openai_url_row = Adw.EntryRow(title=tr('Server address'), show_apply_button=True)
+        self.openai_url_row.connect('apply', lambda *_: self.save())
+        group.add(self.openai_url_row)
+        self.openai_model_row = Adw.EntryRow(title=tr('Model name'), show_apply_button=True)
+        self.openai_model_row.connect('apply', lambda *_: self.save())
+        group.add(self.openai_model_row)
+        self.openai_key_row = Adw.PasswordEntryRow(title=tr('Paste a new key here, then Apply'), show_apply_button=True)
+        self.openai_key_row.set_tooltip_text(tr('Saved in ~/.p4vasp/api_keys.json, readable only by you; never shown again'))
+        self.openai_key_row.connect('apply', lambda *_: self.save_key())
+        group.add(self.openai_key_row)
+        self.openai_info = Gtk.Label(xalign=0, wrap=True, selectable=True, margin_top=6)
+        self.openai_info.add_css_class('caption')
+        self.openai_info.add_css_class('dim-label')
+        group.add(self.openai_info)
         self.add(group)
 
         group = Adw.PreferencesGroup(title=tr('Local: Ollama'), description=tr('A model running in Ollama (ollama.com) that supports tool calling; no key, and nothing leaves the computer when the address is this machine.'))
@@ -719,8 +741,44 @@ class AiPage(Adw.PreferencesPage):
         self.effort_row.set_selected([k for k, _ in self.EFFORT_NAMES].index(settings.effort))
         self.url_row.set_text(settings.ollama_url)
         self.ollama_row.set_text(settings.ollama_model)
+        from p4vasp.ai.providers import preset_of
+        self.service_row.set_selected([k for k, _ in self.services].index(preset_of(settings.openai_url)))
+        self.openai_url_row.set_text(settings.openai_url)
+        self.openai_model_row.set_text(settings.openai_model)
         self._loading = False
         self.describe_key()
+
+    def choose_service(self):
+        """A preset fills the address and model name (both can still be edited)."""
+        from p4vasp.ai.providers import OPENAI_PRESETS
+        if self._loading:
+            return False
+        key = self.services[self.service_row.get_selected()][0]
+        for preset, _name, url, model in OPENAI_PRESETS:
+            if preset == key:
+                self._loading = True
+                self.openai_url_row.set_text(url)
+                self.openai_model_row.set_text(model)
+                self._loading = False
+                return self.save()
+        return False
+
+    def save_key(self):
+        """The key goes to the owner-only ~/.p4vasp/api_keys.json and is never shown again."""
+        from p4vasp.ai.settings import save_key
+        if not self.save():
+            return False
+        key = self.openai_key_row.get_text().strip()
+        if key:
+            from p4vasp.gtk4.ai_panel import load_settings
+            try:
+                save_key(load_settings().openai_url, key)
+            except (OSError, ValueError) as error:
+                self.owner.toast(tr('Not saved: %s') % tr(str(error)))
+                return False
+            self.openai_key_row.set_text('')
+        self.describe_key()
+        return True
 
     def describe_key(self):
         from p4vasp.ai.settings import key_path, saved_api_key
@@ -735,6 +793,13 @@ class AiPage(Adw.PreferencesPage):
         else:
             lines.append(tr('Sign in once with `ant auth login` in a terminal (recommended), or set ANTHROPIC_API_KEY, or put the key in %s (readable only by you). p4vasp never shows the key.') % key_path())
         self.key_info.set_text('\n'.join(lines))
+        from p4vasp.ai.settings import key_env, keys_path, openai_key
+        from p4vasp.gtk4.ai_panel import load_settings
+        url = load_settings().openai_url
+        key, source = openai_key(url)
+        self.openai_info.set_text(tr('Key: from %s.') % source if key else
+                                  tr('No key yet: get one from the service\'s website, paste it above and press Apply (kept in %s, readable only by you), or set %s.')
+                                  % (keys_path(), key_env(url)))
 
     def save(self):
         if self._loading:
@@ -747,6 +812,8 @@ class AiPage(Adw.PreferencesPage):
         settings.effort = self.EFFORT_NAMES[self.effort_row.get_selected()][0]
         settings.ollama_url = self.url_row.get_text().strip()
         settings.ollama_model = self.ollama_row.get_text().strip() or settings.ollama_model
+        settings.openai_url = self.openai_url_row.get_text().strip().rstrip('/') or settings.openai_url
+        settings.openai_model = self.openai_model_row.get_text().strip() or settings.openai_model
         try:
             save_settings(settings)
         except (OSError, ValueError) as error:
