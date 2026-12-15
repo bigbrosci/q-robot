@@ -68,7 +68,7 @@ class PathRules(Folder):
                                                               'output': 'POSCAR 221'}),
                          "p4v supercell POSCAR 2 2 1 -o 'POSCAR 221'")
         writes = {n for n, t in self.box.tools.items() if t.changes_files}
-        self.assertEqual(writes, {'set_incar_tag', 'write_structure_step', 'write_lowest_force_structure',
+        self.assertEqual(writes, {'set_incar_tag', 'write_vasp_inputs', 'write_structure_step', 'write_lowest_force_structure',
                                   'extract_inputs', 'make_supercell', 'remove_selective_dynamics',
                                   'sort_atoms_by_z', 'build_bulk', 'write_potcar', 'render_structure_png',
                                   'pre_relax'})
@@ -163,6 +163,106 @@ class WindowTools(unittest.TestCase):
         self.assertEqual(len(queue), 1)
         with self.assertRaises(ValueError):
             interface.in_main_thread(lambda f: f(), lambda: int('x'))
+
+
+SLAB = '''FeO slab
+1
+5.1 0 0
+0 5.1 0
+0 0 25
+Fe O
+4 4
+Selective
+Cartesian
+0 0 1 F F F
+2.55 2.55 1 F F F
+2.55 0 3 T T T
+0 2.55 3 T T T
+2.55 0 1 F F F
+0 2.55 1 F F F
+0 0 3 T T T
+2.55 2.55 3 T T T
+'''
+
+
+class InputTools(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.folder = Path(self.tmp.name)
+        (self.folder/'POSCAR').write_text(SLAB)
+        self.box = ToolBox(self.folder)
+        self.asked = []
+
+    def confirm(self, tool, arguments):
+        self.asked.append((tool.name, self.box.describe(tool.name, arguments)))
+        return True
+
+    def test_analyze_and_presets(self):
+        result = json.loads(self.box.call('analyze_structure', {}, NO)[0])
+        self.assertEqual((result['kind'], result['vacuum_axes'], result['fixed_atoms']), ('slab', ['c'], 4))
+        self.assertEqual(result['suggested_kpoints'], [5, 5, 1])
+        self.assertEqual(result['magnetic_candidates'], ['Fe'])
+        self.assertEqual(result['dft_u_candidates'], ['Fe'])
+        self.assertTrue({'Slab', 'ISPIN', 'MAGMOM', 'DFT+U'} <= set(result['suggested_presets']))
+        presets = json.loads(self.box.call('list_incar_presets', {}, NO)[0])
+        self.assertIn('PBE', presets['categories']['Functional'])
+        text, error = self.box.call('analyze_structure', {'input': '../x'}, NO)
+        self.assertTrue(error and 'outside' in text, text)
+
+    def test_write_inputs_after_the_card(self):
+        arguments = {'presets': ['PBE', 'Slab', 'Opt', 'ISPIN', 'MAGMOM'], 'custom': 'ENCUT = 500', 'potcar': False}
+        text, error = self.box.call('write_vasp_inputs', arguments, self.confirm)
+        self.assertFalse(error, text)
+        card = self.asked[0][1]
+        self.assertIn('--- INCAR ---', card)
+        self.assertIn('ENCUT = 500', card)
+        self.assertIn('MAGMOM = 4*3.0  4*0', card)
+        self.assertIn('Gamma\n5 5 1', card)
+        incar = (self.folder/'INCAR').read_text()
+        self.assertIn('ISPIN = 2', incar)
+        self.assertIn('IDIPOL = 3', incar)
+        self.assertEqual((self.folder/'KPOINTS').read_text().splitlines()[2:4], ['Gamma', '5 5 1'])
+        # Existing files: refused before any card, nothing overwritten.
+        self.asked.clear()
+        text, error = self.box.call('write_vasp_inputs', {'presets': ['PBE'], 'potcar': False}, self.confirm)
+        self.assertTrue(error and 'already exist' in text, text)
+        self.assertEqual(self.asked, [])
+        self.assertIn('ENCUT = 500', (self.folder/'INCAR').read_text())
+
+    def test_new_folder_and_potcar_without_library(self):
+        old = os.environ.get('HOME')
+        os.environ['HOME'] = self.tmp.name  # no saved POTCAR library (a checkout library may still exist)
+        self.addCleanup(os.environ.__setitem__, 'HOME', old)
+        text, error = self.box.call('write_vasp_inputs', {'presets': ['PBE', 'Bulk'], 'kpoints': [3, 3, 1],
+                                                          'directory': 'inputs'}, self.confirm)
+        self.assertFalse(error, text)
+        result = json.loads(text)
+        self.assertEqual(result['written'][:3], ['INCAR', 'KPOINTS', 'POSCAR'])
+        self.assertTrue('potcar_error' in result or result['written'][3:] == ['POTCAR'], result)
+        self.assertEqual((self.folder/'inputs'/'POSCAR').read_text(), SLAB)
+        self.assertIn('POTCAR: Fe O', self.asked[0][1])
+        text, error = self.box.call('write_vasp_inputs', {'presets': ['Nope'], 'potcar': False}, self.confirm)
+        self.assertTrue(error and 'Unknown presets' in text, text)
+
+    def test_cli_paths_checked_before_the_card(self):
+        asked = []
+        text, error = self.box.call('make_supercell', {'input': 'POSCAR', 'nx': 1, 'ny': 1, 'nz': 1, 'output': 'POSCAR'},
+                                    lambda t, a: asked.append(t) or True)
+        self.assertTrue(error and 'already exists' in text)
+        self.assertEqual(asked, [])
+
+    def test_poscar_reader(self):
+        from p4vasp import input_advice
+        with self.assertRaises(input_advice.PoscarError):
+            input_advice.read_poscar('x\n1\n1 0 0\n0 1 0\n0 0 1\n2\nDirect\n0 0 0\n0.5 0.5 0.5\n')
+        cu = input_advice.read_poscar('Cu\n-11.7612\n0 .5 .5\n.5 0 .5\n.5 .5 0\nCu\n1\nDirect\n0 0 0\n')
+        analysis = input_advice.analyze(cu)
+        self.assertEqual(analysis['kind'], 'bulk')
+        self.assertAlmostEqual(analysis['volume_A3'], 11.761, places=2)
+        mol = input_advice.read_poscar('CO\n1\n15 0 0\n0 15 0\n0 0 15\nC O\n1 1\nCartesian\n0 0 0\n0 0 1.13\n')
+        self.assertEqual((input_advice.analyze(mol)['kind'], input_advice.analyze(mol)['suggested_kpoints']),
+                         ('molecule', [1, 1, 1]))
 
 
 if __name__ == '__main__':

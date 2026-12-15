@@ -2,7 +2,8 @@
 
 Three kinds: the calculation files (list, read, change INCAR), p4vasp's command-line
 functions (ai/cli_tools.py: energies, structures, supercell, bulk, POTCAR, PNG, force-field
-pre-relax) and, when the GUI passes an interface adapter, every function of the window
+pre-relax), VASP inputs from a structure (ai/input_tools.py: analyze, presets, INCAR + KPOINTS
++ POTCAR) and, when the GUI passes an interface adapter, every function of the window
 (ai/interface.py: find, open, read the window state).
 
 Each tool has a JSON schema (strict: no extra keys).  ``changes_files`` tools never run
@@ -30,6 +31,7 @@ class Tool:
     input_schema: dict
     run: Callable
     changes_files: bool = False
+    preview: Callable = None     # preview(arguments) -> text for the confirmation card
 
 
 def _schema(properties, required):
@@ -63,6 +65,26 @@ class ToolBox:
         for name, (description, properties, required, changes, *_rest) in cli_tools.SPECS.items():
             self.tools[name] = Tool(name, description, _schema(properties, required),
                                     lambda name=name, **arguments: self.run_cli(name, arguments), changes)
+        from p4vasp.ai import input_tools
+        for tool in (
+            Tool('analyze_structure',
+                 'Analyze a POSCAR before writing inputs: composition, cell, bulk/slab/wire/molecule '
+                 '(vacuum axes), fixed atoms, magnetic and DFT+U candidates, suggested k-point grid and '
+                 'INCAR presets. Read only.',
+                 _schema({'input': {'type': 'string', 'description': 'default POSCAR'}}, ()),
+                 lambda input='POSCAR': self._input(input_tools.analyze_structure, self.folder, input)),
+            Tool('list_incar_presets',
+                 'The INCAR generator presets (functional, corrections, model, system, tasks) and their tags. Read only.',
+                 _schema({}, ()), lambda: input_tools.list_incar_presets()),
+            Tool('write_vasp_inputs',
+                 'Generate VASP inputs for a structure in one step: INCAR from presets plus custom tags, '
+                 'Gamma-centred KPOINTS, and POTCAR from the local library. Call analyze_structure first. '
+                 'The user sees the files before they are written; nothing is overwritten.',
+                 _schema(input_tools.PROPERTIES, ('presets',)),
+                 lambda **a: self._input(input_tools.write_vasp_inputs, self.folder, **a), True,
+                 lambda a: self._input(input_tools.preview, self.folder, a)),
+        ):
+            self.tools[tool.name] = tool
         if interface is not None:
             for tool in (
                 Tool('find_interface_functions',
@@ -95,8 +117,13 @@ class ToolBox:
         missing = set(tool.input_schema['required'])-set(arguments)
         if extra or missing:
             return 'Invalid arguments (missing %s, unexpected %s).' % (sorted(missing), sorted(extra)), True
-        if tool.changes_files and not confirm(tool, arguments):
-            return 'The user declined this change. Do not retry it unless they ask.', False
+        if tool.changes_files:
+            try:  # a request that would fail (bad path, file exists) is refused before the card
+                self.describe(name, arguments) if tool.preview is not None else self.check_cli(name, arguments)
+            except ToolError as error:
+                return str(error), True
+            if not confirm(tool, arguments):
+                return 'The user declined this change. Do not retry it unless they ask.', False
         try:
             return tool.run(**arguments), False
         except ToolError as error:
@@ -105,16 +132,34 @@ class ToolBox:
     def describe(self, name, arguments):
         """One line for the confirmation card: the command a file-changing tool will run."""
         from p4vasp.ai import cli_tools
+        tool = self.tools.get(name)
+        if tool is not None and tool.preview is not None:
+            return tool.preview(arguments)
         if name in cli_tools.SPECS:
             return cli_tools.command_line(name, arguments)
         return '%s %s' % (name, json.dumps(arguments, ensure_ascii=False))
 
     # Tool implementations ---------------------------------------------------------
+    def check_cli(self, name, arguments):
+        from p4vasp.ai import cli_tools
+        if name in cli_tools.SPECS:
+            try:
+                cli_tools.check_paths(name, self.folder, arguments)
+            except cli_tools.CliError as error:
+                raise ToolError(str(error)) from None
+
     def run_cli(self, name, arguments):
         from p4vasp.ai import cli_tools
         try:
             return cli_tools.run(name, self.folder, arguments)
         except cli_tools.CliError as error:
+            raise ToolError(str(error)) from None
+
+    def _input(self, function, *args, **kwargs):
+        from p4vasp.ai.input_tools import InputError
+        try:
+            return function(*args, **kwargs)
+        except InputError as error:
             raise ToolError(str(error)) from None
 
     def find_functions(self, query):

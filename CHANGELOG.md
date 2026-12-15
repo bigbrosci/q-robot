@@ -30,6 +30,15 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.5.0] - 2026-12-15
+
+Ask the AI assistant to "generate the input files": it analyzes the POSCAR and writes INCAR, KPOINTS and POTCAR after you check them on one card (user request 2026-12-15). 对 AI 助手说“生成输入文件”：它分析 POSCAR，你在一张卡片上核对后写入 INCAR、KPOINTS 和 POTCAR（用户 2026-12-15 要求）。
+
+- New: AI tools `analyze_structure` (composition, cell, bulk/slab/wire/molecule from the vacuum, fixed atoms, magnetic and DFT+U candidates, suggested k-point grid and INCAR presets), `list_incar_presets` and `write_vasp_inputs` (INCAR from the INCAR generator, Gamma-centred KPOINTS, POTCAR from the local library; never overwrites, can write into a new folder with a copy of the structure). Shared `lib/p4vasp/input_advice.py` (pure-Python POSCAR reader) and `lib/p4vasp/ai/input_tools.py`.
+  新增：AI 工具 `analyze_structure`（成分、晶胞、按真空判断体相/表面/线/分子、固定原子、磁性和 DFT+U 候选、建议的 k 点网格和 INCAR 预设）、`list_incar_presets`、`write_vasp_inputs`（INCAR 来自 INCAR 生成器，Gamma 中心 KPOINTS，POTCAR 来自本机库；不覆盖文件，可写入新文件夹并复制结构）。共用 `lib/p4vasp/input_advice.py`（纯 Python 读 POSCAR）和 `lib/p4vasp/ai/input_tools.py`。
+- Change: a file-writing tool request with a bad path or an existing output is refused before the card appears; the card scrolls long previews so Run and Ignore stay visible.
+  改进：路径错误或输出已存在的写文件请求在弹卡片前就被拒绝；卡片中的长预览可滚动，Run/Ignore 始终可见。
+
 ## [1.4.0] - 2026-12-15
 
 The AI assistant can run p4vasp functions for you (first batch, user request 2026-12-15: every function of the interface should have a tool). AI 助手可以替你运行 p4vasp 功能（第 1 批；用户 2026-12-15 要求界面上的每个功能都有对应工具）。

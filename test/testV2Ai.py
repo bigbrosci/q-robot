@@ -235,6 +235,22 @@ if scientific_python('ase') is not None:
             break
     check((first/'POSCAR_222').is_file(), 'supercell not written')
     check(panel.confirm_button.get_label() == tr('Run') or not panel.card.get_visible(), 'card state')
+    # Generate input files: one card with INCAR, KPOINTS and the POTCAR order.
+    script[:] = [calls(('analyze_structure', {})),
+                 calls(('write_vasp_inputs', {'presets': ['PBE', 'Bulk', 'Opt'], 'directory': 'inputs'})), text('Done.')]
+    ask('生成输入文件')
+    check(panel.conversation.pending is not None and panel.card.get_visible(), 'inputs card not shown')
+    body = panel.card_body.get_text()
+    check('--- INCAR ---' in body and 'ISIF = 3' in body and 'POTCAR: Cu' in body, body)
+    check(panel.confirm_button.get_mapped(), 'Run button pushed out of the window')
+    pump(.3)
+    screenshot(window, SHOTS/'ai_inputs_card.png')
+    panel.confirm_button.emit('clicked')
+    for _ in range(600):
+        pump(.05)
+        if not panel.conversation.busy:
+            break
+    check((first/'inputs'/'INCAR').is_file() and (first/'inputs'/'KPOINTS').is_file(), 'inputs not written')
 else:
     print('SKIP p4v supercell (no science Python)', flush=True)
 

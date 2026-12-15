@@ -134,7 +134,10 @@ class AiPanel(Gtk.Box):
         self.confirm_button.connect('clicked', lambda *_: self.answer(True))
         buttons.append(self.ignore_button)
         buttons.append(self.confirm_button)
-        for widget in (self.card_title, self.card_body, buttons):
+        # a long preview (generated INCAR) scrolls inside the card; the buttons stay visible
+        self.card_scroller = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True,
+                                                max_content_height=160, child=self.card_body)
+        for widget in (self.card_title, self.card_scroller, buttons):
             self.card.append(widget)
         self.append(self.card)
 

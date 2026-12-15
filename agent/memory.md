@@ -1,6 +1,13 @@
 # p4vasp maintenance memory
 
-Last updated: 2026-12-15 (gtk4 branch: merged 1.4.0 AI assistant tools batch 1 with the V2 Ctrl+K adapter gtk4/ai_window.py, see doc/ai-tools-zh.md; merged 1.3.1 install/install-ai.sh for the cloud AI assistant on Linux/macOS, V2 hint synced, see update_2026_12_15.md; earlier: merged p4vasp-py3 1.1.1 SWIG ownership crash fix and 1.1.0 interface language; V2 to get the same language support, user decision 2026-12-14; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+Last updated: 2026-12-15 (gtk4 branch: merged 1.5.0 AI "generate input files"; merged 1.4.0 AI assistant tools batch 1 with the V2 Ctrl+K adapter gtk4/ai_window.py, see doc/ai-tools-zh.md; merged 1.3.1 install/install-ai.sh for the cloud AI assistant on Linux/macOS, V2 hint synced, see update_2026_12_15.md; earlier: merged p4vasp-py3 1.1.1 SWIG ownership crash fix and 1.1.0 interface language; V2 to get the same language support, user decision 2026-12-14; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+
+## 1.5.0（2026-12-15）：AI 生成输入文件
+
+- 用户 12-15：“在界面窗口给大模型说：生成输入文件。大模型会分析 poscar，然后生成 INCAR，Kpoints，POTCAR。”
+- 共用：`lib/p4vasp/input_advice.py`（纯 Python POSCAR 读取、真空/类型判断、k 点、建议预设）、`ai/input_tools.py`（`analyze_structure`、`list_incar_presets`、`write_vasp_inputs`，`plan/preview`）；`ai/tools.py` 的 `Tool.preview`，写文件工具在卡片前先检查（`check_cli`/preview）。
+- V1：`gtk3/ai_assistant.py` 卡片正文放进最高 160 px 的滚动区（INCAR 预览曾把窗口撑出屏幕，截图发现）。V2：`gtk4/ai_panel.py` 同样（`card_scroller`），`testV2Ai` 加生成输入文件检查和截图 ai_inputs_card.png。
+- 测试：`testAITools` 13 项、`testAiToolsGtk` 4 PASS（生成输入文件卡片截图检查）、`testAiAssistantGtk`、`testAIAssistant`、`testI18n`（云端 Linux，Xvfb :91，2026-12-15）。真实模型未核验。
 
 ## 1.4.0（2026-12-15）：AI 助手工具第 1 批
 
