@@ -30,6 +30,13 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.13.5] - 2026-12-15
+
+Acknowledgment updated. 致谢名单更新。
+
+- **About › Acknowledgment**: added the donations of 陈昌磊 (50元, 2026-05-24) and 景丘拼图; the dates of 豁豁的喔喔, 我是骄傲的摩羯 and of 龙龙龙's suggestion are now filled in (2026-12-15). Thank you!
+  **About › Acknowledgment**：新增陈昌磊（50元，2026-05-24）和景丘拼图的赞赏；补上豁豁的喔喔、我是骄傲的摩羯的赞赏日期以及龙龙龙建议的日期（2026-12-15）。谢谢！
+
 ## [1.13.4] - 2026-12-15
 
 Settings › General as a table (user request 2026-12-15). Settings › General 改成表格式（用户 2026-12-15 要求）。
