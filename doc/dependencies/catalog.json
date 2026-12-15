@@ -37,6 +37,7 @@
   ],
   "tools": [
     {"id":"native-build","kind":"build","purpose":"Compiler, SWIG, Python headers/config, pkg-config and platform make (no FLTK since V2 stage 5 batch 2)","sources":["install/build-unix-py3.sh","install/ubuntu-bootstrap.sh","install/macos-bootstrap.sh"]},
+    {"id":"python-venv","kind":"runtime","purpose":"Creates the isolated science environment (.venv-science) that the Linux/macOS installer sets up by default since 1.15.0","platform_packages":{"ubuntu-debian":"python3-venv","macos-homebrew":"included with Homebrew python"},"sources":["install/ubuntu-bootstrap.sh","install/finish-install.sh","install/install-science.sh"]},
     {"id":"packaging-update","kind":"build","purpose":"Git, Bash, pip/venv, PyInstaller; PowerShell for Windows orchestration/replay","sources":["install/windows/update_build.py","install/package-windows.sh","lib/p4vasp/render_recipe.py"]},
     {"id":"api-docs","kind":"development","purpose":"epydoc/doxygen belong to historical API generation, not GUI startup","sources":["doc/Makefile"]}
   ],

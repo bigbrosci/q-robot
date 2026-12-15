@@ -7,6 +7,7 @@ INSTALL_DEPS=1
 BUILD_EXT=1
 LAUNCH=1
 CONFIGURE_SHELL=1
+SCIENCE=1   # set up .venv-science (ASE, RDKit, pymatgen) when missing
 APP_ARGS=()
 
 usage() {
@@ -37,10 +38,12 @@ while (($#)); do
             BUILD_EXT=0
             LAUNCH=0
             CONFIGURE_SHELL=0
+            SCIENCE=0
             ;;
         --build-only)
             INSTALL_DEPS=0
             LAUNCH=0
+            SCIENCE=0
             ;;
         --no-launch)
             LAUNCH=0

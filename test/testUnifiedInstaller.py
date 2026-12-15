@@ -19,7 +19,7 @@ class UnifiedInstallerTest(unittest.TestCase):
         shutil.copy(ROOT / 'install' / 'install.sh', self.root / 'install')
         for backend in ('ubuntu', 'macos'):
             (self.root / 'install' / (backend + '-bootstrap.sh')).write_text(
-                "printf 'BACKEND:%s\\n' " + backend + "\nprintf '<%s>\\n' \"$@\"\nexit \"${BACKEND_EXIT:-0}\"\n")
+                "printf 'BACKEND:%s\\n' " + backend + "\nprintf '<%s>\\n' \"$@\"\nprintf 'SKIP_SCIENCE=%s\\n' \"${P4VASP_SKIP_SCIENCE:-0}\"\nexit \"${BACKEND_EXIT:-0}\"\n")
         uname = self.root / 'bin/uname'
         uname.write_text('#!/bin/sh\nprintf "%s\\n" "$TEST_KERNEL"\n')
         uname.chmod(0o755)
@@ -61,6 +61,14 @@ class UnifiedInstallerTest(unittest.TestCase):
     def test_arguments(self):
         result = self.run_installer(args=('--build-only', '--', 'a path/POSCAR', '--help', '$(false)'))
         self.assertIn('<--skip-apt>\n<--build-only>\n<-->\n<a path/POSCAR>\n<--help>\n<$(false)>', result.stdout)
+
+    def test_skip_science(self):
+        """Science environment: installed by default, --skip-science turns it off (1.15.0)."""
+        self.assertIn('SKIP_SCIENCE=0', self.run_installer(args=('--no-launch',)).stdout)
+        result = self.run_installer(args=('--skip-science', '--no-launch'))
+        self.assertIn('SKIP_SCIENCE=1', result.stdout)
+        self.assertNotIn('<--skip-science>', result.stdout)
+        self.assertIn('--skip-science', self.run_installer(args=('--help',)).stdout)
 
     def test_dry_run_and_help(self):
         for args in (('--dry-run',), ('--help',)):
