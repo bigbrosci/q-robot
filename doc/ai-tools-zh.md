@@ -38,9 +38,25 @@
 - `ai/interface.py`：窗口工具的接口和 `in_main_thread`。
 - `ai/tools.py`：`ToolBox` 汇总这些工具，`describe()` 给出确认卡片上显示的命令。
 - V1 适配器：`gtk3/ai_window.py`（`MenuWindow`），id 是菜单的英文路径，如 `Settings › General`。
-- V2 适配器：`gtk4/ai_panel.py`（Ctrl+K 功能表）。
+- V2 适配器：`gtk4/ai_window.py`（`CommandWindow`，Ctrl+K 功能表，id 为“分组 › 名称”）。
 
 测试：`test/testAITools.py`（真实运行 p4v 命令，需 `P4VASP_SCIENCE_PYTHON`）、`test/testAiToolsGtk.py`（V1 窗口）、`test/testV2Ai.py`（V2 窗口）。
+
+## 第 2 批（1.5.0）：生成输入文件
+
+对助手说“生成输入文件”时，它会先分析 POSCAR，再在一张卡片上同时预览 INCAR、KPOINTS 和 POTCAR 顺序。点 **Run** 后一次写好。
+
+| 工具 | 作用 | 写文件 |
+|---|---|---|
+| `analyze_structure` | 成分、晶胞、体相/表面/线/分子（真空方向，≥5 Å 空层）、固定原子、磁性和 DFT+U 候选元素、建议的 k 点网格和 INCAR 预设 | 否 |
+| `list_incar_presets` | INCAR 生成器的全部预设及其参数（Settings 中可改） | 否 |
+| `write_vasp_inputs` | INCAR（与 INCAR 页面同一生成器：标准段 + 预设 + 自定义参数）、Gamma 中心 KPOINTS、POTCAR（本机库），卡片先显示全部内容 | 是 |
+
+- 代码：分析在共用的 `lib/p4vasp/input_advice.py`（纯 Python 读 POSCAR，不需要 ASE 或原生扩展），工具在 `ai/input_tools.py`。
+- k 点：Gamma 中心，间距 0.25 Å⁻¹（VASP 约定，含 2π），真空方向取 1。选了 `MAGMOM` 预设时，按元素默认磁矩写入，不用生成器的 0 占位。
+- 已有 INCAR/KPOINTS/POTCAR 时拒绝写入，并请模型换一个新文件夹，结构会复制过去作为 POSCAR。没有 POTCAR 库时，其余文件照常写，结果里注明 POTCAR 未生成。
+- 所有写文件的工具都先检查路径、文件是否已存在和预设名，有问题直接报错，不弹卡片。
+- 这些只是起始设置，ENCUT、k 点、磁性和 U 值都需要用户自己核对和收敛测试。
 
 ## 之后的批次（计划，按用户需要调整）
 

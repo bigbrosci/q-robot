@@ -147,7 +147,13 @@ class AssistantPage(Gtk.Box):
         self.confirm_button.connect('clicked', lambda *_: self.answer(True))
         buttons.pack_end(self.confirm_button, False, False, 0)
         buttons.pack_end(self.ignore_button, False, False, 0)
-        for widget in (self.card_title, self.card_body, buttons):
+        # a long preview (generated INCAR) scrolls inside the card; the buttons stay visible
+        self.card_scroller = Gtk.ScrolledWindow()
+        self.card_scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        self.card_scroller.set_propagate_natural_height(True)
+        self.card_scroller.set_max_content_height(160)
+        self.card_scroller.add(self.card_body)
+        for widget in (self.card_title, self.card_scroller, buttons):
             inner.pack_start(widget, False, False, 0)
         self.card.add(inner)
         self.card.set_no_show_all(True)

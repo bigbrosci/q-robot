@@ -143,4 +143,24 @@ result = [m['content'] for m in seen[-1]['messages'] if m['role'] == 'tool'][-1]
 check('"ok": true' in result, result)
 check(any(k == 'note' and 'You applied: p4v supercell' in t for k, t in page.conversation.entries), page.conversation.entries)
 print('PASS p4v supercell after Run on the card')
+
+# Generate input files: one card shows INCAR, KPOINTS and the POTCAR order before writing.
+script[:] = [calls(('analyze_structure', {})),
+             calls(('write_vasp_inputs', {'presets': ['PBE', 'Bulk', 'Opt'], 'kpoints': [12, 12, 12],
+                                          'directory': 'inputs'})), text('Inputs written to inputs/.')]
+ask('Generate the input files')
+check(page.conversation.pending is not None and page.card.get_visible(), 'inputs card not shown')
+body = page.card_body.get_text()
+check('--- INCAR ---' in body and 'ISIF = 3' in body and '12 12 12' in body and 'POTCAR: Cu' in body, body)
+check(any('"kind": "bulk"' in m['content'] for m in seen[-1]['messages'] if m['role'] == 'tool'), 'analysis result')
+if os.environ.get('P4VASP_TEST_SHOT'):
+    pump(.5)
+    win = frame.root_window
+    Gdk.pixbuf_get_from_window(win.get_window(), 0, 0, win.get_allocated_width(), win.get_allocated_height()).savev(
+        os.environ['P4VASP_TEST_SHOT'].replace('.png', '-inputs.png'), 'png', [], [])
+page.confirm_button.clicked()
+pump(60, until=lambda: not page.conversation.busy)
+check((first/'inputs'/'INCAR').is_file() and (first/'inputs'/'KPOINTS').is_file() and (first/'inputs'/'POSCAR').is_file(),
+      'inputs not written')
+print('PASS generate input files after Run on the card')
 os._exit(0)
