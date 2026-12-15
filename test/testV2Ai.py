@@ -218,6 +218,27 @@ check(sidebar['id'] in results[0] and results[1] == 'Opened %s.' % sidebar['id']
 check(json.loads(results[2])['sidebar'] == window.panel.get_visible_child_name() != 'ai', results[2])
 window.select_section('ai')
 pump(.3)
+# AI tools batch 3 (1.8.0): a number without a card, then a plot after Run on the card.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import analysis_fixtures
+analysis_fixtures.write_vasprun(first/'run')
+script[:] = [calls(('band_gap', {'source': 'run'})),
+             calls(('export_plot_png', {'plot': 'dos', 'source': 'run', 'output': 'dos.png', 'orbitals': 'd'})),
+             text('Gap 1.0 eV; DOS saved.')]
+ask('带隙多少？把 DOS 图存下来')
+check(panel.conversation.pending is not None and panel.card.get_visible(), 'plot card not shown')
+check(panel.card_body.get_text().startswith('p4v analyze plot dos run -o dos.png --orbitals d'), panel.card_body.get_text())
+check(any('"gap_eV": 1.0' in m['content'] for m in seen[-1]['messages'] if m['role'] == 'tool'), 'band gap result')
+check(not (first/'dos.png').exists(), 'plot written before confirming')
+pump(.3)
+screenshot(window, SHOTS/'ai_plot_card.png')
+panel.confirm_button.emit('clicked')
+for _ in range(1200):
+    pump(.05)
+    if not panel.conversation.busy:
+        break
+check((first/'dos.png').is_file(), 'plot not written')
+print('PASS band gap without a card, DOS PNG after Run on the card', flush=True)
 if scientific_python('ase') is not None:
     script[:] = [calls(('make_supercell', {'input': 'POSCAR', 'nx': 2, 'ny': 2, 'nz': 2, 'output': 'POSCAR_222'})),
                  text('Done.')]

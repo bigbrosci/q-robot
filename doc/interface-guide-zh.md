@@ -751,7 +751,7 @@ Linux/WSL的该窗口通过GLUT使用X11/GLX，需要有效DISPLAY及GLUT/GLU；
 - 助手只读当前计算文件夹中的 INCAR、KPOINTS、POSCAR、CONTCAR、OUTCAR、OSZICAR 和 vasprun.xml，从不读 POTCAR。
 - 助手建议修改 INCAR 时弹出卡片，**Apply change** 才写入（先备份为 `INCAR.before-ai`），**Ignore** 不改。
 - 每个计算文件夹一段对话，切换体系时切换对话；**New conversation** 清空当前文件夹的对话。
-- 1.4.0 起助手可以替你运行 p4vasp 功能：例如“把受力最小的一步存成 POSCAR”“做 2×2×1 超胞”“用 EMT 预优化”“打开 DOS 页面”。会写文件的操作先显示要运行的命令，点 **Run** 才执行，不覆盖已有文件。1.5.0 起说“生成输入文件”，助手会分析 POSCAR 并在一张卡片上预览 INCAR、KPOINTS 和 POTCAR，点 **Run** 后写入。工具清单和后续计划见 [AI 助手的工具](ai-tools-zh.md)。
+- 1.4.0 起助手可以替你运行 p4vasp 功能：例如“把受力最小的一步存成 POSCAR”“做 2×2×1 超胞”“用 EMT 预优化”“打开 DOS 页面”。会写文件的操作先显示要运行的命令，点 **Run** 才执行，不覆盖已有文件。1.5.0 起说“生成输入文件”，助手会分析 POSCAR 并在一张卡片上预览 INCAR、KPOINTS 和 POTCAR，点 **Run** 后写入。1.8.0 起可以直接问计算结果：带隙、d 带中心、功函数、是否收敛、虚频和零点能、热力学修正，也可以让它把 DOS、能带、收敛曲线或平面平均势存成 PNG（先弹卡片确认）。工具清单和后续计划见 [AI 助手的工具](ai-tools-zh.md)。
 
 ## 启动结构预览
 

@@ -60,6 +60,14 @@ def screenshot(widget, path):
         if node is not None:
             break
         pump(.1)
+    if node is None:
+        import os
+        if os.environ.get('GDK_BACKEND') == 'broadway':
+            # Known: under Broadway a separate dialog (e.g. Settings) can stay without a render node
+            # although it is mapped; the checks still run, only this picture is skipped (X11 takes it).
+            print('SKIP screenshot %s: nothing rendered under Broadway' % path, flush=True)
+            return w, h
+        raise AssertionError('screenshot: %s rendered nothing (%dx%d)' % (type(widget).__name__, w, h))
     texture = widget.get_native().get_renderer().render_texture(node, None)
     texture.save_to_png(str(path))
     return w, h

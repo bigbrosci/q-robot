@@ -129,9 +129,82 @@ SPECS = {
                    *(['--fmax', str(a['fmax'])] if 'fmax' in a else []),
                    *(['--steps', str(a['steps'])] if 'steps' in a else []),
                    *(['--cell'] if a.get('relax_cell') else [])], 3600),
+    # Batch 3 (1.8.0): analysis of finished runs, p4v analyze (lib/p4vasp/analysis_cli.py).
+    'band_gap': (
+        'Band gap of a finished run from vasprun.xml: gap, direct or indirect, VBM and CBM energies and their '
+        'k-points, per spin when spin-polarized. Read only.',
+        {'source': _p('string', 'vasprun.xml or its folder; default the calculation folder')},
+        (), False, ('source',), (),
+        lambda a: ['analyze', 'bands', a.get('source') or '.'], 300),
+    'dos_summary': (
+        'DOS of a finished run (vasprun.xml, or DOSCAR with POSCAR beside it): Fermi level and DOS at E_F; with atoms or elements also the band '
+        'centre, width, filling and upper edge of the chosen orbitals (d-band centre), as on the DOS page. Read only.',
+        {'source': _p('string', 'vasprun.xml, DOSCAR or their folder; default the calculation folder'),
+         'atoms': _p('string', '1-based atom numbers or ranges, e.g. "1-4,9"'),
+         'elements': _p('string', 'element symbols instead of atoms, e.g. "Pt" or "Pt,Ni"'),
+         'orbitals': _p('string', 's, p, d, f or components such as dxy,dyz; default d'),
+         'spin': _p('string', 'spin channels', enum=['both', 'up', 'down']),
+         'emin': _p('number', 'lower energy limit relative to E_F in eV; default the full range'),
+         'emax': _p('number', 'upper energy limit relative to E_F in eV; default the full range')},
+        (), False, ('source',), (),
+        lambda a: ['analyze', 'dos', a.get('source') or '.',
+                   *[x for k in ('atoms', 'elements', 'orbitals', 'spin') if a.get(k) for x in ('--'+k, str(a[k]))],
+                   *[x for k in ('emin', 'emax') if k in a for x in ('--'+k, str(a[k]))]], 300),
+    'work_function': (
+        'Work function of a slab from LOCPOT: vacuum level (maximum of the plane-averaged potential), Fermi level '
+        'from vasprun.xml or OUTCAR beside it, and their difference. Read only.',
+        {'source': _p('string', 'LOCPOT or its folder; default the calculation folder'),
+         'axis': _p('string', 'surface normal', enum=['X', 'Y', 'Z'])},
+        (), False, ('source',), (),
+        lambda a: ['analyze', 'workfunction', a.get('source') or '.', '--axis', a.get('axis') or 'Z'], 300),
+    'convergence_summary': (
+        'Ionic convergence of a run (vasprun.xml): energy and maximum force per step, force on free coordinates, '
+        'and whether EDIFFG in INCAR is met; optionally the force on chosen atoms. Read only.',
+        {'source': _p('string', 'vasprun.xml or its folder; default the calculation folder'),
+         'atoms': _p('string', '1-based atom numbers or ranges to report separately')},
+        (), False, ('source',), (),
+        lambda a: ['analyze', 'convergence', a.get('source') or '.', *(['--atoms', a['atoms']] if a.get('atoms') else [])], 300),
+    'vibration_summary': (
+        'Frequencies of a VASP frequency run (OUTCAR with IBRION 5-8): all modes in cm-1 (imaginary as negative), '
+        'imaginary modes, zero-point energy. Read only.',
+        {'source': _p('string', 'OUTCAR or its folder; default the calculation folder')},
+        (), False, ('source',), (),
+        lambda a: ['analyze', 'vibrations', a.get('source') or '.'], 300),
+    'thermochemistry': (
+        'Thermal corrections from a frequency run: harmonic (adsorbates: ZPE, U, S, F) or ideal gas (molecules: '
+        'ZPE, H, S, G at the pressure). Imaginary modes are excluded; for the ideal gas the lowest real modes are '
+        'treated as translations/rotations. Read only.',
+        {'source': _p('string', 'OUTCAR or its folder; default the calculation folder'),
+         'model': _p('string', 'harmonic for adsorbates/solids, gas for free molecules', enum=['harmonic', 'gas']),
+         'temperature': _p('number', 'K'), 'pressure': _p('number', 'Pa, gas only; default 101325'),
+         'geometry': _p('string', 'gas only', enum=['monatomic', 'linear', 'nonlinear']),
+         'spin': _p('number', 'total spin S of the molecule, gas only; default 0'),
+         'symmetry': _p('integer', 'rotational symmetry number, gas only; default 1'),
+         'energy': _p('number', 'electronic energy in eV to add (else corrections only)'),
+         'use_outcar_energy': _p('boolean', 'add the electronic energy read from OUTCAR')},
+        ('model', 'temperature'), False, ('source',), (),
+        lambda a: ['analyze', 'thermo', a.get('source') or '.', '--model', a['model'], '--temperature', str(a['temperature']),
+                   *[x for k in ('pressure', 'geometry', 'spin', 'symmetry', 'energy') if k in a for x in ('--'+k, str(a[k]))],
+                   *(['--outcar-energy'] if a.get('use_outcar_energy') else [])], 300),
+    'export_plot_png': (
+        'Save a plot of a finished run as a new PNG: dos (total and per element, optionally one orbital shell), '
+        'bands (band structure along the KPOINTS path), convergence (energy and force per step) or workfunction '
+        '(plane-averaged LOCPOT with vacuum and Fermi levels).',
+        {'plot': _p('string', 'what to plot', enum=['dos', 'bands', 'convergence', 'workfunction']),
+         'source': _p('string', 'vasprun.xml or folder (LOCPOT or folder for workfunction)'),
+         'output': _p('string', PATH_OUT + ' (.png)'),
+         'emin': _p('number', 'energy window below E_F in eV (dos -10, bands -4)'),
+         'emax': _p('number', 'energy window above E_F in eV (dos 5, bands 4)'),
+         'orbitals': _p('string', 'dos only: s, p, d or f projections per element'),
+         'axis': _p('string', 'workfunction only', enum=['X', 'Y', 'Z']),
+         'title': _p('string', 'plot title')},
+        ('plot', 'source', 'output'), True, ('source',), ('output',),
+        lambda a: ['analyze', 'plot', a['plot'], a['source'], '-o', a['output'],
+                   *[x for k in ('emin', 'emax', 'orbitals', 'axis', 'title') if k in a and a[k] not in (None, '')
+                     for x in ('--'+k, str(a[k]))]], 300),
 }
 JSON_COMMANDS = {'energy', 'structure', 'minforce', 'extract', 'supercell', 'unselect', 'sortz', 'bulk',
-                 'potcar', 'relax'}
+                 'potcar', 'relax', 'analyze'}
 
 
 def p4v_command():

@@ -58,11 +58,30 @@
 - 所有写文件的工具都先检查路径、文件是否已存在和预设名，有问题直接报错，不弹卡片。
 - 这些只是起始设置，ENCUT、k 点、磁性和 U 值都需要用户自己核对和收敛测试。
 
+## 第 3 批（1.8.0）：分析与出图
+
+对助手说“带隙多少”“Pt 的 d 带中心”“功函数”“收敛了吗”“有没有虚频”“300 K 的自由能修正”“把能带图存下来”时，它调用下面的工具，数值来自文件，不靠模型估计。
+
+| 工具 | 返回 | 写文件 | 对应 |
+|---|---|---|---|
+| `band_gap` | 带隙、直接/间接、VBM/CBM 能量和 k 点，自旋分开 | 否 | `p4v analyze bands` |
+| `dos_summary` | E_F、E_F 处 DOS；给出原子或元素时还有所选轨道的带中心、宽度、占据和上边缘（d 带中心） | 否 | `p4v analyze dos`（带中心同 DOS 页） |
+| `work_function` | 真空能级、E_F、功函数，两侧真空不同时给出提醒 | 否 | `p4v analyze workfunction`（同 Local potential） |
+| `convergence_summary` | 各步能量与最大力、可动自由度上的力、是否满足 EDIFFG，可单看指定原子 | 否 | `p4v analyze convergence` |
+| `vibration_summary` | 全部频率（虚频为负）、虚频列表、零点能 | 否 | `p4v analyze vibrations`（同振动页） |
+| `thermochemistry` | 谐振子（吸附物）或理想气体（分子）的 ZPE、U/H、S、F/G 修正 | 否 | `p4v analyze thermo` |
+| `export_plot_png` | DOS、能带、收敛曲线、平面平均势的 PNG | 是（先弹卡片） | `p4v analyze plot` |
+
+- 代码：命令 `lib/p4vasp/analysis_cli.py`；vasprun.xml 轻量读取 `lib/p4vasp/vasprun_light.py`（标准库，跳过 `<projected>`）；出图 `lib/p4vasp/plot_png.py`（只用 cairo）。工具定义在 `ai/cli_tools.py`，和前两批一样在子进程中运行 `p4v`，V1、V2 共用。
+- 带中心需要科学环境中的 pymatgen，频率和热力学需要 ASE；Windows 安装包由自带的模型 worker 提供。其余只读 vasprun.xml、DOSCAR 或 LOCPOT。
+- 系统提示要求模型凡是这些数值都调用工具，并说明单位和定义。
+- 测试：`test/testAnalysisTools.py`（合成 vasprun.xml、DOSCAR、LOCPOT、OUTCAR；带中心和频率部分需要科学环境）。
+
 ## 之后的批次（计划，按用户需要调整）
 
 第 1 批让 AI 能打开任意功能，但还不能替用户在页面里填参数。之后把常用页面做成带参数的工具，逻辑放进共用模块，两版一起加：
 
 1. 结构显示与选择：按元素/编号/表达式选原子、隐藏/只显示、视角（top/front/side）、切换帧、测距离和角度。
 2. 建模：表面（Miller 指数、层数、真空、固定底层）、吸附（位点、分子）、NEB 插值、SMILES 分子、Materials Project 导入。
-3. 分析：DOS/PDOS 与 d 带中心、能带、功函数、收敛曲线、振动频率与热力学，返回数值并可导出图。
+3. ~~分析~~：已在第 3 批完成（1.8.0）。
 4. 输入文件：INCAR 模板、KPOINTS 生成、检查 INCAR/POSCAR/POTCAR 是否一致。
