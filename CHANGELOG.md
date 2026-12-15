@@ -30,6 +30,13 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.13.4] - 2026-12-15
+
+Settings › General as a table (user request 2026-12-15). Settings › General 改成表格式（用户 2026-12-15 要求）。
+
+- Changed: the section names (POTCAR, Structure display, Materials Project, Appearance) no longer take a row of their own. They sit in a left column spanning their rows, with the settings on the right and a line between sections, so the page is shorter.
+  改动：各部分名称（POTCAR、Structure display、Materials Project、Appearance）不再单独占一行，而是放在最左一列、跨越本部分的几行，设置内容在右侧，各部分之间有分隔线，页面更紧凑。
+
 ## [1.13.3] - 2026-12-15
 
 One more suggestion mark. 再加一个建议标记。
