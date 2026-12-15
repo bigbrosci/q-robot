@@ -47,6 +47,23 @@ class IncarApplet(Applet):
         choices = gtk.Box(orientation=gtk.Orientation.VERTICAL, spacing=8)
         choices.set_border_width(4)
         defaults = set()
+        # Standard sections first: the VASP basics (PREC, ENCUT, ALGO, NELM, EDIFF, IBRION, ISMEAR…).
+        from p4vasp import i18n
+        from p4vasp.incar_generator import section_label, section_tooltip, visible_sections
+        frame = gtk.Frame(label="Standard sections (VASP basics)")
+        sections = gtk.Box(orientation=gtk.Orientation.VERTICAL)
+        sections.set_border_width(6)
+        for name in visible_sections(self.config):
+            params = self.config["standard"][name]
+            check = gtk.CheckButton(label=section_label(name, params, i18n.tr))
+            check.get_child().set_line_wrap(True)
+            check.set_tooltip_text(section_tooltip(params))
+            check.set_active(False)
+            check.connect("toggled", self.refresh)
+            self.sections[name] = check
+            sections.pack_start(check, False, False, 0)
+        frame.add(sections)
+        choices.pack_start(frame, False, False, 0)
         for category, tasks in self.config["categories"].items():
             frame = gtk.Frame(label=category)
             grid = gtk.Grid(column_spacing=4, row_spacing=4)
@@ -61,19 +78,6 @@ class IncarApplet(Applet):
                 grid.attach(button, index % column_count, index // column_count, 1, 1)
             frame.add(grid)
             choices.pack_start(frame, False, False, 0)
-        frame = gtk.Frame(label="Standard sections")
-        sections = gtk.Box(orientation=gtk.Orientation.VERTICAL)
-        sections.set_border_width(6)
-        for name in self.config["standard"]:
-            if name in ("d_system", "d_lapack", "d_ncore", "d_write"):
-                continue
-            check = gtk.CheckButton(label=name[2:].title())
-            check.set_active(False)
-            check.connect("toggled", self.refresh)
-            self.sections[name] = check
-            sections.pack_start(check, False, False, 0)
-        frame.add(sections)
-        choices.pack_start(frame, False, False, 0)
         choices.pack_start(self.label("Reads the open POSCAR; MAGMOM/UJ values use data/incar/presets.json."), False, False, 0)
         columns.pack1(self.scrolled(choices), resize=False, shrink=False)
 

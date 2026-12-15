@@ -78,6 +78,16 @@ def main():
             summary=next(w for w in Gtk.Window.list_toplevels() if isinstance(w,PotcarSummary))
             summary.response(Gtk.ResponseType.CLOSE);(folder/'POTCAR').unlink()
             frame.xml.get_widget('astart p4vasp.applet.IncarApplet.IncarApplet').emit('clicked');pump()
+            incar=frame.embedded_applet
+            labels=[incar.sections[key].get_label() for key in ('d_start','d_elec','d_ionic','d_ismear')]
+            assert 'ALGO' in labels[1] and 'NELM' in labels[1] and labels[1].startswith('Electronic steps'), labels
+            # Standard sections are the first frame of the presets column (VASP basics first).
+            column=incar.sections['d_elec'].get_parent().get_parent().get_parent()
+            assert column.get_children()[0].get_label()=='Standard sections (VASP basics)'
+            incar.sections['d_elec'].set_active(True);pump()
+            text=incar.preview.get_buffer().get_property('text')
+            assert 'ALGO = F' in text and 'NELM = 100' in text, text
+            incar.sections['d_elec'].set_active(False);pump()
             frame.embedded_applet.potcar_button.clicked();pump()
             dialog=next(w for w in Gtk.Window.list_toplevels() if isinstance(w,PotcarDialog))
             assert dialog.species==['Cu','O','Cu']

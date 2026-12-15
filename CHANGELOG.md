@@ -30,6 +30,12 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.14.1] - 2026-12-15
+
+### Changed / 变更
+- INCAR generator: the standard sections now come first, titled “Standard sections (VASP basics)”, and each one lists all of its tags. For example, “Electronic steps: ISPIN, ENCUT, NELM, EDIFF, LREAL, ALGO” replaces “Elec”, so ALGO and NELM are easy to find. The preview headings use the same names.
+  INCAR 生成器：标准部分移到最上面，标题为“Standard sections (VASP basics)”，每项列出全部参数。例如“Electronic steps: ISPIN, ENCUT, NELM, EDIFF, LREAL, ALGO”代替原来的“Elec”，ALGO、NELM 一眼可见。预览中的小标题也用同样的名字。
+
 ## [1.14.0] - 2026-12-15
 
 ### Added / 新增

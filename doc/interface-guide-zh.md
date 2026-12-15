@@ -113,7 +113,7 @@ Show的Shift＋左键框选属于结构编辑功能，振动预览不增加框�
 | Show | 显示结构及相关结构信息 |
 | Control | 调整模型视角、显示复制、球半径等 |
 | Build / Edit → Builder | 编辑晶格、原子坐标和选择性动力学标记 |
-| INCAR / Edit → INCAR generator | 按预设和自定义参数生成 INCAR |
+| INCAR / Edit → INCAR generator | 按预设和自定义参数生成 INCAR。最上面的 **Standard sections (VASP basics)** 是 VASP 基本参数，每项后列出全部 tag：Start-up（PREC、ISTART、ICHARG、GGA）、**Electronic steps**（ISPIN、ENCUT、NELM、EDIFF、LREAL、ALGO）、Ionic steps（EDIFFG、NSW、IBRION、POTIM、ISIF、ISYM）、Smearing（ISMEAR、SIGMA），默认不勾；要改数值（如 `ALGO = Normal`、`NELM = 200`）写在右侧 Custom parameters，自定义值优先 |
 | Models | 单原子、气相、体相、表面、吸附建模和 NEB 图像插值（见 [neb-zh.md](neb-zh.md)） |
 | Help（左侧最下） | 使用说明：鼠标与键盘操作、从终端打开文件、命令行工具（p4v energy 等，可一键 Copy）、bin/ 与 install/ 脚本 |
 | Analysis（左侧按钮 / 顶部菜单） | 结果分析统一入口：DOS+bands、收敛、Vibrations、STM 等（见下） |

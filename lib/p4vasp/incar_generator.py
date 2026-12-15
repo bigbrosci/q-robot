@@ -4,6 +4,27 @@ import re
 
 
 
+# Standard blocks shown in both interfaces, with every tag they set listed in the label
+# (user feedback 2026-12-15: ALGO and NELM were hidden behind “Elec”).
+SECTION_NAMES = {"d_start": "Start-up", "d_elec": "Electronic steps", "d_ionic": "Ionic steps",
+                 "d_ismear": "Smearing"}
+HIDDEN_SECTIONS = ("d_system", "d_lapack", "d_ncore", "d_write")   # offered as System presets instead
+
+
+def visible_sections(config):
+    """Standard sections offered as switches, in file order."""
+    return [key for key in config["standard"] if key not in HIDDEN_SECTIONS]
+
+
+def section_label(key, params, tr=lambda text: text):
+    """“Electronic steps: ISPIN, ENCUT, NELM, EDIFF, LREAL, ALGO” (name translated, tags as in VASP)."""
+    return "%s: %s" % (tr(SECTION_NAMES.get(key, key.removeprefix("d_").title())), ", ".join(params))
+
+
+def section_tooltip(params):
+    return "\n".join("%s = %s" % item for item in params.items())
+
+
 def load_presets():
     from p4vasp.resource_data import ResourceStore, validate
     return validate('incar', ResourceStore().read('incar')[0])
@@ -70,7 +91,7 @@ def generate_incar(config, selected, sections, custom_text="", species=(), syste
     groups = []
     for section in sections:
         if section != "d_system":
-            groups.append(("Standard: " + section.removeprefix("d_").title(),
+            groups.append(("Standard: " + SECTION_NAMES.get(section, section.removeprefix("d_").title()),
                            config["standard"][section]))
     categories = config["categories"]
     for category in [key for key in categories if key != "Tasks"] + ["Tasks"]:
