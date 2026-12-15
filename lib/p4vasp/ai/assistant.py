@@ -10,6 +10,7 @@ class Reply:
     text: str
     tool_calls: list = field(default_factory=list)   # (name, arguments, is_error)
     error: str = ''                                   # shown instead of text when set
+    written: list = field(default_factory=list)       # files the tools wrote (relative to the folder)
 
 
 class Assistant:
@@ -27,8 +28,15 @@ class Assistant:
     def ask(self, text):
         if not self.settings.enabled:
             return Reply('', error='The AI assistant is off. Turn it on in Settings.')
+        start = len(self.toolbox.written)
         try:
             answer, calls = self.provider.ask(text, self.toolbox, self.confirm)
         except ProviderError as error:
-            return Reply('', error=str(error))
-        return Reply(answer, calls)
+            return Reply('', error=str(error), written=self._written(start))
+        return Reply(answer, calls, written=self._written(start))
+
+    def _written(self, start):
+        paths = []
+        for group in self.toolbox.written[start:]:
+            paths.extend(p for p in group if p not in paths)
+        return paths

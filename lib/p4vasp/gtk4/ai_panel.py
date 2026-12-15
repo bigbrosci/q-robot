@@ -4,8 +4,11 @@ The assistant itself is p4vasp.ai (no GTK): tools read the calculation's files, 
 functions and open Ctrl+K functions (gtk4/ai_window.py); tools that change files run only
 after the user confirms them on the card (the command is shown; Run / Ignore).
 
-- One conversation per calculation folder (the folder of the current tab, or of the
-  calculation an analysis tab belongs to); switching tabs switches conversation.
+- Conversations per calculation folder (the folder of the current tab, or of the
+  calculation an analysis tab belongs to); switching tabs switches folder. A folder can
+  hold several (p4vasp.ai.chats, shared with 1.x): the Conversation list switches, + starts
+  one and keeps the earlier ones, the bin deletes one.
+- Files a tool wrote are listed under the answer (Reply.written).
 - ask() blocks, so it runs in a worker thread; the reply comes back with
   GLib.idle_add. confirm(tool, arguments) is called in that worker: it shows a
   "pending change" card in the panel and waits until the user confirms or ignores
@@ -24,6 +27,7 @@ import threading
 from p4vasp.gtk4 import Adw, GLib, Gtk
 from p4vasp.gtk4.model_panel import caption
 from p4vasp.i18n import tr
+from p4vasp.ai.chats import Conversation, FolderChats  # noqa: F401 (shared with 1.x)
 
 PROVIDER_NAMES = (('anthropic', tr('Cloud: Claude')), ('ollama', tr('Local: Ollama')))
 TOOL_NOTES = {'list_calculation_files': tr('Listed the calculation files'), 'read_vasp_file': tr('Read the file %s'),
@@ -68,18 +72,6 @@ def describe(settings):
     return '%s · %s' % (name, settings.model)
 
 
-class Conversation:
-    """One calculation folder: the assistant (made on the first question) and what the panel shows."""
-
-    def __init__(self, folder):
-        self.folder = folder
-        self.assistant = None
-        self.made_with = None   # settings the assistant was made with
-        self.entries = []       # (kind, text): 'user', 'assistant', 'tool', 'error', 'note'
-        self.busy = False
-        self.pending = None     # dict(tool, arguments, event, answer) while a change waits
-
-
 class AiPanel(Gtk.Box):
     provider_factory = None  # tests: callable(settings) -> provider (no network)
 
@@ -89,7 +81,9 @@ class AiPanel(Gtk.Box):
         self.window = window
         from p4vasp.gtk4.ai_window import CommandWindow
         self.commands = CommandWindow(window)   # Ctrl+K functions and window state as AI tools
-        self.conversations = {}
+        self.conversations = {}   # calculation folder -> FolderChats
+        self.chats = None
+        self.syncing = False
         self.conversation = None
         title = Gtk.Label(label=tr('AI assistant'), xalign=0)
         title.add_css_class('title-3')
@@ -113,6 +107,18 @@ class AiPanel(Gtk.Box):
         self.state = caption('')
         self.state.set_selectable(True)
         self.append(self.state)
+
+        chats = Gtk.Box(spacing=6)
+        chats.append(Gtk.Label(label=tr('Conversation')))
+        self.chooser = Gtk.DropDown(hexpand=True, tooltip_text=tr('Earlier conversations of this calculation folder stay here while p4vasp runs'))
+        self.chooser.connect('notify::selected', lambda *_: self.choose(self.chooser.get_selected()))
+        self.new_button = Gtk.Button(icon_name='list-add-symbolic', tooltip_text=tr('New conversation; earlier ones stay in the list'))
+        self.new_button.connect('clicked', lambda *_: self.new_conversation())
+        self.delete_button = Gtk.Button(icon_name='user-trash-symbolic', tooltip_text=tr('Delete this conversation'))
+        self.delete_button.connect('clicked', lambda *_: self.delete_conversation())
+        for widget in (self.chooser, self.new_button, self.delete_button):
+            chats.append(widget)
+        self.append(chats)
 
         self.transcript = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_top=4, margin_bottom=4)
         self.scroller = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER, child=self.transcript)
@@ -154,9 +160,6 @@ class AiPanel(Gtk.Box):
         line.append(self.send_button)
         self.append(line)
         extra = Gtk.Box(spacing=6)
-        self.new_button = Gtk.Button(label=tr('New conversation'), tooltip_text=tr('Forget this folder’s conversation'))
-        self.new_button.connect('clicked', lambda *_: self.new_conversation())
-        extra.append(self.new_button)
         self.summary_button = Gtk.Button(label=tr('Copy structure summary for AI…'), action_name='win.ai-summary', hexpand=True,
                                          tooltip_text=tr('Copy a summary of the current structure and paste it into any AI chat'))
         extra.append(self.summary_button)
@@ -194,10 +197,12 @@ class AiPanel(Gtk.Box):
         self.provider_row.set_selected([k for k, _ in PROVIDER_NAMES].index(settings.provider))
         self.syncing = False
         folder = self.folder()
-        conversation = self.conversations.setdefault(folder, Conversation(folder)) if folder else None
+        self.chats = self.conversations.setdefault(folder, FolderChats(folder)) if folder else None
+        conversation = self.chats.current if self.chats else None
         if conversation is not self.conversation:
             self.conversation = conversation
             self.show_entries()
+        self.fill_chooser()
         lines = []
         if not settings.enabled:
             lines.append(tr('Off. Turn it on above; nothing is sent until you ask.'))
@@ -223,10 +228,44 @@ class AiPanel(Gtk.Box):
         self.entry.set_sensitive(ready)
         self.send_button.set_sensitive(ready and bool(self.entry.get_text().strip()))
         self.new_button.set_sensitive(bool(conversation and conversation.entries))
+        self.delete_button.set_sensitive(bool(conversation and (conversation.entries or len(self.chats.items) > 1)))
+        self.chooser.set_sensitive(bool(self.chats))
         if conversation is not None and conversation.busy:
             self.spinner.start()
         else:
             self.spinner.stop()
+
+    # ---- conversations ---------------------------------------------------------------------
+    def fill_chooser(self):
+        self.syncing, was = True, self.syncing
+        try:
+            items = self.chats.items if self.chats else []
+            self.chooser.set_model(Gtk.StringList.new([c.title(tr('(empty)'))+(' …' if c.busy else '') for c in items]))
+            if self.conversation in items:
+                self.chooser.set_selected(items.index(self.conversation))
+        finally:
+            self.syncing = was
+
+    def choose(self, index):
+        if self.syncing or not self.chats or not 0 <= index < len(self.chats.items):
+            return
+        if self.chats.items[index] is not self.conversation:
+            self.chats.current = self.chats.items[index]
+            self.refresh()
+
+    def new_conversation(self):
+        if self.chats is None:
+            return
+        self.chats.new()
+        self.refresh()
+
+    def delete_conversation(self):
+        conversation = self.conversation
+        if conversation is None:
+            return
+        self._release(conversation)  # a question still running is answered into the deleted conversation
+        self.chats.delete(conversation)
+        self.refresh()
 
     # ---- transcript ---------------------------------------------------------------------
     def show_entries(self):
@@ -261,6 +300,8 @@ class AiPanel(Gtk.Box):
         conversation.entries.append((kind, text))
         if conversation is self.conversation:
             self._bubble(kind, text)
+            if kind == 'user':
+                self.fill_chooser()
 
     # ---- asking ---------------------------------------------------------------------------
     def make_assistant(self, conversation, settings):
@@ -303,17 +344,20 @@ class AiPanel(Gtk.Box):
     def _answered(self, conversation, assistant, reply, failure):
         conversation.busy = False
         if conversation.assistant is not assistant:
-            return GLib.SOURCE_REMOVE  # a new conversation was started meanwhile (or the window closed)
+            return GLib.SOURCE_REMOVE  # the conversation was deleted meanwhile (or the window closed)
         if failure is not None:
             self.add(conversation, 'error', tr('The assistant failed: %s') % failure)
         else:
             for name, arguments, is_error in reply.tool_calls:
                 self.add(conversation, 'tool', self.tool_note(name, arguments, is_error))
+            if getattr(reply, 'written', None):
+                self.add(conversation, 'note', tr('Saved in %s: %s') % (conversation.folder, ', '.join(reply.written)))
             if reply.error:
                 self.add(conversation, 'error', tr(reply.error))
             else:
                 self.add(conversation, 'assistant', reply.text or tr('(no text in the reply)'))
         if conversation is self.conversation:
+            self.fill_chooser()
             self.update_controls()
         return GLib.SOURCE_REMOVE
 
@@ -401,15 +445,6 @@ class AiPanel(Gtk.Box):
         self.show_pending()
         self.update_controls()
 
-    def new_conversation(self):
-        conversation = self.conversation
-        if conversation is None:
-            return
-        self._release(conversation)  # a question still running is answered into the old, dropped conversation
-        self.conversations[conversation.folder] = self.conversation = Conversation(conversation.folder)
-        self.show_entries()
-        self.refresh()
-
     @staticmethod
     def _release(conversation):
         conversation.assistant = None
@@ -418,5 +453,6 @@ class AiPanel(Gtk.Box):
             conversation.pending = None
 
     def shutdown(self):
-        for conversation in self.conversations.values():
-            self._release(conversation)
+        for chats in self.conversations.values():
+            for conversation in chats.items:
+                self._release(conversation)

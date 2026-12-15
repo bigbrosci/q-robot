@@ -239,6 +239,10 @@ class InputTools(unittest.TestCase):
         self.assertFalse(error, text)
         result = json.loads(text)
         self.assertEqual(result['written'][:3], ['INCAR', 'KPOINTS', 'POSCAR'])
+        # where they went: the folder and the paths, for the model to tell the user
+        self.assertEqual(result['folder'], str(self.folder.resolve()))
+        self.assertEqual(result['files_written'][:3], ['inputs/INCAR', 'inputs/KPOINTS', 'inputs/POSCAR'])
+        self.assertEqual(self.box.written[-1], result['files_written'])
         self.assertTrue('potcar_error' in result or result['written'][3:] == ['POTCAR'], result)
         self.assertEqual((self.folder/'inputs'/'POSCAR').read_text(), SLAB)
         self.assertIn('POTCAR: Fe O', self.asked[0][1])

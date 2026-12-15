@@ -30,6 +30,21 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.9.0] - 2026-12-15
+
+AI assistant page (user requests 2026-12-15). AI 助手页面（用户 2026-12-15 要求）。
+
+- New: several conversations per calculation folder. The **Conversation** list switches between them, **+** starts a new one and keeps the earlier ones, the bin deletes the current one. Before, **New conversation** cleared the only one.
+  新增：每个计算文件夹可有多段对话：**Conversation** 列表切换，**+** 新建且保留之前的，垃圾桶删除当前对话。原来的 **New conversation** 会清空唯一的对话。
+- Fixed (1.x): the conversation stays when you open another sidebar page and come back, while p4vasp runs; an answer that arrives meanwhile is kept, and a change waiting for confirmation waits until you return.
+  修复（1.x）：切到左侧其他页面再回来，对话还在（p4vasp 运行期间）；期间到达的回答也会保留，等待确认的修改等你回来再确认。
+- New: when a tool writes files, the answer is followed by "Saved in folder: files", and the model is told the folder and file names so it can say where they are.
+  新增：工具写了文件时，回答下方列出“Saved in 文件夹: 文件名”，模型也会得到文件夹和文件名并告诉你。
+- Changed (1.x): the settings (Claude model, effort, local server and model) open in their own window from **Settings…**, so the conversation gets the room.
+  改动（1.x）：设置改为点 **Settings…** 打开的单独窗口，对话区更大。
+- Shared code `lib/p4vasp/ai/chats.py` (conversation list), `ai/tools.py` (files written), `ai/assistant.py` (`Reply.written`); both 1.x and V2.
+  共用代码见左；1.x 与 V2 相同。
+
 ## [1.8.1] - 2026-12-15
 
 Local AI model (Ollama) fixes (user report 2026-12-15: the browser shows "Ollama is running" but p4vasp cannot connect, then error 400 "prompt is longer than the context length"). 本地 AI 模型（Ollama）修复（用户 2026-12-15 报告：浏览器显示 Ollama 正在运行但 p4vasp 连不上，随后报 400 上下文长度不够）。

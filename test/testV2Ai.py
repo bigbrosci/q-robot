@@ -158,7 +158,9 @@ for _ in range(80):
     if not panel.conversation.busy:
         break
 check('ISIF = 2' in (first/'INCAR').read_text() and 'ISIF = 3' in (first/'INCAR.before-ai').read_text(), 'confirmed change')
-check(not panel.card.get_visible() and kinds()[-3:] == ['note', 'tool', 'assistant'], 'entries %s' % kinds())
+check(not panel.card.get_visible() and kinds()[-4:] == ['note', 'tool', 'note', 'assistant'], 'entries %s' % kinds())
+from p4vasp.i18n import tr as _tr
+check(panel.conversation.entries[-2][1] == _tr('Saved in %s: %s') % (first, 'INCAR, INCAR.before-ai'), panel.conversation.entries[-2])
 
 # An INCAR change, ignored.
 script[:] = [calls(('set_incar_tag', {'tag': 'ENCUT', 'value': '', 'reason': 'default'})), text('Kept ENCUT.')]
@@ -182,9 +184,18 @@ pump(.5)
 check('NSW' not in (first/'INCAR').read_text(), 'change applied after shutdown')
 check(worker_conversation.assistant is None, 'assistant kept after shutdown')
 
-panel.new_conversation()
+earlier = panel.conversation
+panel.new_button.emit('clicked')
 pump(.2)
 check(panel.conversation.entries == [] and panel.transcript.get_first_child() is None, 'new conversation not empty')
+check(panel.chooser.get_model().get_n_items() == 2, 'earlier conversation not kept in the list')
+check('What does my INCAR do?' in panel.chooser.get_model().get_string(0), panel.chooser.get_model().get_string(0))
+panel.chooser.set_selected(0)
+pump(.2)
+check(panel.conversation is earlier and panel.transcript.get_first_child() is not None, 'earlier conversation not shown')
+panel.delete_button.emit('clicked')
+pump(.2)
+check(panel.chooser.get_model().get_n_items() == 1 and panel.conversation is not earlier, 'conversation not deleted')
 
 # One conversation per folder.
 script[:] = [text('first folder answer')]

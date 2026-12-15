@@ -13,6 +13,7 @@ never read (licensed pseudopotentials stay on the machine).
 """
 from dataclasses import dataclass
 import json
+import os
 from pathlib import Path
 from typing import Callable
 
@@ -45,6 +46,7 @@ class ToolBox:
     def __init__(self, folder, interface=None):
         self.folder = Path(folder).resolve()
         self.interface = interface
+        self.written = []   # one list of new or changed files (relative paths) per file-changing tool run
         self.tools = {tool.name: tool for tool in (
             Tool('list_calculation_files',
                  'List the VASP files in the open calculation folder (names and sizes).',
@@ -124,10 +126,52 @@ class ToolBox:
                 return str(error), True
             if not confirm(tool, arguments):
                 return 'The user declined this change. Do not retry it unless they ask.', False
+            before = self.snapshot()
         try:
-            return tool.run(**arguments), False
+            output = tool.run(**arguments)
         except ToolError as error:
             return str(error), True
+        if tool.changes_files:
+            paths = self.changed_since(before)
+            if paths:  # the model is told, and the window shows them (Reply.written)
+                self.written.append(paths)
+                output = self.with_written(output, paths)
+        return output, False
+
+    def with_written(self, output, paths):
+        """Add the folder and the written files to a tool result (a key in a JSON result, else a line)."""
+        try:
+            result = json.loads(output)
+        except (TypeError, ValueError):
+            result = None
+        if isinstance(result, dict):
+            result.update(folder=str(self.folder), files_written=paths)
+            return json.dumps(result, ensure_ascii=False)
+        return '%s\nFiles written in %s: %s' % (output, self.folder, ', '.join(paths))
+
+    def snapshot(self, depth=2):
+        """{relative path: (mtime, size)} of the files in the folder and its subfolders (two levels)."""
+        found = {}
+
+        def walk(path, level):
+            try:
+                entries = list(os.scandir(path))
+            except OSError:
+                return
+            for entry in entries:
+                try:
+                    if entry.is_file():
+                        info = entry.stat()
+                        found[os.path.relpath(entry.path, self.folder).replace(os.sep, '/')] = (info.st_mtime_ns, info.st_size)
+                    elif entry.is_dir() and level < depth and not entry.name.startswith('.'):
+                        walk(entry.path, level+1)
+                except OSError:
+                    pass
+        walk(self.folder, 1)
+        return found
+
+    def changed_since(self, before):
+        return sorted(path for path, stamp in self.snapshot().items() if before.get(path) != stamp)
 
     def describe(self, name, arguments):
         """One line for the confirmation card: the command a file-changing tool will run."""
