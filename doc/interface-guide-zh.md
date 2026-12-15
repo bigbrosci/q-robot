@@ -117,7 +117,7 @@ Show的Shift＋左键框选属于结构编辑功能，振动预览不增加框�
 | Models | 单原子、气相、体相、表面、吸附建模和 NEB 图像插值（见 [neb-zh.md](neb-zh.md)） |
 | Help（左侧最下） | 使用说明：鼠标与键盘操作、从终端打开文件、命令行工具（p4v energy 等，可一键 Copy）、bin/ 与 install/ 脚本 |
 | Analysis（左侧按钮 / 顶部菜单） | 结果分析统一入口：DOS+bands、收敛、Vibrations、STM 等（见下） |
-| Settings → General / Elements | General：POTCAR 库文件夹、默认球大小、外观主题（Light／Dark／Follow system）与强调色 Accent color（Blue、Pink、Purple、Green、Orange、Teal，改变按钮高亮、侧栏底色、工具栏图标、选中原子与 3D 背景色调；侧栏彩色方块图标不变）、图标风格 Icons（1.10.0 起：Modern 现代版为现在的图标，Classic 怀旧版为 p4vasp 原来的图片，AI chat 与 Help 两个原版没有的按钮用同风格新画的图（1.13.2）；保存后左侧栏立即更换，工具栏在页面或窗口再次打开时更换）、建议标记 Suggestion marks（1.13.0 起，默认打开：根据用户建议开发的功能旁显示 ⓘ）、界面语言 Language（English、简体中文、繁體中文、Español、हिन्दी、العربية、Français、Português、Русский、日本語、Deutsch，重启 p4vasp 后生效，阿拉伯语为自右向左布局；环境变量 `P4VASP_LANGUAGE=zh_CN`、`zh_TW`、`ja` 等或 `en` 可临时覆盖；译文在 `data/i18n/<代码>.json`）；Elements：周期表及个人元素／赝势默认设置 |
+| Settings → General / Elements | General：POTCAR 库文件夹、默认球大小、晶胞线宽 Cell line width（1.14.0 起，默认 2 px）、外观主题（Light／Dark／Follow system）与强调色 Accent color（Blue、Pink、Purple、Green、Orange、Teal，改变按钮高亮、侧栏底色、工具栏图标、选中原子与 3D 背景色调；侧栏彩色方块图标不变）、图标风格 Icons（1.10.0 起：Modern 现代版为现在的图标，Classic 怀旧版为 p4vasp 原来的图片，AI chat 与 Help 两个原版没有的按钮用同风格新画的图（1.13.2）；保存后左侧栏立即更换，工具栏在页面或窗口再次打开时更换）、建议标记 Suggestion marks（1.13.0 起，默认打开：根据用户建议开发的功能旁显示 ⓘ）、界面语言 Language（English、简体中文、繁體中文、Español、हिन्दी、العربية、Français、Português、Русский、日本語、Deutsch，重启 p4vasp 后生效，阿拉伯语为自右向左布局；环境变量 `P4VASP_LANGUAGE=zh_CN`、`zh_TW`、`ja` 等或 `en` 可临时覆盖；译文在 `data/i18n/<代码>.json`）；Elements：周期表及个人元素／赝势默认设置 |
 | Database → Databases／Useful tools／Useful links | 在线数据库导航、常用工具、常用链接（交流二维码见 Community 菜单） |
 | File → Save system as | 保存当前系统的初始／Build 结构等内容 |
 
@@ -173,6 +173,9 @@ DOSCAR按独立总DOS文件读取，可没有POSCAR／INCAR；费米能从DOSCAR
 
 - **Sphere size**：改变显示球半径，不改变原子的坐标。
 - **Cell replication**：显示周期复制，用于观察相邻晶胞；这不等于已经生成并保存了一个含更多原子的超胞。
+- **模型上方工具栏**（1.14.0 起）：晶胞复制图标（2×2 小格子，左下一格加粗）弹出 a、b、c 三个方向的复制数（1–10）和 **1 × 1 × 1** 恢复按钮；● 球大小按钮的弹出框同时有 **Arrows size** 和 **Arrows type**（只列出当前计算有的类型，如 Forces）。这些设置与 Control 右栏双向同步。启动预览只显示单个晶胞，不提供这两项。
+- **Isosurface › Downsample 与 1x1x1／2x2x2**：只影响等值面，不复制晶胞。Downsample X/Y/Z 表示沿该方向每隔 n 个电荷密度格点取一个来生成等值面；**1x1x1** 用全部格点（最精细、最慢），**2x2x2** 每个方向隔一个点取（约快 8 倍、较粗糙）。
+- **晶胞线宽**：Settings › General › Structure display › **Cell line width (px)**，0.5–6 px，默认 2 px（1.14.0 之前约 1.2 px 且颜色较淡），保存后已打开的结构视图立即重绘；复制晶胞时边界更容易分辨。
 - 初始、最终或轨迹步结构选项：用于切换查看的结构。查看某一帧不代表 File → Save system as 自动改为保存该帧。
 
 ## 5. 选择与取消选择原子

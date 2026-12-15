@@ -129,6 +129,14 @@ general.flush_sphere()  # closing the window also writes at once
 assert general_file()['sphere_size'] == 3.
 print('PASS sphere size: written once after a pause or on close, used by new tabs; slider range 0.5–5')
 
+# ---- cell line width (1.14.0) ----------------------------------------------------------------
+assert general.cell_width_row.get_value() == 2.
+general.cell_width_row.set_value(3.5); pump(.2)
+assert general_file()['cell_line_width'] == 3.5 and general_settings.cell_line_width() == 3.5
+general.cell_width_row.set_value(2.); pump(.2)
+assert general_file()['cell_line_width'] == 2.
+print('PASS cell line width: saved, read by the structure views')
+
 # ---- POTCAR library --------------------------------------------------------------------------
 assert not general.set_library(str(work/'cuo'))
 assert '自动' in general.library_row.get_subtitle()  # still the saved value; the toast says why

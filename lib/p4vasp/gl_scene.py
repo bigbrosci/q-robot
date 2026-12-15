@@ -113,7 +113,8 @@ def scene_arrays(view):
         cell[:, 0], cell[:, 1], cell[:, 2], cell[:, 3] = ex[0::2], ey[0::2], ex[1::2], ey[1::2]
         cell[:, 4], cell[:, 5] = ez[0::2], ez[1::2]
         modern_cell = view.modern('cell_color')
-        cell[:, 6] = (max(1.2, CELL_LINE_WIDTH) if modern_cell else CELL_LINE_WIDTH)/2
+        from p4vasp.general_settings import cell_line_width
+        cell[:, 6] = cell_line_width()/2   # Settings › General › Cell line width (both color paths, as the Cairo view)
         out['cell'] = cell
         out['cell_color'] = tuple(theme['cell']) if modern_cell else tuple(view.cell_color)+(1.,)
     out['zmax'] = zmax

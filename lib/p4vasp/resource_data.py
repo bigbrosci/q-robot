@@ -67,6 +67,11 @@ def validate(key, text):
         low, high = SPHERE_SIZE_RANGE
         if isinstance(size, bool) or not isinstance(size, (int, float)) or not math.isfinite(size) or not low <= size <= high:
             raise ValueError('Sphere size must be %g–%g.' % (low, high))
+        from p4vasp.general_settings import CELL_LINE_WIDTH_RANGE, DEFAULT_CELL_LINE_WIDTH
+        width = data.get('cell_line_width', DEFAULT_CELL_LINE_WIDTH)
+        if isinstance(width, bool) or not isinstance(width, (int, float)) or not math.isfinite(width) \
+                or not CELL_LINE_WIDTH_RANGE[0] <= width <= CELL_LINE_WIDTH_RANGE[1]:
+            raise ValueError('Cell line width must be %g–%g px.' % CELL_LINE_WIDTH_RANGE)
         if data.get('appearance', 'light') not in ('light', 'dark', 'system'):
             raise ValueError('Appearance must be light, dark or system.')
         from p4vasp.general_settings import ACCENTS

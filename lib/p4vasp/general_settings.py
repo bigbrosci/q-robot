@@ -2,6 +2,8 @@
 import json
 
 DEFAULT_SPHERE_SIZE = 2.
+DEFAULT_CELL_LINE_WIDTH = 2.   # px; 1.2 before 1.14.0, too faint once cells are repeated
+CELL_LINE_WIDTH_RANGE = (.5, 6.)
 APPEARANCES = ('light', 'dark', 'system')
 DEFAULT_APPEARANCE = 'light'
 ACCENTS = ('blue', 'pink', 'purple', 'green', 'orange', 'teal')
@@ -28,6 +30,17 @@ def load(store=None, *, refresh=False):
 def sphere_size():
     """Default Sphere multiplier for structure views (radius factor = 0.5 × size)."""
     return float(load().get('sphere_size', DEFAULT_SPHERE_SIZE))
+
+
+def cell_line_width(data=None):
+    """Settings › General › Cell line width in pixels (structure views)."""
+    value = (load() if data is None else data).get('cell_line_width', DEFAULT_CELL_LINE_WIDTH)
+    low, high = CELL_LINE_WIDTH_RANGE
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        return DEFAULT_CELL_LINE_WIDTH
+    return min(high, max(low, value))
 
 
 def appearance():

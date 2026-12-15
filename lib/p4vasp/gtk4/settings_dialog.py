@@ -104,6 +104,14 @@ class GeneralPage(Adw.PreferencesPage):
         self.sphere_row.set_subtitle(tr('Used for newly opened structures; the sphere slider on the Display page still changes only the current tab'))
         self.sphere_row.connect('notify::value', lambda *_: self.sphere_changed())
         group.add(self.sphere_row)
+        # Cell line width (1.14.0, shared with 1.x): thicker lines keep repeated cells apart.
+        from p4vasp.general_settings import CELL_LINE_WIDTH_RANGE
+        self.cell_width_row = Adw.SpinRow.new_with_range(*CELL_LINE_WIDTH_RANGE, .5)
+        self.cell_width_row.set_digits(1)
+        self.cell_width_row.set_title(tr('Cell line width (px)'))
+        self.cell_width_row.set_subtitle(tr('Thickness of the unit-cell lines in structure views. Open views redraw when you save.'))
+        self.cell_width_row.connect('notify::value', lambda *_: self.cell_width_changed())
+        group.add(self.cell_width_row)
         self.add(group)
 
         group = Adw.PreferencesGroup(title='POTCAR', description=tr('Pseudopotential library used by default when writing POTCAR; Auto = search under database/.'))
@@ -150,6 +158,7 @@ class GeneralPage(Adw.PreferencesPage):
             self.language_row.set_selected(codes.index(language) if language in codes else 0)
             self.sphere_row.set_value(float(values.get('sphere_size', general_settings.DEFAULT_SPHERE_SIZE)))
             self.marks_row.set_active(bool(values.get('suggestion_marks', True)))
+            self.cell_width_row.set_value(general_settings.cell_line_width(values))
             self.potcar_text, self.potcar_original = self.store.read('potcar')
             self.library = json.loads(self.potcar_text)['library']
             self.mp_saved = mp_key.saved_key()
@@ -181,6 +190,15 @@ class GeneralPage(Adw.PreferencesPage):
             return
         if self.save(suggestion_marks=self.marks_row.get_active()):
             self.owner.apply_theme()   # redraws; windows and pages opened later follow the setting
+
+    def cell_width_changed(self):
+        if self._loading:
+            return
+        from p4vasp import general_settings
+        width = round(self.cell_width_row.get_value(), 1)
+        if width != general_settings.cell_line_width(general_settings.load(self.store, refresh=True)) \
+                and self.save(cell_line_width=width):
+            self.owner.apply_theme()   # open structure views redraw with the new width
 
     def theme_changed(self):
         if self._loading:
