@@ -1,6 +1,12 @@
 # p4vasp maintenance memory
 
-Last updated: 2026-12-15 (1.5.0: AI "generate input files" tools; 1.4.0: AI assistant tools batch 1, doc/ai-tools-zh.md; 1.3.1: install/install-ai.sh for the cloud AI assistant on Linux/macOS, see update_2026_12_15.md; 1.3.0: all remaining V2-only functions in 1.x; 1.2.0: work function and k-point band path from V2; 1.1.1: fix for crashes after reading several vasprun.xml files; 1.1.0: interface language; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+Last updated: 2026-12-15 (1.6.0: new-version check, update_check.py; 1.5.0: AI "generate input files" tools; 1.4.0: AI assistant tools batch 1, doc/ai-tools-zh.md; 1.3.1: install/install-ai.sh for the cloud AI assistant on Linux/macOS, see update_2026_12_15.md; 1.3.0: all remaining V2-only functions in 1.x; 1.2.0: work function and k-point band path from V2; 1.1.1: fix for crashes after reading several vasprun.xml files; 1.1.0: interface language; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+
+## 1.6.0（2026-12-15）：新版本检查（第 1 步）
+
+- 用户 12-15 转来的建议：后台检测 GitHub/国内 Gitee 的新版本，弹窗选择立即更新或稍后，菜单栏有更新图标。用户同意：以 tag 为准、先做第 1 步、愿意建 Gitee 镜像 gitee.com/p4vasp/p4vasp（尚未建；云端代理拦截 Gitee，未核验）。
+- 共用 `lib/p4vasp/update_check.py`（tag、CHANGELOG 片段、`~/.p4vasp/update.json`、每天一次、git 只快进更新、`automatic_off()`：环境变量或 test/ 下脚本启动时不自动检查）；V1 `gtk3/update_ui.py`，`p4v.py` 安装。测试 `testUpdateCheck`（9，含真实本地 git 仓库）、`testUpdateGtk`（5 PASS，假检查/假更新，截图中英文）。
+- 待办：V2 同功能（header bar 按钮、主菜单、Ctrl+K、Adw 对话框）；第 2 步 Windows 一键下载替换重启；Gitee 镜像建好后实测。
 
 ## 1.5.0（2026-12-15）：AI 生成输入文件
 

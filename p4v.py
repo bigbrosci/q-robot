@@ -1233,6 +1233,8 @@ def init():
     setAppletFrame(frame)
 
     frame.createHelpMenu()
+    from p4vasp.gtk3.update_ui import install as install_updates
+    install_updates(frame)   # About › Check for updates…, background check, Update item in the menu bar
 #  frame.xml.get_widget("help_item").set_right_justified(1)
     frame.selection_applet=SelectionApplet(frame.selection_entry,frame.selection_set,frame.selection_none)
     applets().append(frame.selection_applet)

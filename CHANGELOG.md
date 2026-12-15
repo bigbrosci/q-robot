@@ -30,6 +30,17 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.6.0] - 2026-12-15
+
+p4vasp tells you when a new version is out, so you do not have to watch for announcements (user request 2026-12-15). p4vasp 会提示新版本，不必再看公告（用户 2026-12-15 要求）。
+
+- New: once a day, a few seconds after start, p4vasp looks up the newest version tag (vX.Y.Z of the same major version) on GitHub, or on Gitee (gitee.com/p4vasp/p4vasp) when GitHub cannot be reached. When there is a newer one, a red-dot **Update X.Y.Z** item appears at the end of the menu bar and a window shows what changed (from CHANGELOG.md), with **Update now**, **Later** and **Skip this version**; the window opens by itself only once per version.
+  新增：每天一次（启动几秒后），p4vasp 在 GitHub 上查最新版本 tag（同一主版本的 vX.Y.Z），连不上时改查 Gitee（gitee.com/p4vasp/p4vasp）。有新版本时菜单栏末尾出现带红点的 **更新 X.Y.Z**，并弹窗显示更新内容（取自 CHANGELOG.md），按钮为 **立即更新**、**稍后**、**跳过此版本**；同一版本只自动弹一次。
+- **Update now** in a Git checkout runs a fast-forward-only `git pull` of branch p4vasp-py3 from the server that answered, then offers **Restart p4vasp**; it stops and says why when there are local changes, another branch or local commits, and names `bash install/install.sh --skip-deps` when the native part changed. In the Windows package and other installs it opens the download page (one-click Windows update comes later).
+  Git 源码安装中，**立即更新** 从响应的服务器对 p4vasp-py3 分支做只快进的 `git pull`，然后提供 **重启 p4vasp**；有本地修改、不在该分支或有本地提交时停止并说明原因；原生部分有改动时提示运行 `bash install/install.sh --skip-deps`。Windows 安装包和其他安装方式打开下载页（Windows 一键更新以后再做）。
+- **About → Check for updates…** checks at once; the same window turns the daily check off and chooses the server (Auto, GitHub, Gitee). Settings are kept in `~/.p4vasp/update.json`; `P4VASP_NO_UPDATE_CHECK=1` turns the automatic check off. Shared code: `lib/p4vasp/update_check.py`; V1 window: `gtk3/update_ui.py`. New strings in all 11 languages.
+  **About → 检查更新…** 立即检查；同一窗口可关闭每日检查并选择服务器（自动、GitHub、Gitee）。设置保存在 `~/.p4vasp/update.json`；`P4VASP_NO_UPDATE_CHECK=1` 关闭自动检查。共用代码 `lib/p4vasp/update_check.py`，V1 窗口 `gtk3/update_ui.py`；新文字有 11 种语言。
+
 ## [1.5.0] - 2026-12-15
 
 Ask the AI assistant to "generate the input files": it analyzes the POSCAR and writes INCAR, KPOINTS and POTCAR after you check them on one card (user request 2026-12-15). 对 AI 助手说“生成输入文件”：它分析 POSCAR，你在一张卡片上核对后写入 INCAR、KPOINTS 和 POTCAR（用户 2026-12-15 要求）。
