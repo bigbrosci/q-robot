@@ -1,7 +1,36 @@
 #!/usr/bin/env bash
 # Shared by Unix installers; ROOT and APP_ARGS are provided by the backend.
+# Science environment (ASE, RDKit, pymatgen) for Models, SMILES, DOS analysis and AI pre-relax.
+# Installed automatically when missing or broken (user request 2026-12-15); a failure never stops
+# the installation: p4vasp itself works without it.
+setup_science() {
+    SCIENCE_RESULT='SKIPPED (--deps-only or --build-only).'
+    [[ "${SCIENCE:-1}" -eq 1 ]] || return 0
+    if [[ "${P4VASP_SKIP_SCIENCE:-0}" == 1 ]]; then
+        SCIENCE_RESULT='SKIPPED (--skip-science; later: bash install/install-science.sh).'
+        return 0
+    fi
+    local science_python="$ROOT/.venv-science/bin/python"
+    if [[ -x "$science_python" ]] && "$science_python" "$ROOT/install/check-science.py" >/dev/null 2>&1; then
+        SCIENCE_RESULT='ALREADY INSTALLED.'
+        return 0
+    fi
+    if [[ ! -f "$ROOT/install/install-science.sh" ]]; then
+        SCIENCE_RESULT='SKIPPED (install/install-science.sh not found).'
+        return 0
+    fi
+    echo 'Installing the science environment (ASE, RDKit, pymatgen) into .venv-science.'
+    echo 'This needs internet access and downloads a few hundred MB; it may take several minutes...'
+    if PYTHON="${PYTHON:-python3}" bash "$ROOT/install/install-science.sh"; then
+        SCIENCE_RESULT='INSTALLED.'
+    else
+        SCIENCE_RESULT='FAILED (p4vasp still works; fix the error above, then run: bash install/install-science.sh).'
+    fi
+}
+
 finish_install() {
     local gui_result='SKIPPED (not requested; GUI not verified).'
+    setup_science
     if [[ "$LAUNCH" -eq 1 ]]; then
         if [[ "$(uname -s)" != Darwin && -z "${DISPLAY:-}" && -z "${WAYLAND_DISPLAY:-}" ]]; then
             gui_result='SKIPPED (no graphical display; GUI not verified).'
@@ -44,6 +73,7 @@ finish_install() {
     echo '  p4vasp installation steps completed.'
     printf '  GUI startup check: %s\n' "$gui_result"
     printf '  Command setup: %s\n' "$shell_result"
+    printf '  Science environment: %s\n' "$SCIENCE_RESULT"
     echo '============================================================'
     echo
     if [[ "$configured" -eq 1 ]]; then

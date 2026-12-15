@@ -13,17 +13,18 @@ BEGIN='# >>> p4vasp command >>>'
 
 
 class FinishTest(unittest.TestCase):
-    def run_finish(self,directory,code=0,display=':0',launch=1,rc=None,shell='bash',configure=1,zdotdir=None,receipt=None):
+    def run_finish(self,directory,code=0,display=':0',launch=1,rc=None,shell='bash',configure=1,zdotdir=None,receipt=None,science='1',skip_science='1'):
         (directory/'bin').mkdir(parents=True,exist_ok=True)
         (directory/'bin'/'p4v.sh').write_text('exit '+str(code)+'\n')
         env=dict(os.environ,DISPLAY=display,WAYLAND_DISPLAY='',TEST_ROOT=str(directory),
                  FINISH_SCRIPT=str(ROOT/'install/finish-install.sh'),TEST_LAUNCH=str(launch),
                  TEST_CONFIGURE=str(configure),SHELL='/bin/'+shell,PYTHON=sys.executable,
                  P4VASP_SHELL_RC=str(rc or directory/'.bashrc'),
-                 P4VASP_RELOAD_RECEIPT=str(receipt) if receipt else '',P4VASP_CALLER_SHELL='bash' if receipt else '')
+                 P4VASP_RELOAD_RECEIPT=str(receipt) if receipt else '',P4VASP_CALLER_SHELL='bash' if receipt else '',
+                 TEST_SCIENCE=science,P4VASP_SKIP_SCIENCE=skip_science)
         if zdotdir is not None:
             env.update(ZDOTDIR=str(zdotdir),P4VASP_SHELL_RC='')
-        return subprocess.run(['bash','-c','set -euo pipefail; uname() { echo Linux; }; ROOT="$TEST_ROOT"; LAUNCH="$TEST_LAUNCH"; CONFIGURE_SHELL="$TEST_CONFIGURE"; APP_ARGS=(); source "$FINISH_SCRIPT"; finish_install'],
+        return subprocess.run(['bash','-c','set -euo pipefail; uname() { echo Linux; }; ROOT="$TEST_ROOT"; LAUNCH="$TEST_LAUNCH"; CONFIGURE_SHELL="$TEST_CONFIGURE"; SCIENCE="$TEST_SCIENCE"; APP_ARGS=(); source "$FINISH_SCRIPT"; finish_install'],
                               env=env,text=True,capture_output=True)
 
     def test_success_quoted_alias_and_repeat_install(self):
@@ -104,6 +105,34 @@ class FinishTest(unittest.TestCase):
             self.assertIn('Command setup: NOT CONFIGURED',result.stdout)
             self.assertIn('Incomplete/duplicate',result.stderr)
             self.assertEqual(rc.read_text(),original)
+
+    def test_science_environment(self):
+        """Missing science environment is installed; a failure is reported but never stops the install."""
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);(root/'install').mkdir(parents=True)
+            (root/'install/check-science.py').write_text('import sys; sys.exit(0)\n')
+            log=root/'calls.log'
+            (root/'install/install-science.sh').write_text(
+                'echo run >> '+shlex.quote(str(log))+'\nmkdir -p "$(dirname "$0")/../.venv-science/bin"\n'
+                'ln -sf '+shlex.quote(sys.executable)+' "$(dirname "$0")/../.venv-science/bin/python"\nexit "${SCIENCE_EXIT:-0}"\n')
+            result=self.run_finish(root,launch=0,skip_science='0')
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertIn('Science environment: INSTALLED.',result.stdout)
+            self.assertEqual(log.read_text(),'run\n')
+            again=self.run_finish(root,launch=0,skip_science='0')   # second install: nothing to do
+            self.assertIn('Science environment: ALREADY INSTALLED.',again.stdout)
+            self.assertEqual(log.read_text(),'run\n')
+            self.assertIn('Science environment: SKIPPED (--skip-science',self.run_finish(root,launch=0).stdout)
+            self.assertIn('Science environment: SKIPPED (--deps-only',self.run_finish(root,launch=0,science='0',skip_science='0').stdout)
+            shutil.rmtree(root/'.venv-science')
+            os.environ['SCIENCE_EXIT']='3'
+            try:
+                failed=self.run_finish(root,launch=0,skip_science='0')
+            finally:
+                del os.environ['SCIENCE_EXIT']
+            self.assertEqual(failed.returncode,0,failed.stderr)
+            self.assertIn('Science environment: FAILED (p4vasp still works',failed.stdout)
+            self.assertIn('Command setup: CONFIGURED',failed.stdout)
 
     def test_symlink_config_keeps_link(self):
         with tempfile.TemporaryDirectory() as folder:

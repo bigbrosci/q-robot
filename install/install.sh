@@ -32,6 +32,9 @@ macOS: use the existing Homebrew/Python environment installation flow.
   --deps-only     Install dependencies only (Ubuntu/Debian and macOS).
   --build-only    Rebuild without system package installation or GUI launch.
   --no-launch     Install/build without starting the GUI.
+  --skip-science  Do not set up the science environment (ASE, RDKit, pymatgen).
+                  By default it is installed into .venv-science when missing; a
+                  failure there does not stop the installation.
   --dry-run       Print the detected route and command; make no changes.
   -h, --help      Show this help without installing anything.
 
@@ -54,6 +57,7 @@ while (($#)); do
         --deps-only) DEPS_ONLY=1; OPTIONS+=("$1") ;;
         --build-only) SKIP_DEPS=1; OPTIONS+=("$1") ;;
         --skip-build|--no-launch) OPTIONS+=("$1") ;;
+        --skip-science) export P4VASP_SKIP_SCIENCE=1 ;;
         --) shift; APP_ARGS+=("$@"); break ;;
         --*) echo "Unknown installer option: $1 (use -- before application arguments)" >&2; exit 2 ;;
         *) APP_ARGS+=("$1") ;;

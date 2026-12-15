@@ -84,6 +84,7 @@ bash install/install.sh --no-launch        # Install and rebuild without opening
 bash install/install.sh --build-only       # Rebuild after git pull; no GUI launch
 bash install/install.sh --skip-deps        # Use existing system packages
 bash install/install.sh --deps-only        # Dependencies only: Ubuntu/Debian or macOS
+bash install/install.sh --skip-science     # Do not set up the science environment (ASE, RDKit, pymatgen)
 bash install/install.sh -- '/path with spaces/POSCAR'
 ```
 
@@ -102,6 +103,16 @@ bash install/install.sh
 启动、结构查看与 top／side 图片导出命令见 [常用命令](../doc/usage_commands.md)。安装末尾只保留安装结果、对应配置文件的 `source` 下一步及该文档入口。
 
 无显示环境时跳过预览并明确提示GUI未验证；`--no-launch`、`--build-only`、`--deps-only` 不打开界面。启动失败不会显示GUI成功，初始化超过60秒会退出。两秒预览仅验证启动，不代表完整功能或科学计算验证。日常 `bash bin/p4v.sh`／`p4v` 不会自动关闭。
+
+**Science environment (1.15.0+).** At the end of a normal install (also `--no-launch`), the installer sets up
+`.venv-science` with ASE, RDKit and pymatgen (`install/install-science.sh`) when it is missing or fails
+`install/check-science.py`; on later installs it reports `ALREADY INSTALLED` and downloads nothing. It needs
+internet access, Python ≥ 3.11 (`PYTHON=/path/to/python3` to choose another) and a few hundred MB. A failure is
+shown in the summary as `Science environment: FAILED` but does not stop the installation; p4vasp still runs, and
+`bash install/install-science.sh` can be rerun later. `--skip-science` turns the step off; `--deps-only` and
+`--build-only` skip it. Ubuntu/Debian installs also add `python3-venv`.
+
+科学环境（1.15.0 起）：正常安装（含 `--no-launch`）结束时，若 `.venv-science` 不存在或检查不通过，安装器自动运行 `install/install-science.sh` 安装 ASE、RDKit、pymatgen；再次安装时显示 `ALREADY INSTALLED`，不重复下载。需要联网、Python ≥ 3.11（可用 `PYTHON=/path/to/python3` 指定）和几百 MB 空间。失败时总结里显示 `Science environment: FAILED`，但不会中断安装，p4vasp 照常可用，之后可再运行 `bash install/install-science.sh`。`--skip-science` 跳过这一步；`--deps-only`、`--build-only` 也不安装。Ubuntu/Debian 额外安装 `python3-venv`。
 
 `--skip-apt` and `--skip-brew` are aliases for `--skip-deps` at the unified entry.
 macOS still prepares its Python environment and OpenGL bindings with

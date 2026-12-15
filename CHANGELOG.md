@@ -30,6 +30,12 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.15.0] - 2026-12-15
+
+### Added / 新增
+- Linux/macOS installer: a normal install now also sets up the science environment (ASE, RDKit, pymatgen in `.venv-science`) when it is missing; later installs skip it. A failure is reported but does not stop the installation. `--skip-science` turns it off. Ubuntu/Debian also installs `python3-venv`. (The Windows package already bundles these libraries.)
+  Linux/macOS 安装器：正常安装时若科学环境（`.venv-science` 中的 ASE、RDKit、pymatgen）不存在，会自动安装；之后再安装会跳过。失败只在总结中提示，不中断安装。`--skip-science` 可关闭。Ubuntu/Debian 额外安装 `python3-venv`。（Windows 安装包本来就自带这些库。）
+
 ## [1.14.2] - 2026-12-15
 
 ### Changed / 变更
