@@ -1,7 +1,7 @@
 """Model backends.  Each keeps its own conversation history and runs the tool loop.
 
-AnthropicProvider: Claude through the official ``anthropic`` SDK (optional dependency;
-  credentials from ANTHROPIC_API_KEY, `ant auth login`, or ~/.p4vasp/anthropic_api_key).
+AnthropicProvider: Claude through the official ``anthropic`` SDK (optional dependency,
+  install/install-ai.sh; credentials from ANTHROPIC_API_KEY, `ant auth login`, or ~/.p4vasp/anthropic_api_key).
   Manual tool loop, because file-changing tools wait for the user's confirmation.
 OllamaProvider: a local model through Ollama's /api/chat (standard library only); no
   key, nothing leaves the machine.
@@ -59,11 +59,12 @@ class AnthropicProvider:
 
     def client(self):
         if self._client is None:
+            from p4vasp.ai import sdk
+            sdk.use_installed()
             try:
                 import anthropic
             except ImportError as error:
-                raise ProviderError('The cloud assistant needs the anthropic package: '
-                                    'pip install anthropic') from error
+                raise ProviderError(sdk.missing_message()) from error
             from p4vasp.ai.settings import saved_api_key
             key = saved_api_key()
             self._client = anthropic.Anthropic(api_key=key) if key else anthropic.Anthropic()

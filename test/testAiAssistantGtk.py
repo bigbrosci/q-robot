@@ -190,7 +190,7 @@ check(kinds()[-3:] == ['note', 'user', 'error'] and 'Ollama' in page.conversatio
 page.provider.set_active_id('anthropic')
 pump(.3)
 if anthropic_missing():
-    check('pip install anthropic' in page.state.get_text() and not page.entry.get_sensitive(), page.state.get_text())
+    check('bash install/install-ai.sh' in page.state.get_text() and not page.entry.get_sensitive(), page.state.get_text())
 check('Anthropic' in page.state.get_text() and 'POTCAR' in page.state.get_text(), page.state.get_text())
 page.enabled.set_active(False)
 pump(.2)

@@ -13,12 +13,11 @@ card on this page.
   conversation or closing the page counts as ignore).
 - Off by default (~/.p4vasp/ai_settings.json, shared with V2). A changed provider or
   model starts a new conversation for the next question.
-- The cloud provider needs the optional anthropic package; the page says how to
-  install it. The key is never shown: `ant auth login`, ANTHROPIC_API_KEY or
+- The cloud provider needs the optional anthropic package (bash install/install-ai.sh);
+  the page says so. The key is never shown: `ant auth login`, ANTHROPIC_API_KEY or
   ~/.p4vasp/anthropic_api_key.
 """
 from dataclasses import asdict
-import importlib.util
 import os
 import threading
 
@@ -34,7 +33,13 @@ TOOL_NOTES = {'list_calculation_files': 'Listed the calculation files', 'read_va
 
 def anthropic_missing():
     """True when the cloud provider's package is not installed (find_spec only, no import)."""
-    return importlib.util.find_spec('anthropic') is None
+    from p4vasp.ai import sdk
+    return sdk.missing()
+
+
+def missing_note():
+    from p4vasp.ai import sdk
+    return sdk.missing_message(tr)
 
 
 def load_settings():
@@ -237,7 +242,7 @@ class AssistantPage(Gtk.Box):
         from p4vasp.ai.settings import key_path, saved_api_key
         lines = []
         if anthropic_missing():
-            lines.append(tr('The cloud assistant needs the anthropic package: pip install anthropic'))
+            lines.append(missing_note())
         if os.environ.get('ANTHROPIC_API_KEY'):
             lines.append(tr('Key: from the ANTHROPIC_API_KEY environment variable.'))
         elif saved_api_key():
@@ -272,7 +277,7 @@ class AssistantPage(Gtk.Box):
             lines.append(tr('Model in use: %s') % describe(settings))
             if settings.provider == 'anthropic':
                 if anthropic_missing():
-                    lines.append(tr('The cloud assistant needs the anthropic package: pip install anthropic'))
+                    lines.append(missing_note())
                 lines.append(tr('Questions and the files the model reads are sent to Anthropic. POTCAR is never read.'))
             else:
                 lines.append(tr('Runs on %s; nothing leaves the computer if that is this machine.') % settings.ollama_url)

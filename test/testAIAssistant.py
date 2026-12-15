@@ -117,11 +117,45 @@ class OllamaTests(Folder):
         self.assertIn('Ollama', reply.error)
 
 
+from p4vasp.ai import sdk  # noqa: E402
+sdk.use_installed(ROOT)  # bash install/install-ai.sh puts the SDK in .ai-packages/pyX.Y
 try:
     import anthropic
     import httpx2
 except ImportError:
     anthropic = None
+
+
+class SdkPathTests(unittest.TestCase):
+    """install/install-ai.sh folder: per Python version, used only when needed."""
+    def test_package_dir_and_messages(self):
+        folder = sdk.package_dir('/opt/x')
+        self.assertEqual(folder, Path('/opt/x/.ai-packages/py%d.%d' % sys.version_info[:2]))
+        self.assertIn('bash install/install-ai.sh', sdk.missing_message())
+        self.assertEqual(sdk.missing_message(lambda text: '[' + text + ']'),
+                         '[' + sdk.MISSING % sdk.INSTALL_COMMAND + ']')
+        sys.frozen = True
+        try:
+            self.assertEqual(sdk.missing_message(), sdk.NOT_PACKAGED)
+        finally:
+            del sys.frozen
+
+    def test_folder_added_only_when_it_holds_the_package(self):
+        with tempfile.TemporaryDirectory() as home:
+            if anthropic is not None:  # already importable: nothing to add
+                self.assertFalse(sdk.use_installed(home))
+                return
+            self.assertFalse(sdk.use_installed(home))
+            fake = sdk.package_dir(home)/'anthropic'
+            fake.mkdir(parents=True)
+            (fake/'__init__.py').write_text('')
+            try:
+                self.assertTrue(sdk.use_installed(home))
+                self.assertEqual(sys.path[0], str(sdk.package_dir(home)))
+                self.assertFalse(sdk.use_installed(home))
+            finally:
+                sys.path.remove(str(sdk.package_dir(home)))
+                sys.modules.pop('anthropic', None)
 
 
 @unittest.skipIf(anthropic is None, 'anthropic SDK not installed')

@@ -367,3 +367,19 @@ not a functional DOS-analysis test. Official package information:
 https://pypi.org/project/pymatgen/
 
 2026-11-23 Windows新版含Surface及pymatgen s/p/d/f DOS分析，当前设备的冻结成品检查通过；安装目录、ZIP及验证范围见[Windows更新流程](../doc/windows-update-workflow-zh.md)。
+
+## Optional AI features (Linux/macOS) / 可选 AI 功能
+
+From the checkout root / 在源码根目录执行：
+
+```bash
+bash install/install-ai.sh
+```
+
+This installs the official `anthropic` SDK for the cloud AI assistant (**AI chat → AI assistant → Cloud: Claude**) into `.ai-packages/pyX.Y`, for the same Python that `bin/p4v.sh` uses (`.venv-macos` on macOS, `/usr/bin/python3` on Linux; set `PYTHON=...` for another). It uses `pip install --target`, so it also works with Homebrew or Ubuntu system Python that refuse a plain `pip install` (PEP 668). p4vasp finds the folder at start; restart p4vasp after installing. Then sign in once with `ant auth login` (recommended), or set `ANTHROPIC_API_KEY`, or save the key in `~/.p4vasp/anthropic_api_key` (`chmod 600`). After a Python upgrade, run the script again.
+
+云端 Claude 助手所需的 `anthropic` 包装到 `.ai-packages/pyX.Y`，使用与 `bin/p4v.sh` 相同的 Python；用 `pip --target`，所以 Homebrew/Ubuntu 系统 Python 拒绝普通 `pip install` 时也能装。装后重启 p4vasp，再用 `ant auth login` 登录（推荐）或设置 `ANTHROPIC_API_KEY`。Python 升级后需重跑一次。
+
+- Local assistant (**Local: Ollama**): install Ollama from ollama.com and pull a model with tool calling (for example `ollama pull qwen3`); nothing from this script is needed, and nothing leaves the computer. / 本地助手只需安装 Ollama 并下载支持工具调用的模型。
+- AI pre-relax (**Models → AI pre-relax**, `p4v relax`): EMT works with the science environment (`bash install/install-science.sh`); MACE or UMA force fields: `bash install/install-mlip.sh mace` (or `fairchem`; add `--cpu` without a GPU). / AI 预优化：EMT 用科学环境，MACE/UMA 力场用 `install-mlip.sh`。
+- The Windows package does not include the cloud assistant yet; use Local: Ollama there. / Windows 安装包暂不含云端助手，可用本地 Ollama。
