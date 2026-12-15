@@ -594,7 +594,7 @@ p4vasp 每天一次（启动几秒后）在 GitHub 查最新版本 tag。有新�
 
 ### Community（About 右侧的菜单）
 
-顶部菜单栏 About 右侧是 **Community** 菜单（2026-12-15 起从 About 中移出）：**QQ群**、**微信群** 点击后直接弹出对应二维码（QQ群 并排显示 p4vasp 群 1131610080、大师兄科研群-VI 1140206432、大师兄科研群-V 1012023869 和大师兄科研群-I 217821116，各带“复制群号”；微信群为作者微信），**All QR codes** 显示全部二维码。Community 右侧的 **公众号** 直接弹出微信公众号二维码。最右侧 **使用教程** 弹出作者网站链接 www.bigbrosci.com 和 www.bigbrosci.cn（国内访问），点击用默认浏览器打开 p4vasp 使用教程。打开 **Community → All QR codes**（2026-12-11 前位于 Database → Resources → Help and Support，2026-12-15 前位于 About → Community），可查看p4vasp QQ群、大师兄科研群-V（群号1012023869）、微信和微信公众号二维码。点击二维码打开大图，可选择适应窗口、100%、缩放或查看原图；大图可滚动，关闭按钮在底部。QQ群号1131610080可直接复制，微信显示的是昵称BigBroSci。
+顶部菜单栏 About 右侧是 **Community** 菜单（2026-12-15 起从 About 中移出）：**QQ群**、**微信群** 点击后直接弹出对应二维码（QQ群 并排显示 p4vasp 群 1131610080、大师兄科研群-VI 1140206432 和大师兄科研群-I 217821116，各带“复制群号”；微信群为作者微信），**All QR codes** 显示全部二维码。Community 右侧的 **公众号** 直接弹出微信公众号二维码。最右侧 **使用教程** 弹出作者网站链接 www.bigbrosci.com 和 www.bigbrosci.cn（国内访问），点击用默认浏览器打开 p4vasp 使用教程。打开 **Community → All QR codes**（2026-12-11 前位于 Database → Resources → Help and Support，2026-12-15 前位于 About → Community），可查看p4vasp QQ群、大师兄科研群-VI、大师兄科研群-I、微信和微信公众号二维码。点击二维码打开大图，可选择适应窗口、100%、缩放或查看原图；大图可滚动，关闭按钮在底部。QQ群号1131610080可直接复制，微信显示的是昵称BigBroSci。
 
 Linux/Windows 使用程序自带的开源中文字体，仅在本程序内加载；macOS 使用系统中文字体，避免调用不兼容的 Fontconfig 后端。无需手动安装字体。图片在 `figures/`，更换方法见该目录 README。图片来源为维护者提供，手机扫码及二维码有效期需实际确认。
 

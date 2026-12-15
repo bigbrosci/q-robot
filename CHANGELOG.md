@@ -30,6 +30,13 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.12.3] - 2026-12-15
+
+QQ group removed (user request 2026-12-15). 删除一个 QQ 群（用户 2026-12-15 要求）。
+
+- Removed: 大师兄科研群-V (1012023869) is no longer shown in **Community › QQ群** or **All QR codes**; its picture was taken out of the package.
+  删除：**Community › QQ群** 和 **All QR codes** 不再显示大师兄科研群-V（1012023869），其图片也从安装包中移除。
+
 ## [1.12.2] - 2026-12-15
 
 New QQ group QR code (user request 2026-12-15). 新增 QQ 群二维码（用户 2026-12-15 提供）。
