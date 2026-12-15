@@ -20,8 +20,6 @@ PAGES = (('incar', 'INCAR'), ('kpoints', 'KPOINTS'), ('potcar', 'POTCAR'))
 EXCLUSIVE = ({'PBE', 'RPBE', 'R2SCAN', 'HSE06'}, {'Gas', 'Bulk', 'Slab'}, {'D3-0', 'D3-BJ', 'D4'},
              {'Opt', 'Single', 'TSopt', 'NEB', 'Dimer', 'MD', 'Frequency'}, {'Frequency', 'NCORE'})
 CATEGORIES = {'Functional': tr('Functional'), 'Correction': tr('Correction'), 'Model': tr('Model'), 'System': tr('System'), 'Tasks': tr('Tasks')}
-SECTIONS = (('d_start', tr('Start (PREC, ISTART, ICHARG, GGA)')), ('d_elec', tr('Electronic steps (ENCUT, EDIFF, ALGO…)')),
-            ('d_ionic', tr('Ionic steps (EDIFFG, NSW, IBRION…)')), ('d_ismear', tr('Smearing (ISMEAR, SIGMA)')))
 
 
 def resource_store():
@@ -98,6 +96,16 @@ class IncarPage(InputPage):
         self._updating = False
         self.box.append(caption(tr('Builds the INCAR from presets (Q-robot presets): standard blocks < presets < task < structure (MAGMOM, DFT+U) < custom parameters; later ones override earlier ones. Hover a button to see the parameters it sets.')))
         self.box.append(self.source)
+        # Standard blocks first (VASP basics), each listing all its tags (1.14.1, shared with 1.x).
+        from p4vasp.incar_generator import section_label, section_tooltip, visible_sections
+        self.heading(tr('Standard blocks'))
+        group = self.boxed()
+        for key in visible_sections(self.config):
+            params = self.config['standard'][key]
+            check = Gtk.Switch(tooltip_text=section_tooltip(params))
+            check.connect('notify::active', lambda *_: self.refresh())
+            self.sections[key] = check
+            self.row(group, section_label(key, params, tr), check)
         for category, tasks in self.config['categories'].items():
             self.heading(CATEGORIES.get(category, category))
             grid = Gtk.Grid(column_spacing=4, row_spacing=4, column_homogeneous=True)
@@ -107,13 +115,6 @@ class IncarPage(InputPage):
                 self.buttons[name] = button
                 grid.attach(button, index % 4, index//4, 1, 1)
             self.box.append(grid)
-        self.heading(tr('Standard blocks'))
-        group = self.boxed()
-        for key, label in SECTIONS:
-            check = Gtk.Switch(tooltip_text='\n'.join('%s = %s' % item for item in self.config['standard'][key].items()))
-            check.connect('notify::active', lambda *_: self.refresh())
-            self.sections[key] = check
-            self.row(group, label, check)
         self.heading(tr('Custom parameters'))
         self.box.append(caption(tr('One TAG = value per line, overriding the presets, e.g. ENCUT = 520; SYSTEM works too.')))
         self.custom, scroller = text_view(True, 90)

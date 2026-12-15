@@ -21,7 +21,7 @@ from gtk4_harness import gtk4_or_skip, pump, screenshot, start_app
 
 gtk4 = gtk4_or_skip('V2 input files: INCAR and POTCAR')
 from p4vasp import potcar, structure_ops  # noqa: E402
-from p4vasp.gtk4 import documents, input_panel  # noqa: E402
+from p4vasp.gtk4 import Adw, documents, input_panel  # noqa: E402
 from p4vasp.gtk4.app import P4vaspApp  # noqa: E402
 from p4vasp.resource_data import ResourceStore  # noqa: E402
 
@@ -91,6 +91,9 @@ assert 'MAGMOM = 2*0  1*0' in text() and 'LDAUL = ' in text(), text()
 assert '# Cu (2), O (1)' in text()
 incar.sections['d_elec'].set_active(True)
 assert 'ENCUT = 450' in text()
+assert 'ALGO = F' in text() and 'NELM = 100' in text()  # user feedback 2026-12-15
+row = incar.sections['d_elec'].get_ancestor(Adw.ActionRow)
+assert 'ALGO' in row.get_title() and 'NELM' in row.get_title(), row.get_title()
 incar.custom.get_buffer().set_text('ENCUT = 520\nSYSTEM = mine')
 assert 'ENCUT = 520' in text() and 'ENCUT = 450' not in text() and text().startswith('SYSTEM = mine')
 incar.custom.get_buffer().set_text('ENCUT 520')

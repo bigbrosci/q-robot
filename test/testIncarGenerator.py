@@ -76,6 +76,17 @@ Direct
         content = generate_incar(self.config, [], [], system_name="title\nNSW=99; ENCUT=1 # test")
         self.assertEqual(list(parse_custom(content)), ["SYSTEM"])
 
+    def test_section_labels_list_their_tags(self):
+        from p4vasp.incar_generator import section_label, visible_sections
+        self.assertEqual(visible_sections(self.config), ["d_start", "d_elec", "d_ionic", "d_ismear"])
+        label = section_label("d_elec", self.config["standard"]["d_elec"])
+        self.assertTrue(label.startswith("Electronic steps: "), label)
+        for tag in ("ALGO", "NELM", "EDIFF", "ENCUT"):
+            self.assertIn(tag, label)
+        content = generate_incar(self.config, [], ["d_elec"])
+        self.assertIn("ALGO = F", content)
+        self.assertIn("NELM = 100", content)
+
 
 if __name__ == "__main__":
     unittest.main()
