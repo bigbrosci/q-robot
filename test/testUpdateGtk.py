@@ -1,6 +1,6 @@
 """New-version notice in the 1.x window (gtk3/update_ui.py); no network: the check and the
 Git update are replaced by fakes (update_check itself: testUpdateCheck.py).  English only."""
-import os, sys, time, tempfile
+import os, sys, time, tempfile, webbrowser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -85,7 +85,7 @@ print('PASS Later: no second window for the same version, the item stays')
 
 # Update now in a Git checkout: pull, rebuild note, Restart button.
 uc.install_kind = lambda home=None: 'git'
-uc.update_checkout = lambda server='auto', **k: dict(old='a', new='b', files=3, rebuild=True,
+uc.update_checkout = lambda **k: dict(old='a', new='b', files=3, rebuild=True,
                                                      command='bash install/install.sh --skip-deps')
 notifier.show()
 dialog.update_button.clicked()
@@ -96,7 +96,7 @@ check(not notifier.item.get_visible(), 'item kept after updating')
 print('PASS Update now: git pull, rebuild note, Restart')
 
 # An update that stops: the reason is shown, nothing else changes.
-def refuse(server='auto', **k):
+def refuse(**k):
     raise uc.UpdateError('The checkout has local changes; commit or stash them first (git status shows them).')
 uc.update_checkout = refuse
 dialog.show_found(uc.Found('1.6.0', 'github', CHANGES, ''))
@@ -114,12 +114,60 @@ frame.getMenuItem(['About', 'Check for updates']).activate()
 pump(2, until=lambda: 'latest version' in dialog.status.get_text())
 check('latest version' in dialog.status.get_text() and not dialog.update_button.get_visible(), dialog.status.get_text())
 dialog.auto.set_active(False)
-dialog.server.set_active_id('gitee')
 pump(.2)
-check((uc.load().enabled, uc.load().server) == (False, 'gitee'), 'options not saved')
+check(uc.load().enabled is False, 'option not saved')
 answers.append(None)
 dialog.check_button.clicked()
 pump(2, until=lambda: 'Cannot reach' in dialog.status.get_text())
 check('Cannot reach' in dialog.status.get_text(), dialog.status.get_text())
-print('PASS skip, check now (latest / unreachable), automatic check and server saved')
+print('PASS skip, check now (latest / unreachable), automatic check saved')
+
+# Windows package: download with progress, ready, Restart starts the helper and quits.
+from p4vasp import package_update as pu  # noqa: E402
+uc.install_kind = lambda home=None: 'windows-package'
+plan = dict(install=folder/'p4vasp', staging=folder/'p4vasp.update-1.6.0', backup=folder/'p4vasp.previous-1.5.0',
+            new=folder/'p4vasp.update-1.6.0'/'unpacked'/'p4vasp-1.6.0-x', log=folder/'update.log')
+seen, finished, quit = [], [], []
+
+
+def prepare(version, progress=None, **k):
+    for stage, done, total in (('download', 50 << 20, 200 << 20), ('download', 200 << 20, 200 << 20),
+                               ('verify', 0, 0), ('unpack', 0, 0)):
+        progress(stage, done, total)
+        time.sleep(.3)
+        seen.append(dialog.status.get_text())
+    if version == 'broken':
+        raise uc.UpdateError('The download is damaged (SHA-256 does not match); try again.')
+    return plan
+
+
+pu.prepare = prepare
+pu.finish = lambda plan, messages, **k: finished.append((plan, messages))
+frame.quitNow = lambda widget: quit.append(1)
+notifier.found = uc.Found('1.6.0', 'github', CHANGES, 'https://github.com/p4vasp/p4vasp/releases/tag/v1.6.0')
+notifier.show()
+dialog.show_found(notifier.found)
+check('replaces this p4vasp folder' in dialog.status.get_text(), dialog.status.get_text())
+dialog.update_button.clicked()
+check(pump(4, until=lambda: dialog.restart_button.get_visible()), 'not ready')
+check(any('Downloading… 50 / 200 MB' in text for text in seen), seen)
+check('previous version is kept as p4vasp.previous-1.5.0' in dialog.status.get_text(), dialog.status.get_text())
+dialog.restart_button.clicked()
+pump(.2)
+check(finished and finished[0][0] is plan and 'p4vasp.update-1.6.0' in finished[0][1][0] and quit, (finished, quit))
+shot(dialog, 'update-windows.png')
+print('PASS Windows package: download progress, ready, Restart starts the helper and quits')
+
+notifier.plan = None
+dialog.show_found(uc.Found('broken', 'github', '', 'https://github.com/p4vasp/p4vasp/releases/tag/vbroken'))
+notifier.found = uc.Found('broken', 'github', '', 'https://github.com/p4vasp/p4vasp/releases/tag/vbroken')
+dialog.update_button.clicked()
+check(pump(4, until=lambda: 'Not updated' in dialog.status.get_text()), dialog.status.get_text())
+check('damaged' in dialog.status.get_text() and dialog.page_button.get_visible() and dialog.update_button.get_sensitive(),
+      'failed download')
+opened = []
+webbrowser.open = opened.append
+dialog.page_button.clicked()
+check(opened == ['https://github.com/p4vasp/p4vasp/releases/tag/vbroken'], opened)
+print('PASS a damaged download says why and offers the download page')
 os._exit(0)

@@ -189,6 +189,12 @@ GLUT k 点查看器和外部数据库未验证。Windows 图片重放生成 `.ps
 本机最初禁止脚本执行，用户随后自行设置 CurrentUser RemoteSigned，原有重放脚本实测通过。
 其他设备需独立检查策略；也可直接使用控制台 EXE 的 `--preset` 功能。
 
+### Publishing a Windows release / 发布 Windows 版
+
+For the one-click update in the Windows package (1.7.0), each GitHub Release `vX.Y.Z` must carry the ZIP `p4vasp-X.Y.Z-….zip` from `dist/windows-releases/` **and** its `.zip.sha256`, both unchanged; a release without them is not offered to Windows users.
+
+Windows 安装包的一键更新（1.7.0 起）要求每个 GitHub Release `vX.Y.Z` 附上 `dist/windows-releases/` 中的 `p4vasp-X.Y.Z-….zip` **和** 同名 `.zip.sha256`，两者都不改名不改内容；没有附件的版本不会提示 Windows 用户。
+
 ### Update from Git / 从 Git 一键更新 Windows 版
 
 完整日常步骤见 [Linux → Windows 更新操作流程](../doc/windows-update-workflow-zh.md)，
@@ -370,9 +376,9 @@ https://pypi.org/project/pymatgen/
 
 ## Updates / 更新
 
-Once a day p4vasp looks for a newer version tag on GitHub (Gitee when GitHub cannot be reached) and shows a red-dot **Update X.Y.Z** item in the menu bar. In a Git checkout **Update now** pulls branch `p4vasp-py3` (fast-forward only) and offers a restart; if it says the native part changed, run `bash install/install.sh --skip-deps` before restarting. Local changes or local commits stop the update with a message: run `git status`, then update by hand. Elsewhere, **Update now** opens the download page. **About → Check for updates…** checks at once and holds the options (daily check on/off, server). To turn the automatic check off without the window: `export P4VASP_NO_UPDATE_CHECK=1`.
+Once a day p4vasp looks for a newer version tag on GitHub and shows a red-dot **Update X.Y.Z** item in the menu bar. In a Git checkout **Update now** pulls branch `p4vasp-py3` (fast-forward only) and offers a restart; if it says the native part changed, run `bash install/install.sh --skip-deps` before restarting. Local changes or local commits stop the update with a message: run `git status`, then update by hand. In the Windows package **Update now** downloads the new release ZIP, checks its SHA-256 and unpacks it next to the p4vasp folder; **Restart p4vasp** closes p4vasp, puts the new version in place of the folder (same path) and opens it; the old version stays next to it as `<folder>.previous-<version>` until the next update. Close other p4vasp windows and Explorer windows showing the folder first. Elsewhere, **Update now** opens the download page. **About → Check for updates…** checks at once and turns the daily check on or off. To turn the automatic check off without the window: `export P4VASP_NO_UPDATE_CHECK=1`.
 
-p4vasp 每天一次在 GitHub（连不上时用 Gitee）查新版本 tag，有新版本时菜单栏出现带红点的 **更新 X.Y.Z**。Git 源码安装中 **立即更新** 对 `p4vasp-py3` 分支只快进拉取，然后可重启；提示原生部分有改动时，重启前运行 `bash install/install.sh --skip-deps`。有本地修改或本地提交时不会更新并说明原因，请先 `git status` 再手动更新。其他安装方式打开下载页。**About → 检查更新…** 立即检查，并可关闭每日检查、选择服务器。
+p4vasp 每天一次在 GitHub 查新版本 tag，有新版本时菜单栏出现带红点的 **更新 X.Y.Z**。Git 源码安装中 **立即更新** 对 `p4vasp-py3` 分支只快进拉取，然后可重启；提示原生部分有改动时，重启前运行 `bash install/install.sh --skip-deps`。有本地修改或本地提交时不会更新并说明原因，请先 `git status` 再手动更新。Windows 安装包中 **立即更新** 下载新版本 ZIP、校验 SHA-256 并解压到 p4vasp 文件夹旁边，**重启 p4vasp** 关闭程序、把新版本放到原文件夹的位置（路径不变）并打开；旧版本保留为旁边的 `<文件夹>.previous-<版本>`，到下次更新为止。更新前请关闭其他 p4vasp 窗口和打开着该文件夹的资源管理器窗口。其他安装方式打开下载页。**About → 检查更新…** 立即检查，并可关闭每日检查。
 
 ## Optional AI features (Linux/macOS) / 可选 AI 功能
 

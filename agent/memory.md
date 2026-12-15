@@ -1,6 +1,14 @@
 # p4vasp maintenance memory
 
-Last updated: 2026-12-15 (1.6.0: new-version check, update_check.py; 1.5.0: AI "generate input files" tools; 1.4.0: AI assistant tools batch 1, doc/ai-tools-zh.md; 1.3.1: install/install-ai.sh for the cloud AI assistant on Linux/macOS, see update_2026_12_15.md; 1.3.0: all remaining V2-only functions in 1.x; 1.2.0: work function and k-point band path from V2; 1.1.1: fix for crashes after reading several vasprun.xml files; 1.1.0: interface language; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+Last updated: 2026-12-15 (1.7.0: Windows package one-click update, package_update.py, GitHub only; 1.6.0: new-version check, update_check.py; 1.5.0: AI "generate input files" tools; 1.4.0: AI assistant tools batch 1, doc/ai-tools-zh.md; 1.3.1: install/install-ai.sh for the cloud AI assistant on Linux/macOS, see update_2026_12_15.md; 1.3.0: all remaining V2-only functions in 1.x; 1.2.0: work function and k-point band path from V2; 1.1.1: fix for crashes after reading several vasprun.xml files; 1.1.0: interface language; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+
+## 1.7.0（2026-12-15）：Windows 安装包一键更新（第 2 步）
+
+- 用户 12-15：注册不了 Gitee，选择“只用 GitHub”→ 已去掉 Gitee 与服务器选择（`~/.p4vasp/update.json` 旧的 server 值读作 github）。
+- 共用 `lib/p4vasp/package_update.py`：从 GitHub Release 找 `p4vasp-X.Y.Z-*.zip` + `.sha256`，下载（进度）、校验、解压到 `<文件夹>.update-X.Y.Z`；`finish()` 用 PowerShell `-EncodedCommand`（不受脚本执行策略限制）等 p4vasp 退出后改名旧文件夹为 `.previous-<旧版本>`、移入新版本、启动 p4vasp.exe，失败时放回旧文件夹并弹窗/写 `%TEMP%\p4vasp-update.log`。Windows 安装包只提示 Release 带 ZIP 的版本（`update_check.packaged_tags`）。
+- **发布要求**：每个 Release `vX.Y.Z` 必须上传 ZIP 和 `.zip.sha256`（已写入 install.md、windows-update-workflow-zh.md）。截至 12-15 只有 v1.0.6、v1.0.7、v1.3.0 的 Release 带附件。
+- 验证：`testPackageUpdate` 10 项（pwsh 7.7 实际运行助手：等待进程、交换、启动、失败回滚）、真实 GitHub 下载 v1.3.0 安装包 191 MB 经 prepare 校验解压成功；`testUpdateGtk` 7 PASS。**未在真实 Windows（PowerShell 5.1、资源管理器占用、WDAC）验证**，首次发布后请用户实测。
+- V2 待做：同样的 Windows 流程界面（gtk4/update_ui.py），去掉服务器选择。
 
 ## 1.6.0（2026-12-15）：新版本检查（第 1 步）
 

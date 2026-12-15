@@ -270,6 +270,9 @@ C:\msys64\home\lqlhz\p4vasp-checkout\dist\windows-releases
 
 ## 5. 验收后替换日常版本
 
+**发布给用户（1.7.0 起）**：在 GitHub 新建 Release，tag 选 `vX.Y.Z`，上传 `dist/windows-releases/` 中的 `p4vasp-X.Y.Z-….zip` 和同名 `.zip.sha256`（不改名）。Windows 版用户的“检查更新”只认带这两个附件的 Release，点“立即更新”后自动下载、校验并替换；只打 tag 不上传附件时不会提示他们。
+
+
 确认新版正常后，可把**整个版本目录**复制到习惯的位置，并重新创建指向新版
 `p4vasp.exe` 的快捷方式。不要只复制 EXE，也不要删除 `_internal`。
 脚本不会自动替换“下载”文件夹中的旧便携版或已有快捷方式。
