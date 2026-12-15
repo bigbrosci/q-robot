@@ -33,6 +33,8 @@ class StructurePreviewApplet(Applet,SelectionListener):
             self.view.connect('unmap',self.sync_welcome)
             self.view.connect('destroy',self.welcome_destroyed)
             self.view.connect('button-press-event',self.welcome_press)
+            self.view.set_has_tooltip(True)
+            self.view.connect('query-tooltip',self.welcome_tooltip)
             from p4vasp.gtk3 import daily_status
             self._daily=daily_status.current()
             if self._daily is not None:self._daily.listeners.append(self.view.queue_draw)
@@ -46,8 +48,20 @@ class StructurePreviewApplet(Applet,SelectionListener):
         if not hasattr(self,'_qr_codes'):
             from p4vasp.gtk3.community import welcome_qr_codes
             self._qr_codes=welcome_qr_codes()
+        from p4vasp import suggestions
         draw_welcome(view,cr,daily.quote_body if daily else '',daily.quote_source if daily else '',
-                     qr_codes=self._qr_codes)
+                     qr_codes=self._qr_codes,quote_mark=suggestions.marked('english_quotes'))
+
+    def welcome_tooltip(self,view,x,y,keyboard,tooltip):
+        """The ⓘ after the daily quote: who suggested English quotes (p4vasp.suggestions)."""
+        box=getattr(view,'welcome_mark_box',None)
+        if view.data or keyboard or not box:return False
+        bx,by,bw,bh=box
+        if not (bx<=x<=bx+bw and by<=y<=by+bh):return False
+        from p4vasp import suggestions
+        from p4vasp.i18n import tr
+        tooltip.set_text(suggestions.tooltip('english_quotes',tr))
+        return True
 
     def welcome_press(self,view,event):
         """A click on a welcome-screen QR code opens it enlarged (same viewer as the menu bar)."""

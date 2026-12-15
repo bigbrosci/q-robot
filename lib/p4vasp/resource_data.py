@@ -75,6 +75,8 @@ def validate(key, text):
         from p4vasp.general_settings import ICON_STYLES
         if data.get('icon_style', 'modern') not in ICON_STYLES:
             raise ValueError('Icon style must be one of: %s.' % ', '.join(ICON_STYLES))
+        if not isinstance(data.get('suggestion_marks', True), bool):
+            raise ValueError('Suggestion marks must be true or false.')
         from p4vasp.i18n import LANGUAGES
         if data.get('language', 'en') not in [code for code, _ in LANGUAGES]:
             raise ValueError('Language must be one of: %s.' % ', '.join(code for code, _ in LANGUAGES))

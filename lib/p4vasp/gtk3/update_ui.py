@@ -61,7 +61,8 @@ class UpdateDialog(Gtk.Dialog):
         self.auto = Gtk.CheckButton(label='Check for new versions automatically (once a day)')
         self.auto.set_active(uc.load().enabled)
         self.auto.connect('toggled', lambda *_: self.save_options())
-        for widget, expand in ((self.heading, False), (self.status, False), (scroller, True), (self.auto, False)):
+        from p4vasp.gtk3.suggestion_marks import with_badge
+        for widget, expand in ((with_badge(self.heading, 'update_check', expand=True), False), (self.status, False), (scroller, True), (self.auto, False)):
             box.pack_start(widget, expand, expand, 0)
         buttons = Gtk.Box(spacing=6)
         self.skip_button = Gtk.Button(label='Skip this version')

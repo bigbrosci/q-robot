@@ -748,6 +748,20 @@ class Frame(SystemListListener):
         about_label.set_justify(gtk.Justification.LEFT)
         for side in ('top','bottom','start','end'):
             getattr(about_label, 'set_margin_'+side)(12)
+        # Windows package line with its ⓘ (suggested by wikidog; p4vasp.suggestions)
+        from p4vasp.gtk3.suggestion_marks import badge
+        mark=badge('windows_package')
+        if mark is not None and not getattr(about,'_windows_line',None):
+            line=gtk.Label(label='Windows package: a ZIP on the GitHub Releases page; About › Check for updates… updates it in one click.',xalign=0)
+            line.set_line_wrap(True);line.set_max_width_chars(64)
+            row=gtk.Box(spacing=2);row.set_margin_start(12);row.set_margin_end(12)
+            row.pack_start(line,False,False,0);row.pack_start(mark,False,False,0)
+            parent=about_label.get_parent()   # right under the About text, inside its scrolled view
+            parent.remove(about_label)
+            column=gtk.Box(orientation=gtk.Orientation.VERTICAL)
+            column.pack_start(about_label,False,False,0);column.pack_start(row,False,False,0)
+            parent.add(column);column.show_all()
+            about._windows_line=row
         fit_dialog(about, None, 620, 520)
 
         about.show()

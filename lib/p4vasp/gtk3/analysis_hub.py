@@ -10,6 +10,9 @@ import os
 from p4vasp.gtk3 import Gtk
 from p4vasp.gtk3.icons import Icon
 
+# Cards with a ⓘ: the function was developed from a user's suggestion (p4vasp.suggestions).
+FEATURES = {"DOS + bands": "dos_plot"}
+
 # (group title, card icon, [(menu label, one-line description, files)])
 # files: alternatives, the first one found counts; [] = no file check.
 GROUPS = [
@@ -93,7 +96,8 @@ class AnalysisCard(Gtk.Button):
         detail.get_style_context().add_class("dim-label")
         self.status = Gtk.Label(xalign=0)
         self.status.get_style_context().add_class("analysis-status")
-        for widget in (title, detail, self.status):
+        from p4vasp.gtk3.suggestion_marks import with_badge
+        for widget in (with_badge(title, FEATURES.get(label, '')), detail, self.status):
             text.pack_start(widget, False, False, 0)
         box.pack_start(text, True, True, 0)
         self.add(box)

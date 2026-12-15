@@ -117,7 +117,7 @@ Show的Shift＋左键框选属于结构编辑功能，振动预览不增加框�
 | Models | 单原子、气相、体相、表面、吸附建模和 NEB 图像插值（见 [neb-zh.md](neb-zh.md)） |
 | Help（左侧最下） | 使用说明：鼠标与键盘操作、从终端打开文件、命令行工具（p4v energy 等，可一键 Copy）、bin/ 与 install/ 脚本 |
 | Analysis（左侧按钮 / 顶部菜单） | 结果分析统一入口：DOS+bands、收敛、Vibrations、STM 等（见下） |
-| Settings → General / Elements | General：POTCAR 库文件夹、默认球大小、外观主题（Light／Dark／Follow system）与强调色 Accent color（Blue、Pink、Purple、Green、Orange、Teal，改变按钮高亮、侧栏底色、工具栏图标、选中原子与 3D 背景色调；侧栏彩色方块图标不变）、图标风格 Icons（1.10.0 起：Modern 现代版为现在的图标，Classic 怀旧版为 p4vasp 原来的图片；保存后左侧栏立即更换，工具栏在页面或窗口再次打开时更换）、界面语言 Language（English、简体中文、繁體中文、Español、हिन्दी、العربية、Français、Português、Русский、日本語、Deutsch，重启 p4vasp 后生效，阿拉伯语为自右向左布局；环境变量 `P4VASP_LANGUAGE=zh_CN`、`zh_TW`、`ja` 等或 `en` 可临时覆盖；译文在 `data/i18n/<代码>.json`）；Elements：周期表及个人元素／赝势默认设置 |
+| Settings → General / Elements | General：POTCAR 库文件夹、默认球大小、外观主题（Light／Dark／Follow system）与强调色 Accent color（Blue、Pink、Purple、Green、Orange、Teal，改变按钮高亮、侧栏底色、工具栏图标、选中原子与 3D 背景色调；侧栏彩色方块图标不变）、图标风格 Icons（1.10.0 起：Modern 现代版为现在的图标，Classic 怀旧版为 p4vasp 原来的图片；保存后左侧栏立即更换，工具栏在页面或窗口再次打开时更换）、建议标记 Suggestion marks（1.13.0 起，默认打开：根据用户建议开发的功能旁显示 ⓘ）、界面语言 Language（English、简体中文、繁體中文、Español、हिन्दी、العربية、Français、Português、Русский、日本語、Deutsch，重启 p4vasp 后生效，阿拉伯语为自右向左布局；环境变量 `P4VASP_LANGUAGE=zh_CN`、`zh_TW`、`ja` 等或 `en` 可临时覆盖；译文在 `data/i18n/<代码>.json`）；Elements：周期表及个人元素／赝势默认设置 |
 | Database → Databases／Useful tools／Useful links | 在线数据库导航、常用工具、常用链接（交流二维码见 Community 菜单） |
 | File → Save system as | 保存当前系统的初始／Build 结构等内容 |
 
@@ -587,6 +587,10 @@ Build 3D 的计算Charge默认0，Multiplicity默认1；留空时也使用0/1，
 ## 关于与贡献署名
 
 About → About p4vasp 分别列出原作者 Orest Dubay、Python 2→3 移植的主要贡献者 Bigbrosci／Whitehare2023，以及 p4vasp-py3 后续维护与新功能开发者 Bigbrosci。保留原版权、既有GPL许可及无担保声明；详见 [版权与贡献说明](../AUTHORS.md)。关于窗口内容可选中复制、滚动，较长路径也会折行。
+
+### 建议标记 ⓘ（1.13.0）
+
+根据用户建议开发的功能旁有一个蓝色小圆圈 ⓘ，鼠标停在上面会显示“根据 XXX 的建议开发（日期）：建议内容”。目前有：更新窗口（龙龙龙）、About p4vasp 中的 Windows 安装包一行（wikidog）、Analysis 页的 DOS + bands 卡片（岁月静好）、启动界面每日名言（wikidog）、Settings › General › Icons（钢琴的独奏）。只显示昵称，不显示 QQ 号。Settings › General › Suggestion marks 可以关掉。数据在 `data/acknowledgments.json`：一条建议的 `features` 写对应功能（`update_check`、`windows_package`、`dos_plot`、`english_quotes`、`classic_icons`，说明见 `lib/p4vasp/suggestions.py`），About › Acknowledgment 也列出全部赞赏与建议。
 
 ### 检查更新（About 菜单，1.6.0）
 

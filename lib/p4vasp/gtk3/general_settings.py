@@ -53,7 +53,8 @@ class GeneralSettings(Gtk.Box):
             self.icon_style.append(value, text)
         self.icon_style.set_tooltip_text('Modern: the current icons. Classic: the original p4vasp pictures. The sidebar '
                                          'changes when you save; toolbars when their page or window opens again.')
-        grid.attach(Gtk.Label(label='Icons', xalign=0), 0, 12, 1, 1)
+        from p4vasp.gtk3.suggestion_marks import with_badge
+        grid.attach(with_badge(Gtk.Label(label='Icons', xalign=0), 'classic_icons'), 0, 12, 1, 1)
         grid.attach(self.icon_style, 1, 12, 1, 1)
         from p4vasp.i18n import LANGUAGES
         self.language = Gtk.ComboBoxText()
@@ -65,6 +66,11 @@ class GeneralSettings(Gtk.Box):
         self.language_note = Gtk.Label(xalign=0, label='Restart p4vasp to apply the language.')
         self.language_note.get_style_context().add_class('dim-label')
         grid.attach(self.language_note, 2, 13, 1, 1)
+        # ⓘ next to functions developed from users' suggestions (p4vasp.suggestions)
+        self.suggestion_marks = Gtk.CheckButton(label='Show ⓘ on functions developed from users\' suggestions')
+        self.suggestion_marks.set_tooltip_text('Rest the mouse on a ⓘ to see who suggested the function and what they asked for.')
+        grid.attach(Gtk.Label(label='Suggestion marks', xalign=0), 0, 14, 1, 1)
+        grid.attach(self.suggestion_marks, 1, 14, 2, 1)
 
         grid.attach(self.heading('Materials Project'), 0, 6, 3, 1)
         self.mp_key = entry('')
@@ -128,6 +134,7 @@ class GeneralSettings(Gtk.Box):
             self.accent.set_active_id(load(self.store).get('accent', 'blue'))
             self.icon_style.set_active_id(load(self.store).get('icon_style', 'modern'))
             self.language.set_active_id(load(self.store).get('language', 'en'))
+            self.suggestion_marks.set_active(bool(load(self.store).get('suggestion_marks', True)))
             from p4vasp import mp_key
             self.mp_saved = mp_key.saved_key()
             self.mp_key.set_text(self.mp_saved)
@@ -217,6 +224,11 @@ class GeneralSettings(Gtk.Box):
             if language != general_settings.load(self.store).get('language', 'en'):
                 general_settings.save(self.store, dict(language=language))
                 saved.append('language (restart p4vasp to apply)')
+            marks = self.suggestion_marks.get_active()
+            if marks != bool(general_settings.load(self.store).get('suggestion_marks', True)):
+                general_settings.save(self.store, dict(suggestion_marks=marks))
+                saved.append('suggestion marks')
+                self.apply_appearance()   # redraws the startup screen; other windows follow when they open again
             if key != getattr(self, 'mp_saved', ''):
                 mp_key.save(key)
                 saved.append('Materials Project key' if key else 'removal of the Materials Project key')
