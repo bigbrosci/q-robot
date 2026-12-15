@@ -1,5 +1,5 @@
 """Frozen worker selection, clean child environment and hidden-console launching."""
-import os
+import os, shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -57,6 +57,27 @@ class BundledWorkerTest(unittest.TestCase):
                     with patch.dict(os.environ, {'P4VASP_ASE_PYTHON':'ase-python'}):
                         self.assertEqual(bulk_command()[0], 'ase-python')
                         self.assertEqual(smiles_command()[0], 'common-python')
+
+    def test_recorded_conda_environment(self):
+        """install-science-conda.sh records the conda Python in .science-python."""
+        import p4vasp
+        from p4vasp.model_worker import scientific_python
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            conda = root/'conda/envs/p4vasp/bin/python'
+            conda.parent.mkdir(parents=True); conda.touch()
+            with patch.object(p4vasp, 'p4vasp_home', folder), patch.dict(os.environ,
+                    {'P4VASP_ASE_PYTHON':'', 'P4VASP_SMILES_PYTHON':'',
+                     'P4VASP_PYMATGEN_PYTHON':'', 'P4VASP_SCIENCE_PYTHON':''}):
+                self.assertIsNone(scientific_python('ase'))
+                (root/'.science-python').write_text(str(conda)+'\n')
+                for feature in ('ase', 'smiles', 'pymatgen'):
+                    self.assertEqual(scientific_python(feature), str(conda))
+                shared = root/'.venv-science/bin/python'
+                shared.parent.mkdir(parents=True); shared.touch()
+                self.assertEqual(scientific_python('ase'), str(shared))   # the venv still wins
+                shutil.rmtree(root/'.venv-science'); conda.unlink()
+                self.assertIsNone(scientific_python('ase'))                # stale pointer ignored
 
     def test_source_environment_not_sanitized(self):
         with patch.object(sys,'frozen',False,create=True),patch.dict(os.environ,{'PYTHONPATH':'source-path'}):

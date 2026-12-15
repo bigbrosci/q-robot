@@ -41,7 +41,7 @@ def launch_options(command):
 
 
 def scientific_python(feature):
-    """Explicit feature override, shared override, shared venv, then legacy venv."""
+    """Explicit feature override, shared override, shared venv, legacy venv, then the recorded conda environment."""
     import p4vasp
     variable, legacy = {
         'ase': ('P4VASP_ASE_PYTHON', '.venv-ase'),
@@ -55,4 +55,10 @@ def scientific_python(feature):
         for executable in ('bin/python', 'Scripts/python.exe'):
             path = root/folder/executable
             if path.is_file(): return str(path)
+    # A conda environment set up by install/install-science-conda.sh (1.16.0) records its Python here.
+    try:
+        recorded = (root/'.science-python').read_text().strip()
+    except OSError:
+        recorded = ''
+    if recorded and Path(recorded).is_file(): return recorded
     return None
