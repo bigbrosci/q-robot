@@ -590,7 +590,7 @@ About → About p4vasp 分别列出原作者 Orest Dubay、Python 2→3 移植�
 
 ### 建议标记 ⓘ（1.13.0）
 
-根据用户建议开发的功能旁有一个蓝色小圆圈 ⓘ，鼠标停在上面会显示“根据 XXX 的建议开发（日期）：建议内容”。目前有：更新窗口（龙龙龙）、About p4vasp 中的 Windows 安装包一行（wikidog）、Analysis 页的 DOS + bands 卡片（岁月静好）、启动界面每日名言（wikidog）、Settings › General › Icons（钢琴的独奏）。只显示昵称，不显示 QQ 号。Settings › General › Suggestion marks 可以关掉。数据在 `data/acknowledgments.json`：一条建议的 `features` 写对应功能（`update_check`、`windows_package`、`dos_plot`、`english_quotes`、`classic_icons`，说明见 `lib/p4vasp/suggestions.py`），About › Acknowledgment 也列出全部赞赏与建议。
+根据用户建议开发的功能旁有一个蓝色小圆圈 ⓘ，鼠标停在上面会显示“根据 XXX 的建议开发（日期）：建议内容”。目前有：更新窗口（龙龙龙）、About p4vasp 中的 Windows 安装包一行（wikidog）、Analysis 页的 DOS + bands 卡片（岁月静好）、启动界面每日名言（wikidog）、Settings › General › Icons（钢琴的独奏）、Settings › General › Language（岁月静好）。只显示昵称，不显示 QQ 号。Settings › General › Suggestion marks 可以关掉。数据在 `data/acknowledgments.json`：一条建议的 `features` 写对应功能（`update_check`、`windows_package`、`dos_plot`、`english_quotes`、`classic_icons`、`language`，说明见 `lib/p4vasp/suggestions.py`），About › Acknowledgment 也列出全部赞赏与建议。
 
 ### 检查更新（About 菜单，1.6.0）
 

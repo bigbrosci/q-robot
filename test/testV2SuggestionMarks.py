@@ -70,6 +70,7 @@ assert [m.get_name() for m in found] == ['suggestion-update_check'] and '龙龙�
 window.activate_action('win.settings', None); pump(.5)
 general = window.settings_dialog.general
 assert general.marks_row.get_active()
+assert general.language_mark is not None and '岁月静好' in general.language_mark.get_tooltip_text()
 general.marks_row.set_active(False); pump(.3)
 assert general_settings.load(refresh=True)['suggestion_marks'] is False and not suggestions.enabled()
 welcome.queue_draw(); pump(.5)

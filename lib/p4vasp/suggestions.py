@@ -19,6 +19,7 @@ FEATURES = {
     'dos_plot': 'the DOS + bands card on the Analysis page',
     'english_quotes': 'the daily quote on the startup screen',
     'classic_icons': 'Settings › General › Icons',
+    'language': 'Settings › General › Language',
 }
 _rows = None
 

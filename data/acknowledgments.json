@@ -125,5 +125,15 @@
     "donate": "5元",
     "suggestion": "",
     "date": ""
+  },
+  {
+    "who": "岁月静好",
+    "qq": "1020948036",
+    "donate": "",
+    "suggestion": "请问可否添加语言选择功能？",
+    "date": "2026-11-03",
+    "features": [
+      "language"
+    ]
   }
 ]

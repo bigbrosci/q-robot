@@ -83,6 +83,10 @@ class GeneralPage(Adw.PreferencesPage):
                                          subtitle=tr('Language of menus, panels and messages. Applies when p4vasp starts again.'),
                                          model=Gtk.StringList.new([name for _, name in LANGUAGES]))
         self.language_row.connect('notify::selected', lambda *_: self.language_changed())
+        from p4vasp.gtk4.suggestion_marks import badge
+        self.language_mark = badge('language')   # developed from a user's suggestion (p4vasp.suggestions)
+        if self.language_mark is not None:
+            self.language_row.add_suffix(self.language_mark)
         group.add(self.language_row)
         # ⓘ next to functions developed from users' suggestions (p4vasp.suggestions)
         self.marks_row = Adw.SwitchRow(title=tr('Suggestion marks'), subtitle=tr("Show ⓘ on functions developed from users' suggestions"),

@@ -30,6 +30,13 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.13.3] - 2026-12-15
+
+One more suggestion mark. 再加一个建议标记。
+
+- Added: **Settings › General › Language** now has a ⓘ: the language choice was developed from the suggestion of 岁月静好 (2026-11-03, “请问可否添加语言选择功能？”). V2: the same ⓘ on **设置 › 常规 › 语言**.
+  新增：**Settings › General › Language** 旁有 ⓘ：语言选择功能是根据岁月静好的建议开发的（2026-11-03，“请问可否添加语言选择功能？”）。V2 的 **设置 › 常规 › 语言** 也有同样的 ⓘ。
+
 ## [1.13.2] - 2026-12-15
 
 Classic icons for AI chat and Help (user request 2026-12-15). 怀旧版 AI chat 与 Help 图标（用户 2026-12-15 要求）。
