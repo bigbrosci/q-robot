@@ -30,6 +30,15 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.10.0] - 2026-12-15
+
+Icon styles (user request 2026-12-15). 图标风格（用户 2026-12-15 要求）。
+
+- New: **Settings › General › Icons** chooses **Modern** (the current icons, default) or **Classic** (the original p4vasp pictures: eye, crane, magnifiers, axis arrows, pins and so on). The main sidebar changes when you save; the structure and graph toolbars, pin and dock buttons and Analysis cards change when their page or window opens again. Saved in `general.json` as `icon_style`.
+  新增：**Settings › General › Icons** 可选 **现代版**（现在的图标，默认）或 **怀旧版**（p4vasp 原来的图片：眼睛、起重机、放大镜、坐标箭头、图钉等）。保存后左侧栏立即更换；结构与图表工具栏、图钉和停靠按钮、Analysis 卡片在其页面或窗口再次打开时更换。保存在 `general.json` 的 `icon_style`。
+- The original pictures were kept in `data/glade2/` all along; `lib/p4vasp/gtk3/icons.py` now leaves them in place in the classic style. 1.x only: V2 (GTK4) never used these pictures.
+  原图一直保存在 `data/glade2/`，怀旧版下 `lib/p4vasp/gtk3/icons.py` 不再替换它们。仅 1.x：V2（GTK4）从未使用这些图片。
+
 ## [1.9.0] - 2026-12-15
 
 AI assistant page (user requests 2026-12-15). AI 助手页面（用户 2026-12-15 要求）。
