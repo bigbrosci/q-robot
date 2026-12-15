@@ -97,12 +97,12 @@ class IncarPage(InputPage):
         self.box.append(caption(tr('Builds the INCAR from presets (Q-robot presets): standard blocks < presets < task < structure (MAGMOM, DFT+U) < custom parameters; later ones override earlier ones. Hover a button to see the parameters it sets.')))
         self.box.append(self.source)
         # Standard blocks first (VASP basics), each listing all its tags (1.14.1, shared with 1.x).
-        from p4vasp.incar_generator import section_label, section_tooltip, visible_sections
+        from p4vasp.incar_generator import DEFAULT_SECTIONS, section_label, section_tooltip, visible_sections
         self.heading(tr('Standard blocks'))
         group = self.boxed()
         for key in visible_sections(self.config):
             params = self.config['standard'][key]
-            check = Gtk.Switch(tooltip_text=section_tooltip(params))
+            check = Gtk.Switch(tooltip_text=section_tooltip(params), active=key in DEFAULT_SECTIONS)  # 1.14.2
             check.connect('notify::active', lambda *_: self.refresh())
             self.sections[key] = check
             self.row(group, section_label(key, params, tr), check)

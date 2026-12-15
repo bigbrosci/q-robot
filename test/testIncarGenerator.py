@@ -83,6 +83,8 @@ Direct
         self.assertTrue(label.startswith("Electronic steps: "), label)
         for tag in ("ALGO", "NELM", "EDIFF", "ENCUT"):
             self.assertIn(tag, label)
+        from p4vasp.incar_generator import DEFAULT_SECTIONS
+        self.assertEqual(DEFAULT_SECTIONS, ("d_elec", "d_ismear"))
         content = generate_incar(self.config, [], ["d_elec"])
         self.assertIn("ALGO = F", content)
         self.assertIn("NELM = 100", content)

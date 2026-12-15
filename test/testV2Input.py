@@ -79,6 +79,8 @@ assert text().startswith('SYSTEM = Cu2O test'), text()
 assert 'Cu2 O1' in incar.source.get_text() and incar.save_button.get_sensitive()
 
 # ---- INCAR -----------------------------------------------------------------------------------
+assert [incar.sections[k].get_active() for k in ('d_start', 'd_elec', 'd_ionic', 'd_ismear')] == [False, True, False, True]  # 1.14.2
+assert 'ALGO = F' in text() and 'ISMEAR = 0' in text() and 'PREC' not in text(), text()
 b = incar.buttons
 b['PBE'].set_active(True); b['RPBE'].set_active(True)
 assert not b['PBE'].get_active() and b['RPBE'].get_active()  # one functional
