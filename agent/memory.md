@@ -95,6 +95,11 @@ Last updated: 2026-12-15 (1.8.0: AI tools batch 3, p4v analyze + 7 analysis/plot
 
 - **源码仓库：`https://github.com/p4vasp/p4vasp.git`，分支 `p4vasp-py3`**（全新独立仓库，非 fork；由用户从 bigbrosci/p4vasp 镜像推送，旧仓库只读）。网站 https://p4vasp.github.io 在单独仓库 `p4vasp/p4vasp.github.io`（介绍功能，根域名，不能用 /p4vasp 子路径）。About：Homepage＝网站，Source code＝p4vasp/p4vasp。Windows 打包 `REMOTE` 已改，旧 checkout 先 `git remote set-url origin https://github.com/p4vasp/p4vasp.git`。云端会话需选择 p4vasp/p4vasp 作为仓库（不能与 bigbrosci/p4vasp 同会话）。
 
+## 接手检查点：云端打包 Windows 版（2026-12-15）
+
+- `.github/workflows/windows-package.yml` 在分支 `claude/epic-gauss-jk3ozd`：试打 v1.10.0 成功（run 49565187713，草稿 Release “p4vasp 1.10.0 (CI test build)”，日志在 `ci-logs` 分支）。详见 [12-15](update_history/update_2026_12_15.md) 末节。下一步待用户：试用草稿包；确认后把工作流并入 p4vasp-py3 并加“版本号变化自动建 tag + 正式 Release”。可读状态：`gh api repos/p4vasp/p4vasp/commits/<sha>/check-runs`。
+- 待用户答复：AI 费用方案（Claude 提示缓存、OpenAI 兼容 API 如 DeepSeek/通义）。
+
 ## 接手检查点：1.10.0 图标风格（2026-12-15，云端 Linux）
 
 - 1.10.0：Settings › General › Icons 现代版／怀旧版（`gtk3/icons.py` 的 `classic()`、`style_sidebar()`、`CLASSIC_FILES`；`general.json` 的 `icon_style`）。详见 [12-15](update_history/update_2026_12_15.md) “1.10.0” 节。仅 1.x。
