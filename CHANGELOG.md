@@ -30,6 +30,15 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.13.1] - 2026-12-15
+
+Settings window fits small screens again. 设置窗口在小屏幕上可以缩小了。
+
+- Fixed: the **General** tab of **Settings** now scrolls, so the Settings window can be made small again (its rows had grown to need about 700 px of height); the periodic table on the **Elements** tab then shrinks to fit, as it did before.
+  修复：**Settings** 的 **General** 标签页可以滚动，设置窗口又能缩小了（原来行数增加后需要约 700 像素高）；**Elements** 标签页的周期表随之缩小适应，与以前一样。
+- Tests: two window tests updated for the seventh Models tab (AI pre-relax) and About › Check for updates…; the maximize check is skipped where there is no window manager.
+  测试：两个窗口测试按 Models 第 7 个标签页（AI pre-relax）和 About › Check for updates… 更新；没有窗口管理器时跳过最大化检查。
+
 ## [1.13.0] - 2026-12-15
 
 Suggestion marks ⓘ (user request 2026-12-15). 建议标记 ⓘ（用户 2026-12-15 要求）。
