@@ -222,6 +222,8 @@ bash install/update-windows.sh --check          # 只读核对，不拉取、不
 bash install/update-windows.sh --build-current  # 不拉取，构建当前干净提交
 ```
 
+Since 2026-12-15 every release is built and published automatically by GitHub Actions (`.github/workflows/release-windows.yml`) when a new version reaches `p4vasp-py3`; building by hand is only needed for a local test. / 2026-12-15 起，新版本推送到 `p4vasp-py3` 后由 GitHub Actions 自动构建并发布 Windows 安装包；手动构建只用于本地测试。
+
 构建日志和源码副本保存在 `build/windows-update/`；失败时保留证据，未通过的目录会标记失败，
 不会作为成功 ZIP 交付。诊断不代表完整人工工作流、正常退出、签名或干净设备验收。
 Python/C++/资源变化统一重编译打包；本机依赖更新不包含在该脚本内，缺依赖时按前文安装。
