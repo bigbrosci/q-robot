@@ -88,6 +88,38 @@ SPECS = {
         lambda a: ['bulk', a['formula'], a['prototype'], a['cell'], '--a', str(a['a']),
                    *[x for k in ('b', 'c', 'alpha', 'u') if k in a for x in ('--'+k, str(a[k]))],
                    *(['--repeat', *map(str, a['repeat'])] if a.get('repeat') else []), '-o', a['output']], 300),
+    'cleave_surface': (
+        'Cleave a surface slab POSCAR (the function of Models › surface): from a bulk structure file in the '
+        'folder and Miller indices, or from an ASE metal preset (fcc111, fcc100, fcc110, bcc100, bcc110, bcc111, '
+        'hcp0001) with element and lattice constant. Sets in-plane repeats, number of layers, bottom layers '
+        'fixed with selective dynamics, total vacuum and whether the slab sits at the bottom of the cell. '
+        'For a metal surface with a given lattice constant use the preset; build_bulk first only when the '
+        'surface needs a bulk file. With a bulk file the in-plane cell comes from that cell: a conventional '
+        'cubic cell gives a larger surface cell than the primitive one (fcc(111) from the cubic cell has 4 '
+        'atoms per layer, from the primitive cell 1). Report the atoms, layers, fixed atoms and vacuum from the '
+        'result and check them against the request.',
+        {'bulk': _p('string', PATH_IN + ' (bulk POSCAR/CONTCAR/CIF); leave out when using preset'),
+         'miller': _p('array', 'Miller indices h k l (with bulk)', items={'type': 'integer'}),
+         'preset': _p('string', 'ASE metal surface', enum=['fcc111', 'fcc100', 'fcc110', 'bcc100', 'bcc110',
+                                                             'bcc111', 'hcp0001']),
+         'symbol': _p('string', 'element of the preset, e.g. Cu'),
+         'a': _p('number', 'preset cubic (or hcp) lattice constant a in Å'),
+         'c': _p('number', 'hcp0001 lattice constant c in Å'),
+         'repeat': _p('array', 'in-plane repetitions nx, ny (e.g. [2, 2] for 2x2)', items={'type': 'integer'}),
+         'layers': _p('integer', 'number of atomic layers'),
+         'fixed_layers': _p('integer', 'bottom layers fixed (F F F), default 0'),
+         'vacuum_total': _p('number', 'total vacuum between the slab and its periodic image in Å '
+                                      '(a "vacuum of 10 Å" means 10); default 15'),
+         'bottom': _p('boolean', 'slab at the bottom of the cell with all vacuum above (default: centred)'),
+         'output': _p('string', PATH_OUT)},
+        ('layers', 'output'), True, ('bulk',), ('output',),
+        lambda a: ['slab', *([a['bulk']] if a.get('bulk') else []),
+                   *(['--miller', *map(str, a['miller'])] if a.get('miller') else []),
+                   *[x for k in ('preset', 'symbol', 'a', 'c') if a.get(k) not in (None, '') for x in ('--'+k, str(a[k]))],
+                   *(['--repeat', *map(str, a['repeat'])] if a.get('repeat') else []),
+                   '--layers', str(a['layers']), '--fixed', str(a.get('fixed_layers', 0)),
+                   *(['--vacuum-total', str(a['vacuum_total'])] if a.get('vacuum_total') is not None else []),
+                   *(['--bottom'] if a.get('bottom') else []), '-o', a['output']], 300),
     'write_potcar': (
         'Assemble POTCAR from the local pseudopotential library in the species order of a POSCAR '
         '(or of the given elements, e.g. Cu_pv O). The POTCAR content itself is never shown.',
@@ -203,7 +235,7 @@ SPECS = {
                    *[x for k in ('emin', 'emax', 'orbitals', 'axis', 'title') if k in a and a[k] not in (None, '')
                      for x in ('--'+k, str(a[k]))]], 300),
 }
-JSON_COMMANDS = {'energy', 'structure', 'minforce', 'extract', 'supercell', 'unselect', 'sortz', 'bulk',
+JSON_COMMANDS = {'energy', 'structure', 'minforce', 'extract', 'supercell', 'unselect', 'sortz', 'bulk', 'slab',
                  'potcar', 'relax', 'analyze'}
 
 

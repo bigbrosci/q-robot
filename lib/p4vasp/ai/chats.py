@@ -58,3 +58,48 @@ class FolderChats:
         if self.current not in self.items:
             self.current = self.items[-1]
         return self.current
+
+
+# ---- copy and save a whole conversation -------------------------------------------------------
+SPEAKERS = {'user': 'You', 'assistant': 'AI', 'tool': 'Tool', 'note': 'Note', 'error': 'Error'}
+
+
+def transcript(conversation, model='', tr=lambda text: text, when=None):
+    """The whole conversation as Markdown text (for Copy all and Save)."""
+    import datetime
+    when = when or datetime.datetime.now()
+    lines = ['# %s' % tr('p4vasp AI conversation'), '',
+             '- %s: %s' % (tr('Folder'), conversation.folder),
+             '- %s: %s' % (tr('Date'), when.strftime('%Y-%m-%d %H:%M'))]
+    if model:
+        lines.append('- %s: %s' % (tr('Model'), model))
+    for kind, text in conversation.entries:
+        text = str(text).rstrip()
+        if kind in ('user', 'assistant'):
+            lines += ['', '**%s:**' % tr(SPEAKERS[kind]), '', text]
+        else:
+            lines += [''] + ['> ' + line if line else '>' for line in ('%s: %s' % (tr(SPEAKERS.get(kind, kind)), text)).splitlines()]
+    return '\n'.join(lines) + '\n'
+
+
+def save(conversation, model='', tr=lambda text: text, when=None):
+    """Write the conversation to <folder>/p4vasp_ai/chat-YYYYMMDD-HHMMSS.md (never overwrites); returns the path."""
+    import datetime
+    from pathlib import Path
+    from p4vasp.ai.tools import AI_FOLDER
+    when = when or datetime.datetime.now()
+    if not conversation.folder:
+        raise OSError('No calculation folder.')
+    target = Path(conversation.folder)/AI_FOLDER
+    target.mkdir(parents=True, exist_ok=True)
+    stem, n = 'chat-' + when.strftime('%Y%m%d-%H%M%S'), 1
+    path = target/(stem + '.md')
+    text = transcript(conversation, model, tr, when)
+    while True:
+        try:
+            with path.open('x', encoding='utf-8', newline='\n') as handle:
+                handle.write(text)
+            return path
+        except FileExistsError:
+            n += 1
+            path = target/('%s-%d.md' % (stem, n))

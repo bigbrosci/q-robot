@@ -142,6 +142,24 @@ check('ENCUT = 400' in seen[1]['messages'][-1]['content'], 'the file content wen
 check('INCAR' in panel.conversation.entries[1][1], 'tool note %r' % panel.conversation.entries[1][1])
 check(panel.entry.get_sensitive() and not panel.spinner.get_spinning(), 'panel idle after the reply')
 
+# Who says what (user right, AI left), Copy all and Save conversation (p4vasp_ai/chat-*.md).
+from p4vasp.gtk4 import Gtk  # noqa: E402
+bubbles = []
+child = panel.transcript.get_first_child()
+while child is not None:
+    bubbles.append(child)
+    child = child.get_next_sibling()
+check([b.kind for b in bubbles] == ['user', 'tool', 'assistant'], [b.kind for b in bubbles])
+check(bubbles[0].get_halign() == Gtk.Align.END and bubbles[2].get_halign() == Gtk.Align.START
+      and bubbles[0].has_css_class('p4v-chat-user') and bubbles[2].has_css_class('p4v-chat-ai'), 'bubble sides and colours')
+check(panel.copy_button.get_sensitive() and panel.save_button.get_sensitive(), 'copy/save off')
+copied = panel.copy_all()
+check('What does my INCAR do?' in copied and 'ENCUT is 400 eV' in copied, copied)
+saved = panel.save_conversation()
+check(saved is not None and saved.parent == first/'p4vasp_ai' and 'ENCUT is 400 eV' in saved.read_text(encoding='utf-8'), saved)
+check(str(saved) in panel.last_message, panel.last_message)
+screenshot(window, SHOTS/'ai_bubbles.png')
+
 # An INCAR change, confirmed.
 script[:] = [calls(('set_incar_tag', {'tag': 'isif', 'value': '2', 'reason': 'slab: keep the cell'})), text('ISIF is now 2.')]
 ask('Make it a fixed-cell slab')
@@ -238,9 +256,9 @@ script[:] = [calls(('band_gap', {'source': 'run'})),
              text('Gap 1.0 eV; DOS saved.')]
 ask('带隙多少？把 DOS 图存下来')
 check(panel.conversation.pending is not None and panel.card.get_visible(), 'plot card not shown')
-check(panel.card_body.get_text().startswith('p4v analyze plot dos run -o dos.png --orbitals d'), panel.card_body.get_text())
+check(panel.card_body.get_text().startswith('p4v analyze plot dos run -o p4vasp_ai/dos.png --orbitals d'), panel.card_body.get_text())
 check(any('"gap_eV": 1.0' in m['content'] for m in seen[-1]['messages'] if m['role'] == 'tool'), 'band gap result')
-check(not (first/'dos.png').exists(), 'plot written before confirming')
+check(not (first/'p4vasp_ai'/'dos.png').exists(), 'plot written before confirming')
 pump(.3)
 screenshot(window, SHOTS/'ai_plot_card.png')
 panel.confirm_button.emit('clicked')
@@ -248,16 +266,16 @@ for _ in range(1200):
     pump(.05)
     if not panel.conversation.busy:
         break
-check((first/'dos.png').is_file(), 'plot not written')
+check((first/'p4vasp_ai'/'dos.png').is_file(), 'plot not written')
 print('PASS band gap without a card, DOS PNG after Run on the card', flush=True)
 if scientific_python('ase') is not None:
     script[:] = [calls(('make_supercell', {'input': 'POSCAR', 'nx': 2, 'ny': 2, 'nz': 2, 'output': 'POSCAR_222'})),
                  text('Done.')]
     ask('Make a 2x2x2 supercell')
     check(panel.conversation.pending is not None and panel.card.get_visible(), 'card not shown')
-    check(panel.card_body.get_text().startswith('p4v supercell POSCAR 2 2 2 -o POSCAR_222'), panel.card_body.get_text())
+    check(panel.card_body.get_text().startswith('p4v supercell POSCAR 2 2 2 -o p4vasp_ai/POSCAR_222'), panel.card_body.get_text())
     check(panel.confirm_button.get_label() == tr('Run'), panel.confirm_button.get_label())
-    check(not (first/'POSCAR_222').exists(), 'ran before confirming')
+    check(not (first/'p4vasp_ai'/'POSCAR_222').exists(), 'ran before confirming')
     pump(.3)
     screenshot(window, SHOTS/'ai_tool_card.png')
     panel.confirm_button.emit('clicked')
@@ -265,7 +283,7 @@ if scientific_python('ase') is not None:
         pump(.05)
         if not panel.conversation.busy:
             break
-    check((first/'POSCAR_222').is_file(), 'supercell not written')
+    check((first/'p4vasp_ai'/'POSCAR_222').is_file(), 'supercell not written')
     check(panel.confirm_button.get_label() == tr('Run') or not panel.card.get_visible(), 'card state')
     # Generate input files: one card with INCAR, KPOINTS and the POTCAR order.
     script[:] = [calls(('analyze_structure', {})),
@@ -282,7 +300,7 @@ if scientific_python('ase') is not None:
         pump(.05)
         if not panel.conversation.busy:
             break
-    check((first/'inputs'/'INCAR').is_file() and (first/'inputs'/'KPOINTS').is_file(), 'inputs not written')
+    check((first/'p4vasp_ai'/'inputs'/'INCAR').is_file() and (first/'p4vasp_ai'/'inputs'/'KPOINTS').is_file(), 'inputs not written')
 else:
     print('SKIP p4v supercell (no science Python)', flush=True)
 

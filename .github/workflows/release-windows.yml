@@ -1,0 +1,182 @@
+# Automatic Windows release (user decision 2026-12-15).
+#
+# A push to p4vasp-py3 that changes lib/p4vasp/version.py (or this file):
+#  1. decide: VERSION from version.py; the newest CHANGELOG heading must match it.  If the tag
+#     vX.Y.Z does not exist yet, it is created (annotated) on the pushed commit; a tag the
+#     maintainer pushed already is used as it is.  Nothing more happens when the release of
+#     that tag already has its Windows ZIP and .sha256.
+#  2. package: on a GitHub Windows computer, the same steps as
+#     `bash install/update-windows.sh --build-current` (MSYS2 UCRT64 + PyInstaller, checks
+#     --check-runtime/gui/models), from the tag.
+#  3. The release "p4vasp X.Y.Z" is published with the ZIP, the .sha256 and the CHANGELOG
+#     section as notes; only then does the update check offer it (it needs both files).
+# Build logs go to the ci-logs branch (folder run-<id>), readable with git.
+# Run by hand: Actions > Windows release > Run workflow (builds the current version if missing).
+name: Windows release
+
+on:
+  push:
+    branches: [p4vasp-py3]
+    paths: ['lib/p4vasp/version.py', '.github/workflows/release-windows.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write   # tag, release, ci-logs branch
+
+concurrency:
+  group: windows-release
+  cancel-in-progress: false
+
+jobs:
+  decide:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      build: ${{ steps.release.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Version, CHANGELOG and tag
+        id: version
+        run: |
+          version=$(python3 -c "import re;print(re.search(r\"^VERSION = '(.+)'\", open('lib/p4vasp/version.py').read(), re.M).group(1))")
+          heading=$(grep -m1 -oP '^## \[\K[^]]+' CHANGELOG.md)
+          echo "version $version, CHANGELOG $heading"
+          if [ "$version" != "$heading" ]; then echo "::error::CHANGELOG top section $heading does not match version.py $version"; exit 1; fi
+          tag="v$version"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "tag $tag exists at $(git rev-list -n1 "$tag")"
+          else
+            git -c user.name="p4vasp CI" -c user.email="ci@users.noreply.github.com" tag -a "$tag" -m "p4vasp $version" "$GITHUB_SHA"
+            git push origin "$tag"
+            echo "created $tag at $GITHUB_SHA"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Does the release already have the package?
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=${{ steps.version.outputs.tag }}
+          names=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null || true)
+          if echo "$names" | grep -q '\.zip$' && echo "$names" | grep -q '\.zip\.sha256$'; then
+            echo "release $tag already has its package"; echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  package:
+    needs: decide
+    if: needs.decide.outputs.build == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 150
+    steps:
+      - name: Keep LF line endings (bash scripts)
+        shell: pwsh
+        run: git config --global core.autocrlf false
+
+      - name: Source to build
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.decide.outputs.tag }}
+          path: src
+          fetch-depth: 0
+
+      - name: MSYS2 UCRT64 with GTK3, SWIG and PyInstaller
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          cache: true
+          install: >-
+            git make
+            mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-swig
+            mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-python-gobject
+            mingw-w64-ucrt-x86_64-gtk3 mingw-w64-ucrt-x86_64-python-cairo
+            mingw-w64-ucrt-x86_64-python-numpy mingw-w64-ucrt-x86_64-python-pyopengl
+            mingw-w64-ucrt-x86_64-fltk mingw-w64-ucrt-x86_64-pyinstaller
+
+      - name: Model worker cache (official CPython and wheels)
+        uses: actions/cache@v4
+        with:
+          path: ~\AppData\Local\p4vasp-build
+          key: model-env-${{ hashFiles('src/install/windows/prepare_model_env.py') }}
+
+      - name: Build, package and check (update_build.py --build-current)
+        id: build
+        shell: msys2 {0}
+        working-directory: src
+        run: |
+          git config --global --add safe.directory '*'
+          # update_build.py builds only a clean p4vasp-py3 checkout of the official remote
+          git checkout -q -B p4vasp-py3
+          git remote set-url origin https://github.com/p4vasp/p4vasp.git
+          git status --porcelain
+          /ucrt64/bin/python --version
+          bash install/update-windows.sh --build-current 2>&1 | tee ../build-output.txt
+          exit ${PIPESTATUS[0]}
+
+      - name: Release notes from CHANGELOG
+        if: success()
+        shell: msys2 {0}
+        working-directory: src
+        run: |
+          PYTHONUTF8=1 python - "${{ needs.decide.outputs.version }}" > ../notes.md <<'PY'
+          import re, sys
+          text = open('CHANGELOG.md', encoding='utf-8').read()
+          start = text.index('## [%s]' % sys.argv[1])
+          end = text.find('\n## [', start + 1)
+          body = text[start:end if end > 0 else None].split('\n', 1)[1].strip()
+          print('## p4vasp %s\n\n%s\n\n### Update / 更新\n'
+                '- Windows package 1.7.0 or later: **About › Check for updates…** updates in one click. '
+                'From source: `git pull origin p4vasp-py3`.\n'
+                '  Windows 安装包 1.7.0 及以上：**About › Check for updates…** 一键更新。源码安装：`git pull origin p4vasp-py3`。\n\n'
+                '_Built by GitHub Actions from tag v%s._' % (sys.argv[1], body, sys.argv[1]))
+          PY
+          cat ../notes.md
+
+      - name: Publish the release with the ZIP and .sha256
+        if: success()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ needs.decide.outputs.tag }}"
+          $zip = Get-ChildItem src/dist/windows-releases/*.zip | Select-Object -First 1
+          $sha = "$($zip.FullName).sha256"
+          if (-not (Test-Path $sha)) { throw "missing $sha" }
+          gh release view $tag --repo ${{ github.repository }} *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $zip.FullName $sha --repo ${{ github.repository }} --clobber
+            gh release edit $tag --repo ${{ github.repository }} --draft=false --latest
+          } else {
+            gh release create $tag $zip.FullName $sha --repo ${{ github.repository }} --verify-tag --latest --title "p4vasp ${{ needs.decide.outputs.version }}" --notes-file notes.md
+          }
+          if ($LASTEXITCODE -ne 0) { throw "release failed" }
+
+      - name: Logs to the ci-logs branch
+        if: always()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $run = "run-${{ github.run_id }}"
+          git clone --quiet --no-checkout "https://x-access-token:$env:GH_TOKEN@github.com/${{ github.repository }}.git" logs
+          Set-Location logs
+          git ls-remote --exit-code --heads origin ci-logs | Out-Null
+          if ($LASTEXITCODE -eq 0) { git checkout -q ci-logs } else { git checkout -q --orphan ci-logs; git rm -rq --cached . 2>$null }
+          New-Item -ItemType Directory -Force $run | Out-Null
+          if (Test-Path ../build-output.txt) { Copy-Item ../build-output.txt $run/ }
+          Get-ChildItem ../src/build/windows-update -Recurse -Include *.log,report.json -ErrorAction SilentlyContinue | ForEach-Object {
+            $relative = $_.FullName.Substring((Resolve-Path ../src/build/windows-update).Path.Length + 1) -replace '[\\/]', '__'
+            Copy-Item $_.FullName (Join-Path $run $relative) }
+          Get-ChildItem ../src/dist/windows-releases -Recurse -Include *.log,report.json,BUILD-STATUS.txt,MODEL-VERSIONS.json -ErrorAction SilentlyContinue | ForEach-Object {
+            $relative = $_.FullName.Substring((Resolve-Path ../src/dist/windows-releases).Path.Length + 1) -replace '[\\/]', '__'
+            Copy-Item $_.FullName (Join-Path $run $relative) }
+          "status=${{ job.status }} ref=${{ needs.decide.outputs.tag }} sha=${{ github.sha }} run=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" | Out-File "$run/STATUS.txt"
+          git add $run
+          git -c user.name="p4vasp CI" -c user.email="ci@users.noreply.github.com" commit -qm "Windows package logs $run (${{ job.status }})"
+          git push -q origin ci-logs

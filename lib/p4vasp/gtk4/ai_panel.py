@@ -73,6 +73,60 @@ def describe(settings):
     return '%s · %s' % (name, settings.model)
 
 
+CSS = """
+.p4v-chat-user { background-color: alpha(@accent_bg_color, 0.16); border-radius: 10px; }
+.p4v-chat-ai { background-color: alpha(currentColor, 0.07); border-radius: 10px; }
+"""
+_css = []
+
+
+def chat_css():
+    """Bubble colours (translucent: light and dark themes); installed once."""
+    if not _css:
+        from p4vasp.gtk4 import Gdk
+        provider = Gtk.CssProvider()
+        provider.load_from_string(CSS) if hasattr(provider, 'load_from_string') else provider.load_from_data(CSS.encode(), -1)
+        display = Gdk.Display.get_default()
+        if display is not None:
+            Gtk.StyleContext.add_provider_for_display(display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        _css.append(provider)
+
+
+class Bubble(Gtk.Box):
+    """One line of the conversation: the user's on the right (accent tint), the AI's on the left (grey),
+    tool lines and notes dim; get_text() gives the text."""
+
+    def __init__(self, kind, text):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin_start=10, margin_end=10)
+        self.kind = kind
+        self.label = Gtk.Label(label=text, xalign=0, wrap=True, selectable=True)
+        self.label.set_wrap_mode(2)  # word or char
+        if kind in ('user', 'assistant'):
+            chat_css()
+            who = Gtk.Label(label=tr('You') if kind == 'user' else tr('AI'), xalign=0, margin_top=6)
+            who.add_css_class('caption-heading')
+            self.append(who)
+            self.add_css_class('p4v-chat-user' if kind == 'user' else 'p4v-chat-ai')
+            self.set_halign(Gtk.Align.END if kind == 'user' else Gtk.Align.START)
+            for widget in (who, self.label):
+                widget.set_margin_start(10)
+                widget.set_margin_end(10)
+            self.label.set_margin_bottom(8)
+            if kind == 'user':
+                self.set_margin_start(40)
+            else:
+                self.set_margin_end(20)
+        elif kind in ('tool', 'note'):
+            self.label.add_css_class('dim-label')
+            self.label.add_css_class('caption')
+        elif kind == 'error':
+            self.label.add_css_class('error')
+        self.append(self.label)
+
+    def get_text(self):
+        return self.label.get_text()
+
+
 class AiPanel(Gtk.Box):
     provider_factory = None  # tests: callable(settings) -> provider (no network)
 
@@ -117,7 +171,12 @@ class AiPanel(Gtk.Box):
         self.new_button.connect('clicked', lambda *_: self.new_conversation())
         self.delete_button = Gtk.Button(icon_name='user-trash-symbolic', tooltip_text=tr('Delete this conversation'))
         self.delete_button.connect('clicked', lambda *_: self.delete_conversation())
-        for widget in (self.chooser, self.new_button, self.delete_button):
+        self.copy_button = Gtk.Button(icon_name='edit-copy-symbolic', tooltip_text=tr('Copy the whole conversation'))
+        self.copy_button.connect('clicked', lambda *_: self.copy_all())
+        self.save_button = Gtk.Button(icon_name='document-save-symbolic',
+                                      tooltip_text=tr('Save the whole conversation as a file in the p4vasp_ai folder'))
+        self.save_button.connect('clicked', lambda *_: self.save_conversation())
+        for widget in (self.chooser, self.new_button, self.delete_button, self.copy_button, self.save_button):
             chats.append(widget)
         self.append(chats)
 
@@ -232,6 +291,8 @@ class AiPanel(Gtk.Box):
         self.send_button.set_sensitive(ready and bool(self.entry.get_text().strip()))
         self.new_button.set_sensitive(bool(conversation and conversation.entries))
         self.delete_button.set_sensitive(bool(conversation and (conversation.entries or len(self.chats.items) > 1)))
+        self.copy_button.set_sensitive(bool(conversation and conversation.entries))
+        self.save_button.set_sensitive(bool(conversation and conversation.entries))
         self.chooser.set_sensitive(bool(self.chats))
         if conversation is not None and conversation.busy:
             self.spinner.start()
@@ -279,21 +340,39 @@ class AiPanel(Gtk.Box):
             self._bubble(kind, text)
 
     def _bubble(self, kind, text):
-        label = Gtk.Label(label=text, xalign=0, wrap=True, selectable=True, margin_start=10, margin_end=10)
-        label.set_wrap_mode(2)  # word or char
-        label.kind = kind
-        if kind == 'user':
-            label.set_halign(Gtk.Align.END)
-            label.set_xalign(1)
-            label.add_css_class('heading')
-        elif kind in ('tool', 'note'):
-            label.add_css_class('dim-label')
-            label.add_css_class('caption')
-        elif kind == 'error':
-            label.add_css_class('error')
-        self.transcript.append(label)
+        bubble = Bubble(kind, text)
+        self.transcript.append(bubble)
         GLib.idle_add(self._scroll_down)
-        return label
+        return bubble
+
+    def copy_all(self):
+        """The whole conversation to the clipboard (Markdown text)."""
+        from p4vasp.ai.chats import transcript
+        if self.conversation is None or not self.conversation.entries:
+            return ''
+        text = transcript(self.conversation, describe(load_settings()), tr)
+        self.get_clipboard().set(text)
+        self._toast(tr('The whole conversation was copied.'))
+        return text
+
+    def save_conversation(self):
+        """Save the whole conversation as Markdown in <folder>/p4vasp_ai/ (never overwrites)."""
+        from p4vasp.ai.chats import save
+        if self.conversation is None or not self.conversation.entries:
+            return None
+        try:
+            path = save(self.conversation, describe(load_settings()), tr)
+        except OSError as error:
+            self._toast(tr('Not saved: %s') % error)
+            return None
+        self._toast(tr('Conversation saved as %s') % path)
+        return path
+
+    def _toast(self, text):
+        self.last_message = text
+        toast = getattr(self.window, 'toast', None)
+        if toast is not None:
+            toast(text)
 
     def _scroll_down(self):
         adjustment = self.scroller.get_vadjustment()

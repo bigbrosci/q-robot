@@ -155,6 +155,16 @@ p4v bulk Ti hcp primitive --a 2.95 --c 4.68 --repeat 2 2 1 -o POSCAR.Ti
 p4v bulk --help
 ```
 
+Cut a surface slab (1.12.0; same ASE code as Models › surface). `--vacuum-total` is the whole
+vacuum between the slab and its periodic image; `--bottom` puts the slab at the bottom.
+切表面（1.12.0）：`--vacuum-total` 是总真空厚度，`--bottom` 让 slab 位于晶胞底部。
+
+```bash
+p4v slab --preset fcc111 --symbol Cu --a 3.456 --repeat 2 2 --layers 6 --fixed 3 --vacuum-total 10 --bottom -o Cu111.vasp
+p4v slab POSCAR_bulk --miller 1 1 0 --repeat 2 1 --layers 5 --fixed 2 -o slab110.vasp
+p4v slab --help
+```
+
 Bulk 的 **Save POSCAR** 同时保存 `rebuild_bulk.py` 和 `rebuild_bulk.sh`。可运行
 `python rebuild_bulk.py -o POSCAR.python` 或 `bash rebuild_bulk.sh POSCAR.command`。
 已有输出文件不会被覆盖。用法与依赖见 [Bulk 保存与重建](ase-bulk-zh.md#4-保存与重建-poscar)。

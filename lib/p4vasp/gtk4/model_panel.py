@@ -809,7 +809,7 @@ class ModelPanel(Gtk.Box):
         search.add(tr('Generate calculation folder (single atom / molecule)'), tr('Modeling'), lambda: go('atom'), 'incar kpoints poscar inputs 输入')
         search.add(tr('Bulk (ASE crystals)'), tr('Modeling'), lambda: go('bulk'), 'bulk crystal ase fcc bcc hcp 晶体 体相')
         search.add(tr('Materials Project import'), tr('Modeling'), lambda: go('bulk'), 'materials project mp import 导入 数据库')
-        search.add(tr('Surface (cut a slab)'), tr('Modeling'), lambda: go('surface'), 'surface slab miller vacuum 表面 真空 切面')
+        search.add(tr('Surface (cut a slab)'), tr('Modeling'), lambda: go('surface'), 'surface slab cleave miller hkl layers vacuum 表面 真空 切面 切表面')
         search.add(tr('Adsorption (place molecules)'), tr('Modeling'), lambda: go('adsorption'), 'adsorption adsorbate site 吸附 吸附位 顶位 桥位 空位')
         search.add(tr('AI pre-relax (machine-learning force field)'), tr('Modeling'), lambda: go('relax'), 'relax mlip mace uma machine learning force field 预优化 力场')
         search.add(tr('NEB (interpolate images)'), tr('Modeling'), lambda: go('neb'), 'neb idpp interpolation images transition 过渡态 插值 中间像')
