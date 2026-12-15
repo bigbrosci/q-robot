@@ -95,9 +95,10 @@ Last updated: 2026-12-15 (1.8.0: AI tools batch 3, p4v analyze + 7 analysis/plot
 
 - **源码仓库：`https://github.com/p4vasp/p4vasp.git`，分支 `p4vasp-py3`**（全新独立仓库，非 fork；由用户从 bigbrosci/p4vasp 镜像推送，旧仓库只读）。网站 https://p4vasp.github.io 在单独仓库 `p4vasp/p4vasp.github.io`（介绍功能，根域名，不能用 /p4vasp 子路径）。About：Homepage＝网站，Source code＝p4vasp/p4vasp。Windows 打包 `REMOTE` 已改，旧 checkout 先 `git remote set-url origin https://github.com/p4vasp/p4vasp.git`。云端会话需选择 p4vasp/p4vasp 作为仓库（不能与 bigbrosci/p4vasp 同会话）。
 
-## 接手检查点：1.12.1 Community 菜单（2026-12-15，云端 Linux）
+## 接手检查点：1.13.x 建议标记 ⓘ（2026-12-15，云端 Linux）
 
-- Community 从 About 移到 About 右侧的独立菜单（QQ群、微信群、All QR codes），公众号／使用教程仍在菜单栏。详见 `agent/update_history/update_2026_12_15.md` “1.12.1”。V2 未改。待办：testPeriodicFitGtk 旧断言（Models 标签页数）过时，需另修。
+- 1.13.0：根据用户建议开发的功能旁显示 ⓘ（共享 `lib/p4vasp/suggestions.py`，数据 `data/acknowledgments.json` 的 `features`）；新增 2 条建议、10 笔赞赏。1.13.1：Settings › General 可滚动，两个过时窗口测试已修。V2 已合并（gtk4 8a5ed0d 起）。详见 `agent/update_history/update_2026_12_15.md`。
+- 待用户：豁豁的喔喔、我是骄傲的摩羯的赞赏日期（现为空）；龙龙龙建议日期（推定 2026-12-14）；是否收录陈昌磊（赞赏的是非 p4vasp 文章）与截图被截断的“景丘拼图”；更多建议到来后在 `features` 加对应功能。
 
 ## 接手检查点：全自动 Windows 发版（2026-12-15）
 

@@ -193,7 +193,10 @@ class ElementSettings(Gtk.Dialog):
         self.notebook=Gtk.Notebook()
         self.general=GeneralSettings(store,lambda:self)
         self.table=ElementTable(store,lambda:self,message)
-        self.notebook.append_page(self.general,Gtk.Label(label='General'))
+        # General scrolls, so the window can be made small again (the periodic table then shrinks to fit).
+        self.general_scroll=Gtk.ScrolledWindow();self.general_scroll.set_policy(Gtk.PolicyType.NEVER,Gtk.PolicyType.AUTOMATIC)
+        self.general_scroll.add(self.general)
+        self.notebook.append_page(self.general_scroll,Gtk.Label(label='General'))
         self.notebook.append_page(self.table,Gtk.Label(label='Elements'))
         self.get_content_area().pack_start(self.notebook,True,True,0)
         self.connect('response',lambda dialog,response:dialog.destroy())
@@ -201,4 +204,4 @@ class ElementSettings(Gtk.Dialog):
 
     def show_page(self,page):
         """Switch to 'general' or 'elements' (Settings › General / Settings › Elements)."""
-        self.notebook.set_current_page(self.notebook.page_num(self.table if page=='elements' else self.general))
+        self.notebook.set_current_page(self.notebook.page_num(self.table if page=='elements' else self.general_scroll))

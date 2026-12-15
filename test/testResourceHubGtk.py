@@ -88,7 +88,7 @@ with tempfile.TemporaryDirectory() as temporary:
     models=ModelsApplet()
     window.add(models.createPanel());models.initUI();window.show_all()
     notebook=models.notebook
-    assert [notebook.get_tab_label_text(notebook.get_nth_page(i)) for i in range(notebook.get_n_pages())]==['single atom','gas phase','bulk','surface','adsorption','NEB']
+    assert [notebook.get_tab_label_text(notebook.get_nth_page(i)) for i in range(notebook.get_n_pages())]==['single atom','gas phase','bulk','surface','adsorption','NEB','AI pre-relax']
     window.remove(models.panel)
     table=ElementTable(applet.store,lambda:window,lambda *args:None)
     window.add(table);window.show_all()
