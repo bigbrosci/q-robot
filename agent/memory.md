@@ -19,6 +19,7 @@ Last updated: 2026-12-15 (1.8.0: AI tools batch 3, p4v analyze + 7 analysis/plot
 - 用户 12-15：注册不了 Gitee，选择“只用 GitHub”→ 已去掉 Gitee 与服务器选择（`~/.p4vasp/update.json` 旧的 server 值读作 github）。
 - 共用 `lib/p4vasp/package_update.py`：从 GitHub Release 找 `p4vasp-X.Y.Z-*.zip` + `.sha256`，下载（进度）、校验、解压到 `<文件夹>.update-X.Y.Z`；`finish()` 用 PowerShell `-EncodedCommand`（不受脚本执行策略限制）等 p4vasp 退出后改名旧文件夹为 `.previous-<旧版本>`、移入新版本、启动 p4vasp.exe，失败时放回旧文件夹并弹窗/写 `%TEMP%\p4vasp-update.log`。Windows 安装包只提示 Release 带 ZIP 的版本（`update_check.packaged_tags`）。
 - **发布要求**：每个 Release `vX.Y.Z` 必须上传 ZIP 和 `.zip.sha256`（已写入 install.md、windows-update-workflow-zh.md）。截至 12-15 只有 v1.0.6、v1.0.7、v1.3.0 的 Release 带附件。
+- **用户实测（2026-12-15，Windows）：从 1.7.1 安装包经 About › Check for updates… 一键更新到 1.8.0 成功。**
 - 验证：`testPackageUpdate` 10 项（pwsh 7.7 实际运行助手：等待进程、交换、启动、失败回滚）、真实 GitHub 下载 v1.3.0 安装包 191 MB 经 prepare 校验解压成功；`testUpdateGtk` 7 PASS。**未在真实 Windows（PowerShell 5.1、资源管理器占用、WDAC）验证**，首次发布后请用户实测。
 - V2 待做：同样的 Windows 流程界面（gtk4/update_ui.py），去掉服务器选择。
 
