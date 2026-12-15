@@ -95,6 +95,11 @@ Last updated: 2026-12-15 (1.8.0: AI tools batch 3, p4v analyze + 7 analysis/plot
 
 - **源码仓库：`https://github.com/p4vasp/p4vasp.git`，分支 `p4vasp-py3`**（全新独立仓库，非 fork；由用户从 bigbrosci/p4vasp 镜像推送，旧仓库只读）。网站 https://p4vasp.github.io 在单独仓库 `p4vasp/p4vasp.github.io`（介绍功能，根域名，不能用 /p4vasp 子路径）。About：Homepage＝网站，Source code＝p4vasp/p4vasp。Windows 打包 `REMOTE` 已改，旧 checkout 先 `git remote set-url origin https://github.com/p4vasp/p4vasp.git`。云端会话需选择 p4vasp/p4vasp 作为仓库（不能与 bigbrosci/p4vasp 同会话）。
 
+## 接手检查点：1.14.x 晶胞线、工具栏晶胞复制、INCAR 标准部分（2026-12-15，云端 Linux）
+
+- 1.14.0：晶胞线默认 2 px 且更深（`general_settings.cell_line_width()`，Settings › General 可调 0.5–6）；结构工具栏新增晶胞复制按钮，● 弹出框加箭头大小／类型，与 Control 同步；Downsample 1x1x1／2x2x2 加说明。1.14.1：INCAR 生成器的标准部分移到最上并列出全部 tag（ALGO、NELM 在 Electronic steps）。均已自动发布（v1.14.1）并合并到 gtk4（e577ac4；V2 加线宽设置与 GL 线宽，INCAR 页同样调整；V2 无模型工具栏，复制和箭头本在“显示”页）。详见 `agent/update_history/update_2026_12_15.md`。
+- 未核验：真实桌面操作、深色模式下的新晶胞线截图。INCAR 标准部分默认仍不勾（用户若希望默认勾选 Electronic steps 等需确认）。
+
 ## 接手检查点：1.13.x 建议标记 ⓘ（2026-12-15，云端 Linux）
 
 - 1.13.0：根据用户建议开发的功能旁显示 ⓘ（共享 `lib/p4vasp/suggestions.py`，数据 `data/acknowledgments.json` 的 `features`）。1.13.1：Settings › General 可滚动，两个过时窗口测试已修。1.13.2：Classic 风格的 AI chat／Help 图标。1.13.3：Language 的 ⓘ。1.13.4：General 表格式布局。1.13.5–1.13.7：致谢补全、建议精简为一句话、删除景丘拼图（现 18 条：6 建议、12 捐赠）。全部已自动发布（最新 v1.13.7）并合并到 gtk4（42e3bb0）。详见 `agent/update_history/update_2026_12_15.md`。
