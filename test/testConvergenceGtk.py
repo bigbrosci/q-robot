@@ -12,8 +12,8 @@ Boots the real p4v.py init on a synthetic 6-step relaxation and checks:
   * one grouped Analysis menu replaces Electronic / Convergence / Mechanics;
   * the sidebar Analysis page lists the same tools as cards and opens them;
   * the sidebar Help page lists real tools and scripts and copies commands;
-  * Database lists Databases / Useful tools / Useful links; About has Community;
-  * 公众号 / QQ群 / 微信群 right of About open their QR codes in one click.
+  * Database lists Databases / Useful tools / Useful links; Community is a menu right of About;
+  * 公众号 (menu bar) and Community › QQ群 / 微信群 open their QR codes in one click.
 Run with DISPLAY pointing at an Xvfb server.
 """
 import os, sys, time, tempfile
@@ -255,18 +255,25 @@ for label, cls in (('Databases', 'DBApplet'), ('Useful tools', 'UsefulToolsApple
     frame.getMenuItem(['Database', label]).activate(); pump(1.5)
     assert type(frame.embedded_applet).__name__ == cls, (label, type(frame.embedded_applet).__name__)
 about = [i.get_label() for i in frame.getMenuItem(['About']).get_submenu().get_children()]
-assert about == ['About p4vasp', 'License agreement', 'Acknowledgment', 'Community'], about
-dialog = frame.show_community_dialog(); pump(1)
+assert about == ['About p4vasp', 'License agreement', 'Acknowledgment', 'Check for updates…'], about
+# Community is its own menu right of About (2026-12-15): QQ群, 微信群, All QR codes.
+names = [i.get_name() for i in frame.menubar.get_children()]
+i = names.index('About')
+assert names[i:i+4] == ['About', 'Community', '公众号', '使用教程'], names   # an Update item may follow
+inside = [i.get_name() for i in frame.getMenuItem(['Community']).get_submenu().get_children()]
+assert inside[0:2] == ['QQ群', '微信群'] and inside[-1] == 'All QR codes' and len(inside) == 4, inside
+before = set(Gtk.Window.list_toplevels())
+frame.getMenuItem(['Community', 'All QR codes']).activate(); pump(1)
+dialog = [w for w in Gtk.Window.list_toplevels() if w not in before and isinstance(w, Gtk.Dialog) and w.get_visible()][0]
 assert dialog.get_title() == 'Community' and len(dialog.page.buttons) == 5
 dialog.response(Gtk.ResponseType.CLOSE); pump(.5)
-print('PASS Database menu (Databases, Useful tools, Useful links) and About > Community')
+print('PASS Database menu (Databases, Useful tools, Useful links) and the Community menu')
 
-# 9. 公众号 / QQ群 / 微信群 right of About open their QR codes directly
-names = [i.get_name() for i in frame.menubar.get_children()]
-assert names[-5:] == ['About', '公众号', 'QQ群', '微信群', '使用教程'], names
+# 9. 公众号 on the bar, QQ群 / 微信群 in Community open their QR codes directly
 from p4vasp.gtk3 import community
-for label, expect in (('公众号', ['微信公众号']), ('QQ群', ['QQ群', 'QQ群 VI', 'QQ群 V']), ('微信群', ['微信'])):
-    item = frame.getMenuItem([label])
+for path, expect in ((['公众号'], ['微信公众号']), (['Community', 'QQ群'], ['QQ群', 'QQ群 VI', 'QQ群 V']), (['Community', '微信群'], ['微信'])):
+    label = path[-1]
+    item = frame.getMenuItem(path)
     assert item.get_submenu() is None
     before = set(Gtk.Window.list_toplevels())
     item.activate(); pump(.8)
@@ -288,7 +295,7 @@ for label, expect in (('公众号', ['微信公众号']), ('QQ群', ['QQ群', 'Q
         pump(.5); v = window.get_window()
         Gdk.pixbuf_get_from_window(v, 0, 0, v.get_width(), v.get_height()).savev(os.environ['P4V_SHOT']+'/qq.png', 'png', [], [])
     window.response(Gtk.ResponseType.CLOSE); pump(.3)
-print('PASS 公众号 / QQ群 / 微信群 menu bar shortcuts open their QR codes')
+print('PASS 公众号 and Community › QQ群 / 微信群 open their QR codes')
 item = frame.getMenuItem(['使用教程'])
 assert item.get_submenu() is None
 before = set(Gtk.Window.list_toplevels())

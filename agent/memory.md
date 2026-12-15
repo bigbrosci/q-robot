@@ -95,6 +95,10 @@ Last updated: 2026-12-15 (1.8.0: AI tools batch 3, p4v analyze + 7 analysis/plot
 
 - **源码仓库：`https://github.com/p4vasp/p4vasp.git`，分支 `p4vasp-py3`**（全新独立仓库，非 fork；由用户从 bigbrosci/p4vasp 镜像推送，旧仓库只读）。网站 https://p4vasp.github.io 在单独仓库 `p4vasp/p4vasp.github.io`（介绍功能，根域名，不能用 /p4vasp 子路径）。About：Homepage＝网站，Source code＝p4vasp/p4vasp。Windows 打包 `REMOTE` 已改，旧 checkout 先 `git remote set-url origin https://github.com/p4vasp/p4vasp.git`。云端会话需选择 p4vasp/p4vasp 作为仓库（不能与 bigbrosci/p4vasp 同会话）。
 
+## 接手检查点：1.12.1 Community 菜单（2026-12-15，云端 Linux）
+
+- Community 从 About 移到 About 右侧的独立菜单（QQ群、微信群、All QR codes），公众号／使用教程仍在菜单栏。详见 `agent/update_history/update_2026_12_15.md` “1.12.1”。V2 未改。待办：testPeriodicFitGtk 旧断言（Models 标签页数）过时，需另修。
+
 ## 接手检查点：全自动 Windows 发版（2026-12-15）
 
 - `.github/workflows/release-windows.yml` 已在 p4vasp-py3：版本号变化 → 自动 tag、Windows 打包、发布 Release。之后升版本只推分支，不再给用户 tag 命令。查运行：`gh api repos/p4vasp/p4vasp/commits/<sha>/check-runs`，日志在 `ci-logs` 分支。

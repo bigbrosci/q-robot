@@ -92,6 +92,7 @@
   "Add the saved relaxed POSCAR to the Structures list.": "把儲存的最佳化後 POSCAR 加入結構列表。",
   "Adsorption model": "吸附模型",
   "After relaxation": "最佳化後",
+  "All QR codes": "全部二維碼",
   "All atoms": "全部原子",
   "Also relax the cell": "同時最佳化晶胞",
   "Always the cheapest Claude model, with prompt caching: the tools and earlier turns of a conversation are billed at about a tenth on later questions.": "始終使用最便宜的 Claude 模型，並開啟提示快取：同一對話中之後的提問，工具列表和之前的內容只按約十分之一計費。",

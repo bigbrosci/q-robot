@@ -30,6 +30,13 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.12.1] - 2026-12-15
+
+Community gets its own menu (user request 2026-12-15). Community 单独成菜单（用户 2026-12-15 要求）。
+
+- Changed: **Community** moved out of **About** into its own menu, right of About. It holds **QQ群** and **微信群** (one click opens the QR codes, as before) and **All QR codes** (the former About › Community window). **公众号** and **使用教程** stay on the menu bar after it.
+  改动：**Community** 从 **About** 中移出，成为 About 右边的独立菜单，里面有 **QQ群**、**微信群**（点击直接打开二维码，和以前一样）以及 **All QR codes**（原 About › Community 窗口）。**公众号** 和 **使用教程** 仍在菜单栏上，位于其后。
+
 ## [1.12.0] - 2026-12-15
 
 AI assistant: cleaves surfaces, tidier files, clearer conversation (user requests 2026-12-15). AI 助手：会切表面、文件归类、对话更清楚（用户 2026-12-15 要求）。

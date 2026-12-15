@@ -91,6 +91,7 @@
   "Add the saved relaxed POSCAR to the Structures list.": "Добавить сохранённый релаксированный POSCAR в список структур.",
   "Adsorption model": "Модель адсорбции",
   "After relaxation": "После оптимизации",
+  "All QR codes": "Все QR-коды",
   "All atoms": "Все атомы",
   "Also relax the cell": "Оптимизировать и ячейку",
   "Always the cheapest Claude model, with prompt caching: the tools and earlier turns of a conversation are billed at about a tenth on later questions.": "Всегда самая дешёвая модель Claude с кешированием запросов: в следующих вопросах инструменты и прежние реплики разговора оплачиваются примерно в десятую часть цены.",

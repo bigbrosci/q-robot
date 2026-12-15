@@ -89,6 +89,7 @@
   "Add the saved relaxed POSCAR to the Structures list.": "Fügt das gespeicherte relaxierte POSCAR der Strukturliste hinzu.",
   "Adsorption model": "Adsorptionsmodell",
   "After relaxation": "Nach der Relaxierung",
+  "All QR codes": "Alle QR-Codes",
   "All atoms": "Alle Atome",
   "Also relax the cell": "Zelle mitrelaxieren",
   "Always the cheapest Claude model, with prompt caching: the tools and earlier turns of a conversation are billed at about a tenth on later questions.": "Immer das günstigste Claude-Modell, mit Prompt-Caching: Bei späteren Fragen werden die Werkzeuge und früheren Beiträge des Gesprächs nur zu etwa einem Zehntel berechnet.",

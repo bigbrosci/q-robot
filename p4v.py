@@ -475,29 +475,41 @@ class Frame(SystemListListener):
         about=gtk.MenuItem("About p4vasp")
         lic=gtk.MenuItem("License agreement")
         acknowledgment=gtk.MenuItem("Acknowledgment")
-        community=gtk.MenuItem("Community")   # QQ / WeChat; was Database › Resources › Help and Support
         self.menubar.add(helpitem)
         helpitem.set_submenu(helpmenu)
         helpmenu.add(about)
         helpmenu.add(lic)
         helpmenu.add(acknowledgment)
-        helpmenu.add(community)
-        for item in (about,lic,acknowledgment,community):
+        for item in (about,lic,acknowledgment):
             item.set_name(p4vasp.i18n.source(item.get_label()))  # English name; the label may be translated
         about.connect("activate",self.show_about_dialog)
         lic.connect("activate",self.show_license_dialog)
         acknowledgment.connect("activate",self.show_acknowledgment_dialog)
-        community.connect("activate",self.show_community_dialog)
         helpitem.show_all()
-        # 公众号 / QQ群 / 微信群 right of About: a click opens the QR code.
-        from p4vasp.gtk3.community import MENU_SHORTCUTS, load_chinese_font
+        # Community: its own menu right of About (moved out of About 2026-12-15),
+        # holding QQ群 / 微信群 and all the QR cards; 公众号 stays on the bar.
+        from p4vasp.gtk3.community import MENU_SHORTCUTS, COMMUNITY_MENU, load_chinese_font
         load_chinese_font()
+        communityitem=gtk.MenuItem("Community")
+        communityitem.set_name("Community")
+        communitymenu=gtk.Menu()
+        communityitem.set_submenu(communitymenu)
+        self.menubar.add(communityitem)
         for label,contacts in MENU_SHORTCUTS:
             item=gtk.MenuItem(label)
             item.set_name(label)
             item.connect("activate",lambda _item,label=label,contacts=contacts:self.show_contact(label,contacts))
-            self.menubar.add(item)
+            if label in COMMUNITY_MENU:
+                communitymenu.add(item)
+            else:
+                self.menubar.add(item)
             item.show()
+        communitymenu.add(gtk.SeparatorMenuItem())
+        allcodes=gtk.MenuItem("All QR codes")
+        allcodes.set_name("All QR codes")
+        allcodes.connect("activate",self.show_community_dialog)
+        communitymenu.add(allcodes)
+        communityitem.show_all()
         # 使用教程 after 微信群: links to www.bigbrosci.com / www.bigbrosci.cn.
         from p4vasp.gtk3.community import TUTORIAL_LABEL
         item=gtk.MenuItem(TUTORIAL_LABEL)

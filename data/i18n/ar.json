@@ -91,6 +91,7 @@
   "Add the saved relaxed POSCAR to the Structures list.": "أضف ملف POSCAR المُرخى المحفوظ إلى قائمة البنى.",
   "Adsorption model": "نموذج الامتزاز",
   "After relaxation": "بعد الإرخاء",
+  "All QR codes": "جميع رموز QR",
   "All atoms": "كل الذرات",
   "Also relax the cell": "إرخاء الخلية أيضًا",
   "Always the cheapest Claude model, with prompt caching: the tools and earlier turns of a conversation are billed at about a tenth on later questions.": "دائمًا أرخص نموذج من Claude مع تخزين الطلبات مؤقتًا: في الأسئلة اللاحقة تُحسب الأدوات والأدوار السابقة من المحادثة بنحو عُشر السعر.",

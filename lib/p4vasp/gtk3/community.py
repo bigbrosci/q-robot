@@ -207,6 +207,9 @@ def show_community(parent=None):
 # opens the QR code(s).  label -> CONTACTS titles; QQ群 shows the QQ groups, newest
 # 大师兄科研群 (VI, 2026-12-13) before V.
 MENU_SHORTCUTS = (('公众号', ('微信公众号',)), ('QQ群', ('QQ群', 'QQ群 VI', 'QQ群 V')), ('微信群', ('微信',)))
+# Community is its own menu right of About (user request 2026-12-15): these
+# shortcuts sit in it, the others stay on the menu bar after it.
+COMMUNITY_MENU = ('QQ群', '微信群')
 
 
 # Startup screen, under the daily quote (user request 2026-12-13): CONTACTS title -> caption.
