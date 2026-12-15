@@ -1168,6 +1168,7 @@
   "Lower / upper limit": "Limite inferior / superior",
   "Lowest atom at z = 0.1 Å, the rest of the vacuum above": "Átomo mais baixo em z = 0.1 Å, o resto do vácuo acima",
   "Lowest value for coloring": "Valor mínimo para colorir",
+  "MACE and UMA need PyTorch, which the Windows package does not include; use EMT here, or run p4vasp from source.": "MACE e UMA precisam do PyTorch, que o pacote do Windows não inclui; use EMT aqui ou execute o p4vasp a partir do código-fonte.",
   "MACE-MP medium (default)": "MACE-MP medium (padrão)",
   "MACE-MP small (faster)": "MACE-MP small (mais rápido)",
   "MLIP relaxation steps (%d frames)": "Passos de relaxação MLIP (%d quadros)",

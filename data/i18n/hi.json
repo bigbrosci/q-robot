@@ -1174,6 +1174,7 @@
   "Lower / upper limit": "निचली / ऊपरी सीमा",
   "Lowest atom at z = 0.1 Å, the rest of the vacuum above": "सबसे निचला परमाणु z = 0.1 Å पर, बाकी निर्वात ऊपर",
   "Lowest value for coloring": "रंगने के लिए न्यूनतम मान",
+  "MACE and UMA need PyTorch, which the Windows package does not include; use EMT here, or run p4vasp from source.": "MACE और UMA को PyTorch चाहिए, जो Windows पैकेज में शामिल नहीं है; यहाँ EMT का उपयोग करें, या p4vasp को सोर्स से चलाएँ।",
   "MACE-MP medium (default)": "MACE-MP medium (डिफ़ॉल्ट)",
   "MACE-MP small (faster)": "MACE-MP small (तेज़)",
   "MLIP relaxation steps (%d frames)": "MLIP विश्रांति चरण (%d फ़्रेम)",

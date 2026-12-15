@@ -1177,6 +1177,7 @@
   "Lower / upper limit": "下限 / 上限",
   "Lowest atom at z = 0.1 Å, the rest of the vacuum above": "最下原子を z = 0.1 Å に置き、残りの真空は上側",
   "Lowest value for coloring": "色付けの最小値",
+  "MACE and UMA need PyTorch, which the Windows package does not include; use EMT here, or run p4vasp from source.": "MACE と UMA には PyTorch が必要ですが、Windows パッケージには含まれていません。ここでは EMT を使うか、ソースから p4vasp を実行してください。",
   "MACE-MP medium (default)": "MACE-MP medium（既定）",
   "MACE-MP small (faster)": "MACE-MP small（より速い）",
   "MLIP relaxation steps (%d frames)": "MLIP 最適化ステップ（%d フレーム）",

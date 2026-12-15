@@ -394,4 +394,4 @@ This installs the official `anthropic` SDK for the cloud AI assistant (**AI chat
 
 - Local assistant (**Local: Ollama**): install Ollama from ollama.com and pull a model with tool calling (for example `ollama pull qwen3`); nothing from this script is needed, and nothing leaves the computer. / 本地助手只需安装 Ollama 并下载支持工具调用的模型。
 - AI pre-relax (**Models → AI pre-relax**, `p4v relax`): EMT works with the science environment (`bash install/install-science.sh`); MACE or UMA force fields: `bash install/install-mlip.sh mace` (or `fairchem`; add `--cpu` without a GPU). / AI 预优化：EMT 用科学环境，MACE/UMA 力场用 `install-mlip.sh`。
-- The Windows package does not include the cloud assistant yet; use Local: Ollama there. / Windows 安装包暂不含云端助手，可用本地 Ollama。
+- Windows package (1.7.1 and later): the cloud assistant works; its requests go through the bundled model worker (`model-worker\p4vasp-model-worker.exe --anthropic`), which carries the SDK. Local: Ollama works too. / Windows 安装包（1.7.1 起）可用云端助手：请求经自带的模型 worker 发出（worker 内含 SDK）；本地 Ollama 同样可用。

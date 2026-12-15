@@ -1,7 +1,8 @@
 """V2 预优化: run `p4v relax` (bin/mlip_relax.py) for a structure in the background, no GTK.
 
 The structure is written to a scratch folder as POSCAR; the relax script runs with
-the Python of the model's environment (mlip_launcher.find_python) in JSON mode.
+the Python of the model's environment (mlip_launcher.relax_command; in the Windows package
+the bundled model worker, EMT only) in JSON mode.
 Afterwards this file, run isolated with the same Python, turns the ASE trajectory
 into POSCAR texts so the GUI can show the steps without ASE. Cancelling terminates
 the process; no time limit (a relaxation can take minutes).
@@ -128,24 +129,27 @@ class RelaxTask:
     def run(self):
         result, error = None, None
         try:
-            from p4vasp.mlip_launcher import find_python
+            from p4vasp.mlip_launcher import frames_command, relax_command
+            from p4vasp.model_worker import bundled_worker
             backend = self.request['backend']
-            python = self.python or find_python(backend)
-            if python is None:
+            command = [self.python, '-I', str(relax_script())] if self.python else relax_command(backend)
+            if command is None:
+                if bundled_worker() is not None:
+                    raise RuntimeError(tr('MACE and UMA need PyTorch, which the Windows package does not include; '
+                                          'use EMT here, or run p4vasp from source.'))
                 raise RuntimeError(tr('This model needs the %s environment, which is not installed yet. Run bash install/install-mlip.sh %s --cpu') % (
                     install_target(backend), install_target(backend)))
             self.folder = Path(tempfile.mkdtemp(prefix='p4v-relax-'))
             source = self.folder/'POSCAR'
             source.write_text(self.poscar, encoding='utf-8')
-            command = [python, '-I', str(relax_script()), str(source), *self.request['args'], '--json',
-                       '-o', str(self.folder/'POSCAR_mlip')]
-            response, code = self.call(command)
+            response, code = self.call([*command, str(source), *self.request['args'], '--json',
+                                        '-o', str(self.folder/'POSCAR_mlip')])
             if code or not response.get('ok'):
                 raise RuntimeError(response.get('error') or tr('Pre-relaxation failed.'))
             result = dict(response['result'], warnings=response.get('warnings', []), folder=str(self.folder),
                           input_text=self.poscar)
             if not self.request['single']:
-                frames, code = self.call([python, '-I', str(FRAMES_SCRIPT), result['trajectory']])
+                frames, code = self.call([*frames_command(command), result['trajectory']])
                 if code or not frames.get('ok'):
                     raise RuntimeError(tr('Cannot read the relaxation trajectory: %s') % frames.get('error'))
                 result.update(frames=frames['frames'], frame_steps=frames['steps'],

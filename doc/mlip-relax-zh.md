@@ -17,7 +17,7 @@ bash install/install-mlip.sh fairchem --cpu   # → .venv-fairchem（Meta UMA）
 - 若当前 Python 没有可用的 PyTorch 包，指定较旧版本：`PYTHON=python3.12 bash install/install-mlip.sh mace --cpu`。
 - 模型首次使用时自动下载：MACE 存于 `~/.cache/mace`；UMA 存于 Hugging Face 缓存。
 - UMA 权重需授权：先在 <https://huggingface.co/facebook/UMA> 同意许可，再登录一次 `.venv-fairchem/bin/hf auth login`。p4vasp 不保存该 token。请自行确认 UMA 许可条款是否适合你的用途；MACE-MP 为 MIT 许可。
-- 目前支持 Linux／WSL／macOS；Windows 安装包不包含 PyTorch。
+- 目前支持 Linux／WSL／macOS；Windows 安装包不包含 PyTorch，所以 MACE 和 UMA 只能从源码运行；EMT（测试势）在 Windows 安装包中可用（1.7.1 起，经自带的模型 worker 运行）。
 
 ## 2. 用法
 
