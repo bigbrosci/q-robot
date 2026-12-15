@@ -35,6 +35,8 @@ macOS: use the existing Homebrew/Python environment installation flow.
   --skip-science  Do not set up the science environment (ASE, RDKit, pymatgen).
                   By default it is installed into .venv-science when missing; a
                   failure there does not stop the installation.
+  --no-conda      Use .venv-science even if Anaconda/Miniconda is installed
+                  (by default a conda environment "p4vasp" is used when conda exists).
   --dry-run       Print the detected route and command; make no changes.
   -h, --help      Show this help without installing anything.
 
@@ -58,6 +60,7 @@ while (($#)); do
         --build-only) SKIP_DEPS=1; OPTIONS+=("$1") ;;
         --skip-build|--no-launch) OPTIONS+=("$1") ;;
         --skip-science) export P4VASP_SKIP_SCIENCE=1 ;;
+        --no-conda) export P4VASP_NO_CONDA=1 ;;
         --) shift; APP_ARGS+=("$@"); break ;;
         --*) echo "Unknown installer option: $1 (use -- before application arguments)" >&2; exit 2 ;;
         *) APP_ARGS+=("$1") ;;

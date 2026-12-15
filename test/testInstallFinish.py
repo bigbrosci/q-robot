@@ -134,6 +134,34 @@ class FinishTest(unittest.TestCase):
             self.assertIn('Science environment: FAILED (p4vasp still works',failed.stdout)
             self.assertIn('Command setup: CONFIGURED',failed.stdout)
 
+    def test_science_conda_environment(self):
+        """With conda found, the science packages go into the conda environment p4vasp; a failure falls back to the venv."""
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);(root/'install').mkdir(parents=True)
+            (root/'install/check-science.py').write_text('import sys; sys.exit(0)\n')
+            log=root/'calls.log'
+            (root/'install/install-science-conda.sh').write_text(
+                'if [[ "${1:-}" == --find ]]; then exit "${CONDA_FIND:-0}"; fi\n'
+                'echo conda >> '+shlex.quote(str(log))+'\n'
+                '[[ "${CONDA_EXIT:-0}" == 0 ]] || exit "$CONDA_EXIT"\n'
+                'echo '+shlex.quote(sys.executable)+' > "$(dirname "$0")/../.science-python"\n')
+            (root/'install/install-science.sh').write_text('echo venv >> '+shlex.quote(str(log))+'\n')
+            result=self.run_finish(root,launch=0,skip_science='0')
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertIn('Science environment: INSTALLED (conda environment p4vasp).',result.stdout)
+            self.assertEqual(log.read_text(),'conda\n')
+            again=self.run_finish(root,launch=0,skip_science='0')
+            self.assertIn('Science environment: ALREADY INSTALLED (conda: '+sys.executable,again.stdout)
+            self.assertEqual(log.read_text(),'conda\n')
+            (root/'.science-python').unlink();log.unlink()
+            for name,value,expected in (('CONDA_EXIT','2','conda\nvenv\n'),('CONDA_FIND','3','venv\n'),('P4VASP_NO_CONDA','1','venv\n')):
+                os.environ[name]=value
+                try:
+                    self.assertEqual(self.run_finish(root,launch=0,skip_science='0').returncode,0)
+                finally:
+                    del os.environ[name]
+                self.assertEqual(log.read_text(),expected,name);log.unlink()
+
     def test_symlink_config_keeps_link(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder);target=root/'real-rc';target.write_text('# keep\n')

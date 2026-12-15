@@ -15,6 +15,25 @@ setup_science() {
         SCIENCE_RESULT='ALREADY INSTALLED.'
         return 0
     fi
+    # Conda environment recorded by install/install-science-conda.sh.
+    if [[ -f "$ROOT/.science-python" ]]; then
+        science_python="$(head -n 1 "$ROOT/.science-python")"
+        if [[ -x "$science_python" ]] && "$science_python" "$ROOT/install/check-science.py" >/dev/null 2>&1; then
+            SCIENCE_RESULT="ALREADY INSTALLED (conda: $science_python)."
+            return 0
+        fi
+    fi
+    # Anaconda / Miniconda / Miniforge present: use a conda environment "p4vasp" (user request 2026-12-15).
+    if [[ "${P4VASP_NO_CONDA:-0}" != 1 && -f "$ROOT/install/install-science-conda.sh" ]] \
+            && bash "$ROOT/install/install-science-conda.sh" --find >/dev/null 2>&1; then
+        echo "Conda found: installing the science environment (ASE, RDKit, pymatgen) into the conda environment '${P4VASP_CONDA_ENV:-p4vasp}'."
+        echo 'This needs internet access and downloads a few hundred MB; it may take several minutes...'
+        if bash "$ROOT/install/install-science-conda.sh"; then
+            SCIENCE_RESULT="INSTALLED (conda environment ${P4VASP_CONDA_ENV:-p4vasp})."
+            return 0
+        fi
+        echo 'The conda environment could not be set up; trying .venv-science instead.' >&2
+    fi
     if [[ ! -f "$ROOT/install/install-science.sh" ]]; then
         SCIENCE_RESULT='SKIPPED (install/install-science.sh not found).'
         return 0
@@ -24,7 +43,7 @@ setup_science() {
     if PYTHON="${PYTHON:-python3}" bash "$ROOT/install/install-science.sh"; then
         SCIENCE_RESULT='INSTALLED.'
     else
-        SCIENCE_RESULT='FAILED (p4vasp still works; fix the error above, then run: bash install/install-science.sh).'
+        SCIENCE_RESULT='FAILED (p4vasp still works; fix the error above, then run: bash install/install-science.sh, or bash install/install-science-conda.sh with Anaconda).'
     fi
 }
 

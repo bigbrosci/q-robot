@@ -30,6 +30,12 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.16.0] - 2026-12-15
+
+### Added / 新增
+- Linux/macOS installer: if Anaconda, Miniconda or Miniforge is installed, the science packages (ASE, RDKit, pymatgen) go into a conda environment named `p4vasp` instead of `.venv-science`; p4vasp finds it automatically (`.science-python`). The GTK interface keeps the system Python. If conda fails, the installer falls back to `.venv-science`. `--no-conda` keeps the old way; `bash install/install-science-conda.sh` sets it up by hand (`P4VASP_CONDA_ENV=name` for another name).
+  Linux/macOS 安装器：检测到 Anaconda、Miniconda 或 Miniforge 时，把科学环境（ASE、RDKit、pymatgen）装进名为 `p4vasp` 的 conda 环境，而不是 `.venv-science`；p4vasp 自动找到它（`.science-python`）。GTK 界面仍用系统 Python。conda 失败时自动改用 `.venv-science`。`--no-conda` 保持原方式；也可手动运行 `bash install/install-science-conda.sh`（`P4VASP_CONDA_ENV=名字` 改环境名）。
+
 ## [1.15.0] - 2026-12-15
 
 ### Added / 新增
