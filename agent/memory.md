@@ -98,7 +98,7 @@ Last updated: 2026-12-15 (1.8.0: AI tools batch 3, p4v analyze + 7 analysis/plot
 ## 接手检查点：1.13.x 建议标记 ⓘ（2026-12-15，云端 Linux）
 
 - 1.13.0：根据用户建议开发的功能旁显示 ⓘ（共享 `lib/p4vasp/suggestions.py`，数据 `data/acknowledgments.json` 的 `features`）。1.13.1：Settings › General 可滚动，两个过时窗口测试已修。1.13.2：Classic 风格的 AI chat／Help 图标。1.13.3：Language 的 ⓘ。1.13.4：General 表格式布局。1.13.5–1.13.7：致谢补全、建议精简为一句话、删除景丘拼图（现 18 条：6 建议、12 捐赠）。全部已自动发布（最新 v1.13.7）并合并到 gtk4（42e3bb0）。详见 `agent/update_history/update_2026_12_15.md`。
-- 未核验：真实桌面悬停 ⓘ、有窗口管理器时周期表最大化、Windows 一键更新到 1.13.x、新二维码手机扫码。v1.10.0 草稿 `ci-test-v1.10.0-49565187713` 仍在（用户可在网页发布或删除）。
+- 未核验：真实桌面悬停 ⓘ、有窗口管理器时周期表最大化、Windows 一键更新到 1.13.x、新二维码手机扫码。v1.10.0 草稿 `ci-test-v1.10.0-49565187713`：用户 2026-12-15 表示自己在网页删除（助手未核验是否已删）。
 - 新建议到来时：在 `acknowledgments.json` 加一行（建议写成一句话），有对应功能就加 `features`，并在 1.x 与 V2 两处放 ⓘ。
 
 ## 接手检查点：全自动 Windows 发版（2026-12-15）
