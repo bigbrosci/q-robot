@@ -22,6 +22,7 @@ class AISettings:
     effort: str = 'medium'                # Claude: output_config.effort
     ollama_url: str = 'http://localhost:11434'
     ollama_model: str = 'qwen3'           # any local model with tool calling
+    ollama_context: int = 16384           # num_ctx: the tool list alone is ~7000 tokens
     max_tool_rounds: int = 12             # stop a runaway tool loop
 
     def validate(self):
@@ -31,6 +32,8 @@ class AISettings:
             raise ValueError('effort must be one of %s' % ', '.join(EFFORTS))
         if not self.ollama_url.startswith(('http://', 'https://')):
             raise ValueError('ollama_url must start with http:// or https://')
+        if not 4096 <= int(self.ollama_context) <= 262144:
+            raise ValueError('ollama_context must be 4096-262144')
         if not 1 <= int(self.max_tool_rounds) <= 50:
             raise ValueError('max_tool_rounds must be 1-50')
         return self

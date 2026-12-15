@@ -30,6 +30,17 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.8.1] - 2026-12-15
+
+Local AI model (Ollama) fixes (user report 2026-12-15: the browser shows "Ollama is running" but p4vasp cannot connect, then error 400 "prompt is longer than the context length"). 本地 AI 模型（Ollama）修复（用户 2026-12-15 报告：浏览器显示 Ollama 正在运行但 p4vasp 连不上，随后报 400 上下文长度不够）。
+
+- Fixed: requests to a local model server (localhost, 127.x, ::1, private and `.local` addresses) no longer go through the system proxy, as browsers do; a VPN tool on Windows sets such a proxy and the request for localhost failed.
+  修复：发给本机或局域网模型服务器的请求不再走系统代理（与浏览器一致）；Windows 上的 VPN 工具会设系统代理，导致连 localhost 失败。
+- Fixed: p4vasp now asks Ollama for a 16384-token context (`ollama_context` in `~/.p4vasp/ai_settings.json`, 4096-262144); Ollama's default (2048-4096) cannot hold the list of p4vasp tools (about 7000 tokens). If the context still runs out, the message says so and how to raise it.
+  修复：向 Ollama 请求 16384 token 的上下文（`~/.p4vasp/ai_settings.json` 中的 `ollama_context`，可设 4096-262144）；Ollama 默认的 2048-4096 装不下 p4vasp 的工具列表（约 7000 token）。仍不够时提示原因和调大方法。
+- Changed: "Cannot reach the local model" now shows the reason, and a model that does not answer within 600 s gets its own message (large models without enough GPU memory). In both 1.x and V2 (shared code `lib/p4vasp/ai/providers.py`, `settings.py`); tests in `test/testAIAssistant.py`.
+  改进：连不上时显示具体原因；600 秒内没有回答单独提示（显存不足的大模型）。1.x 与 V2 共用。
+
 ## [1.8.0] - 2026-12-15
 
 AI assistant tools, batch 3: analysis and plots (user request 2026-12-15). AI 助手工具第 3 批：分析与出图（用户 2026-12-15 要求）。
