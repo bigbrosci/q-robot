@@ -5,8 +5,12 @@ GTK-free package p4vasp.ai: its tools read the calculation's files (never POTCAR
 p4vasp functions and open menu items; tools that change files run only after the user
 confirms them in the card on this page.
 
-- One conversation per calculation folder (the folder of the current system);
-  choosing another system switches conversation.
+- Conversations belong to the calculation folder of the current system and stay while
+  p4vasp runs (STORE), also when the page is closed and opened again; each folder can
+  hold several (the Conversation list, + starts one, the bin deletes one).
+- Settings (models, effort, local server) are in a separate window (Settings…), so the
+  conversation keeps the room.
+- Files written by a tool are listed under the answer (Reply.written).
 - ask() blocks, so it runs in a worker thread; the reply comes back with
   GLib.idle_add. confirm(tool, arguments) is called in that worker: it shows the
   pending-change card and waits until the user applies or ignores the change (a new
@@ -23,9 +27,11 @@ confirms them in the card on this page.
 from dataclasses import asdict
 import os
 import threading
+import weakref
 
 from p4vasp.gtk3 import Gtk, GLib
 from p4vasp.i18n import tr
+from p4vasp.ai.chats import Conversation, FolderChats  # noqa: F401 (shared with V2)
 
 PROVIDER_NAMES = (('anthropic', 'Cloud: Claude'), ('ollama', 'Local: Ollama'))
 EFFORT_NAMES = (('low', 'Low (fast, fewer tokens)'), ('medium', 'Medium (default)'), ('high', 'High'),
@@ -77,16 +83,12 @@ def caption(text=''):
     return label
 
 
-class Conversation:
-    """One calculation folder: the assistant (made on the first question) and what the page shows."""
+STORE = {}                  # calculation folder -> FolderChats, kept while p4vasp runs
+PAGES = weakref.WeakSet()   # open assistant pages (a closed sidebar page is rebuilt on return)
 
-    def __init__(self, folder):
-        self.folder = folder
-        self.assistant = None
-        self.made_with = None   # settings the assistant was made with
-        self.entries = []       # (kind, text): 'user', 'assistant', 'tool', 'error', 'note'
-        self.busy = False
-        self.pending = None     # dict(tool, arguments, event, answer) while a change waits
+
+def pages_showing(conversation):
+    return [page for page in list(PAGES) if page.alive and page.conversation is conversation]
 
 
 class AssistantPage(Gtk.Box):
@@ -98,8 +100,8 @@ class AssistantPage(Gtk.Box):
         self.folder_source = folder_source   # callable -> calculation folder or None
         from p4vasp.gtk3.ai_window import MenuWindow
         self.window = MenuWindow()           # menu bar and window state as AI tools
-        self.conversations = {}
         self.conversation = None
+        self.chats = None
         self.syncing = False
         self.alive = True
         title = Gtk.Label(xalign=0)
@@ -114,11 +116,32 @@ class AssistantPage(Gtk.Box):
         for key, name in PROVIDER_NAMES:
             self.provider.append(key, name)
         self.provider.connect('changed', lambda *_: self._setting(provider=self.provider.get_active_id()))
+        self.settings_button = Gtk.Button(label='Settings…')
+        self.settings_button.set_tooltip_text('Claude model, effort, local server address and model name')
+        self.settings_button.connect('clicked', lambda *_: self.open_settings())
         top.pack_start(self.enabled, False, False, 0)
         top.pack_start(Gtk.Label(label='Model'), False, False, 0)
         top.pack_start(self.provider, False, False, 0)
+        top.pack_start(self.settings_button, False, False, 0)
         self.pack_start(top, False, False, 0)
-        self.pack_start(self.settings_section(), False, False, 0)
+        self.settings_dialog = None
+        self.settings_grid = self.settings_section()
+
+        chats = Gtk.Box(spacing=6)
+        self.chooser = Gtk.ComboBoxText()
+        self.chooser.set_tooltip_text('Earlier conversations of this calculation folder stay here while p4vasp runs')
+        self.chooser.connect('changed', lambda *_: self.choose(self.chooser.get_active_id()))
+        self.new_button = Gtk.Button(label='+')
+        self.new_button.set_tooltip_text('New conversation; earlier ones stay in the list')
+        self.new_button.connect('clicked', lambda *_: self.new_conversation())
+        self.delete_button = Gtk.Button.new_from_icon_name('user-trash-symbolic', Gtk.IconSize.BUTTON)
+        self.delete_button.set_tooltip_text('Delete this conversation')
+        self.delete_button.connect('clicked', lambda *_: self.delete_conversation())
+        chats.pack_start(Gtk.Label(label='Conversation'), False, False, 0)
+        chats.pack_start(self.chooser, True, True, 0)
+        chats.pack_start(self.new_button, False, False, 0)
+        chats.pack_start(self.delete_button, False, False, 0)
+        self.pack_start(chats, False, False, 0)
         self.state = caption()
         self.state.set_selectable(True)
         self.pack_start(self.state, False, False, 0)
@@ -169,14 +192,11 @@ class AssistantPage(Gtk.Box):
         self.send_button = Gtk.Button(label='Send')
         self.send_button.get_style_context().add_class('suggested-action')
         self.send_button.connect('clicked', lambda *_: self.send())
-        self.new_button = Gtk.Button(label='New conversation')
-        self.new_button.set_tooltip_text('Forget this folder’s conversation')
-        self.new_button.connect('clicked', lambda *_: self.new_conversation())
         line.pack_start(self.entry, True, True, 0)
         line.pack_start(self.spinner, False, False, 0)
         line.pack_start(self.send_button, False, False, 0)
-        line.pack_start(self.new_button, False, False, 0)
         self.pack_start(line, False, False, 0)
+        PAGES.add(self)
         self.connect('map', lambda *_: self.refresh())
         self.connect('destroy', lambda *_: self.shutdown())
         self.refresh()
@@ -185,7 +205,6 @@ class AssistantPage(Gtk.Box):
     def settings_section(self):
         from p4vasp.ai.providers import MODELS
         self.models = list(MODELS)
-        expander = Gtk.Expander(label='Settings')
         grid = Gtk.Grid(column_spacing=10, row_spacing=6)
         grid.set_border_width(6)
         intro = caption('The assistant reads INCAR, KPOINTS, POSCAR, CONTCAR, OUTCAR, OSZICAR and vasprun.xml in the calculation folder (never POTCAR) and changes INCAR only after you confirm each change.')
@@ -217,9 +236,26 @@ class AssistantPage(Gtk.Box):
         grid.attach(apply_button, 2, len(rows)-1, 1, 2)
         grid.attach(caption('A model running in Ollama (ollama.com) that supports tool calling; no key, and nothing leaves the computer when the address is this machine.'),
                     0, len(rows)+1, 3, 1)
-        expander.add(grid)
-        self.expander = expander
-        return expander
+        return grid
+
+    def open_settings(self):
+        """The settings window (made on first use, hidden when closed)."""
+        if self.settings_dialog is None:
+            dialog = Gtk.Dialog(title='AI assistant settings', modal=False)
+            dialog.set_default_size(560, -1)
+            dialog.add_button('Close', Gtk.ResponseType.CLOSE)
+            dialog.get_content_area().set_border_width(10)
+            dialog.get_content_area().pack_start(self.settings_grid, True, True, 0)
+            dialog.connect('response', lambda d, *_: (self.apply_local(), d.hide()))
+            dialog.connect('delete-event', lambda d, *_: d.hide() or True)
+            self.settings_dialog = dialog
+        toplevel = self.get_toplevel()
+        if isinstance(toplevel, Gtk.Window):
+            self.settings_dialog.set_transient_for(toplevel)
+        self.refresh()
+        self.settings_dialog.show_all()
+        self.settings_dialog.present()
+        return self.settings_dialog
 
     def apply_local(self):
         return self._setting(ollama_url=self.url.get_text().strip(),
@@ -287,10 +323,12 @@ class AssistantPage(Gtk.Box):
         settings = load_settings()
         self.load_controls(settings)
         folder = self.folder()
-        conversation = self.conversations.setdefault(folder, Conversation(folder)) if folder else None
+        self.chats = STORE.setdefault(folder, FolderChats(folder)) if folder else None
+        conversation = self.chats.current if self.chats else None
         if conversation is not self.conversation:
             self.conversation = conversation
             self.show_entries()
+        self.fill_chooser()
         lines = [self.note] if getattr(self, 'note', '') else []
         if not settings.enabled:
             lines.append(tr('Off. Turn it on above; nothing is sent until you ask.'))
@@ -316,10 +354,44 @@ class AssistantPage(Gtk.Box):
         self.entry.set_sensitive(ready)
         self.send_button.set_sensitive(ready and bool(self.entry.get_text().strip()))
         self.new_button.set_sensitive(bool(conversation and conversation.entries))
+        self.delete_button.set_sensitive(bool(conversation and (conversation.entries or len(self.chats.items) > 1)))
+        self.chooser.set_sensitive(bool(self.chats))
         if conversation is not None and conversation.busy:
             self.spinner.start()
         else:
             self.spinner.stop()
+
+    # ---- conversations ---------------------------------------------------------------------
+    def fill_chooser(self):
+        self.syncing, was = True, self.syncing
+        try:
+            self.chooser.remove_all()
+            for item in (self.chats.items if self.chats else []):
+                self.chooser.append(str(item.number), item.title(tr('(empty)'))+(' …' if item.busy else ''))
+            if self.conversation is not None:
+                self.chooser.set_active_id(str(self.conversation.number))
+        finally:
+            self.syncing = was
+
+    def choose(self, number):
+        if self.syncing or not self.chats or number is None:
+            return
+        if self.chats.choose(number) is not self.conversation:
+            self.refresh()
+
+    def new_conversation(self):
+        if self.chats is None:
+            return
+        self.chats.new()
+        self.refresh()
+
+    def delete_conversation(self):
+        conversation = self.conversation
+        if conversation is None:
+            return
+        self._release(conversation)  # a question still running is answered into the deleted conversation
+        self.chats.delete(conversation)
+        self.refresh()
 
     # ---- transcript ---------------------------------------------------------------------
     def show_entries(self):
@@ -355,8 +427,10 @@ class AssistantPage(Gtk.Box):
 
     def add(self, conversation, kind, text):
         conversation.entries.append((kind, text))
-        if conversation is self.conversation:
-            self._bubble(kind, text)
+        for page in pages_showing(conversation):  # also a page reopened since the question
+            page._bubble(kind, text)
+            if kind == 'user':
+                page.fill_chooser()
 
     # ---- asking ---------------------------------------------------------------------------
     def make_assistant(self, conversation, settings):
@@ -397,19 +471,22 @@ class AssistantPage(Gtk.Box):
 
     def _answered(self, conversation, assistant, reply, failure):
         conversation.busy = False
-        if conversation.assistant is not assistant or not self.alive:
-            return False  # a new conversation was started meanwhile (or the page closed)
+        if conversation.assistant is not assistant:
+            return False  # the conversation was deleted meanwhile
         if failure is not None:
             self.add(conversation, 'error', tr('The assistant failed: %s') % failure)
         else:
             for name, arguments, is_error in reply.tool_calls:
                 self.add(conversation, 'tool', self.tool_note(name, arguments, is_error))
+            if getattr(reply, 'written', None):
+                self.add(conversation, 'note', tr('Saved in %s: %s') % (conversation.folder, ', '.join(reply.written)))
             if reply.error:
                 self.add(conversation, 'error', tr(reply.error))
             else:
                 self.add(conversation, 'assistant', reply.text or tr('(no text in the reply)'))
-        if conversation is self.conversation:
-            self.update_controls()
+        for page in pages_showing(conversation):
+            page.fill_chooser()
+            page.update_controls()
         return False
 
     @staticmethod
@@ -432,13 +509,13 @@ class AssistantPage(Gtk.Box):
                        command=command_text(conversation, tool, arguments))
 
         def show():
-            if conversation.assistant is None or not self.alive:
+            if conversation.assistant is None:
                 event.set()
             else:
                 conversation.pending = pending
-                if conversation is self.conversation:
-                    self.show_pending()
-                    self.update_controls()
+                for page in pages_showing(conversation):
+                    page.show_pending()
+                    page.update_controls()
             return False
         GLib.idle_add(show)
         event.wait()
@@ -494,15 +571,6 @@ class AssistantPage(Gtk.Box):
         self.show_pending()
         self.update_controls()
 
-    def new_conversation(self):
-        conversation = self.conversation
-        if conversation is None:
-            return
-        self._release(conversation)  # a question still running is answered into the old, dropped conversation
-        self.conversations[conversation.folder] = self.conversation = Conversation(conversation.folder)
-        self.show_entries()
-        self.refresh()
-
     @staticmethod
     def _release(conversation):
         conversation.assistant = None
@@ -511,6 +579,10 @@ class AssistantPage(Gtk.Box):
             conversation.pending = None
 
     def shutdown(self):
+        """The page closes (another sidebar page was chosen): conversations stay in STORE; a change
+        waiting for confirmation waits until the page is shown again."""
         self.alive = False
-        for conversation in self.conversations.values():
-            self._release(conversation)
+        PAGES.discard(self)
+        if self.settings_dialog is not None:
+            self.settings_dialog.destroy()
+            self.settings_dialog = None

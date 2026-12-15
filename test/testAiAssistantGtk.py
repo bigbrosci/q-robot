@@ -126,13 +126,15 @@ check('3' in body and 'slab: keep the cell' in body and 'INCAR.before-ai' in bod
 check('ISIF = 3' in (first/'INCAR').read_text(), 'INCAR changed before confirming')
 if len(sys.argv) > 1 or os.environ.get('P4VASP_TEST_SHOT'):
     from p4vasp.gtk3 import Gdk
+    pump(.5)
     win = frame.root_window
     Gdk.pixbuf_get_from_window(win.get_window(), 0, 0, win.get_allocated_width(), win.get_allocated_height()).savev(
         os.environ.get('P4VASP_TEST_SHOT', '/tmp/p4vasp-ai-card.png'), 'png', [], [])
 page.confirm_button.clicked()
 pump(4, until=lambda: not page.conversation.busy)
 check('ISIF = 2' in (first/'INCAR').read_text() and 'ISIF = 3' in (first/'INCAR.before-ai').read_text(), 'confirmed change')
-check(not page.card.get_visible() and kinds()[-3:] == ['note', 'tool', 'assistant'], 'entries %s' % kinds())
+check(not page.card.get_visible() and kinds()[-4:] == ['note', 'tool', 'note', 'assistant'], 'entries %s' % kinds())
+check(page.conversation.entries[-2][1].startswith('Saved in %s: INCAR' % first), page.conversation.entries[-2])
 
 script[:] = [calls(('set_incar_tag', {'tag': 'ENCUT', 'value': '', 'reason': 'default'})), text('Kept ENCUT.')]
 ask('Remove ENCUT?')
@@ -147,11 +149,68 @@ script[:] = [calls(('set_incar_tag', {'tag': 'NSW', 'value': '0', 'reason': 'sin
 ask('Single point please')
 check(page.conversation.pending is not None, 'second card not shown')
 worker = page.conversation
-page.new_conversation()
+page.delete_conversation()
 pump(.5)
-check('NSW' not in (first/'INCAR').read_text() and worker.assistant is None, 'change applied after a new conversation')
-check(page.conversation.entries == [] and page.transcript.get_children() == [], 'new conversation not empty')
-print('PASS a new conversation while a change waits ignores it')
+check('NSW' not in (first/'INCAR').read_text() and worker.assistant is None, 'change applied after deleting the conversation')
+check(page.conversation.entries == [] and page.transcript.get_children() == [], 'conversation after deleting not empty')
+check(page.chooser.get_model().iter_n_children(None) == 1, 'deleted conversation still listed')
+print('PASS deleting a conversation while a change waits ignores it')
+
+# Several conversations: + keeps the earlier one in the list; choosing it shows it again.
+script[:] = [text('answer one')]
+ask('first topic')
+one = page.conversation
+page.new_button.clicked()
+pump(.3)
+check(page.conversation is not one and page.conversation.entries == [], 'new conversation')
+script[:] = [text('answer two')]
+ask('second topic')
+titles = [row[0] for row in page.chooser.get_model()]
+check(len(titles) == 2 and 'first topic' in titles[0] and 'second topic' in titles[1], 'titles %s' % titles)
+page.chooser.set_active(0)
+pump(.3)
+check(page.conversation is one and page.transcript.get_children()[-1].get_text() == 'answer one', 'earlier conversation')
+print('PASS several conversations, switch between them')
+
+# Files a tool wrote are named under the answer.
+script[:] = [calls(('set_incar_tag', {'tag': 'NELM', 'value': '80', 'reason': 'more steps'})), text('Done.')]
+ask('More electronic steps')
+page.confirm_button.clicked()
+pump(4, until=lambda: not page.conversation.busy)
+saved_note = [t for k, t in page.conversation.entries if k == 'note' and t.startswith('Saved in')]
+check(saved_note and str(first) in saved_note[-1] and 'INCAR, INCAR.before-ai' in saved_note[-1], 'saved note %s' % page.conversation.entries[-4:])
+check('Files written in' in seen[-1]['messages'][-1]['content'], 'the model was not told where')
+print('PASS written files named under the answer')
+
+# Another sidebar page and back: the page is rebuilt, the conversations stay (and an answer that
+# arrives while another page is shown lands in it).
+script[:] = [text('late answer')]
+release = threading.Event()
+slow_post = post
+
+
+def held(url, payload):
+    release.wait(5)
+    return slow_post(url, payload)
+AssistantPage.provider_factory = staticmethod(lambda settings: OllamaProvider(settings, post=held))
+page.conversation.assistant = None  # the next question builds an assistant with the held post
+page.entry.set_text('answer later')
+page.send_button.clicked()
+pump(.3)
+current = page.conversation
+frame.xml.get_widget('astart p4vasp.applet.ModelsApplet.ModelsApplet').emit('clicked')
+pump(1)
+check(not page.alive, 'assistant page not closed by another sidebar page')
+release.set()
+pump(2, until=lambda: not current.busy)
+frame.xml.get_widget('astart p4vasp.applet.ChatContextApplet.ChatContextApplet').emit('clicked')
+pump(2)
+applet = frame.embedded_applet
+page = applet.assistant
+check(page.conversation is current and current.entries[-1][1] == 'late answer', 'conversation lost: %s' % current.entries[-2:])
+check(page.transcript.get_children()[-1].get_text() == 'late answer' and len(page.chooser.get_model()) == 2, 'page shows it')
+AssistantPage.provider_factory = staticmethod(lambda settings: OllamaProvider(settings, post=post))
+print('PASS conversations kept after another sidebar page')
 
 # One conversation per folder: switch the current system to the second calculation.
 script[:] = [text('first folder answer')]
@@ -164,6 +223,7 @@ check(other, 'second system not opened')
 applet.setSystem(other[0])
 pump(1)
 check(page.conversation.folder == str(second) and page.conversation.entries == [], 'second folder conversation')
+check(len(page.chooser.get_model()) == 1, 'second folder lists its own conversations')
 mine = [s for s in systemlist() if str(s.PATH) == str(first)][0]
 applet.setSystem(mine)
 pump(1)
@@ -171,7 +231,14 @@ check(page.conversation.entries[-1][1] == 'first folder answer', 'first folder c
 print('PASS one conversation per calculation folder')
 
 # Settings: effort, Claude model, server address (a bad address is not saved).
-page.expander.set_expanded(True)
+check(page.settings_grid.get_parent() is None, 'settings take room on the page')
+dialog = page.open_settings()
+pump(.5)
+check(dialog.get_visible() and page.settings_grid.get_mapped(), 'settings window not shown')
+if os.environ.get('P4VASP_TEST_SHOT'):
+    from p4vasp.gtk3 import Gdk
+    Gdk.pixbuf_get_from_window(dialog.get_window(), 0, 0, dialog.get_allocated_width(), dialog.get_allocated_height()).savev(
+        os.environ['P4VASP_TEST_SHOT'].replace('.png', '-settings.png'), 'png', [], [])
 page.effort.set_active_id('high')
 page.claude_model.set_active_id('claude-haiku-5-5')
 page.url.set_text('http://127.0.0.1:9')
@@ -182,7 +249,10 @@ check('ant auth login' in page.key_info.get_text() or 'ANTHROPIC_API_KEY' in pag
 page.url.set_text('localhost:11434')
 check(not page.apply_local() and ai_settings.load().ollama_url == 'http://127.0.0.1:9', 'bad address saved')
 check('Not saved' in page.state.get_text(), page.state.get_text())
-print('PASS settings: effort, Claude model, local server (bad address refused)')
+dialog.response(Gtk.ResponseType.CLOSE)
+pump(.3)
+check(not dialog.get_visible(), 'settings window not closed')
+print('PASS settings window: effort, Claude model, local server (bad address refused)')
 
 AssistantPage.provider_factory = None
 ask('Are you there?', steps=10)

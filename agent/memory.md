@@ -95,6 +95,11 @@ Last updated: 2026-12-15 (1.8.0: AI tools batch 3, p4v analyze + 7 analysis/plot
 
 - **源码仓库：`https://github.com/p4vasp/p4vasp.git`，分支 `p4vasp-py3`**（全新独立仓库，非 fork；由用户从 bigbrosci/p4vasp 镜像推送，旧仓库只读）。网站 https://p4vasp.github.io 在单独仓库 `p4vasp/p4vasp.github.io`（介绍功能，根域名，不能用 /p4vasp 子路径）。About：Homepage＝网站，Source code＝p4vasp/p4vasp。Windows 打包 `REMOTE` 已改，旧 checkout 先 `git remote set-url origin https://github.com/p4vasp/p4vasp.git`。云端会话需选择 p4vasp/p4vasp 作为仓库（不能与 bigbrosci/p4vasp 同会话）。
 
+## 接手检查点：1.9.0 AI 助手页面（2026-12-15，云端 Linux）
+
+- 1.9.0：多段对话（`ai/chats.py`）、1.x 切页对话保留、写入文件提示、1.x 设置窗口。详见 [12-15](update_history/update_2026_12_15.md) “1.9.0” 节。V2 同步待做（合并后在 `gtk4/ai_panel.py` 用 chats.py 与 Reply.written）。
+- 已知：`test/testChatContextGtk.py` 改动前就失败（标签顺序），未修。
+
 ## 接手检查点：1.8.1 本地 Ollama 修复（2026-12-15，云端 Linux）
 
 - 1.8.1：本地模型请求绕过系统代理、请求 num_ctx（`ollama_context`，默认 16384）、错误显示原因/超时/上下文不足。详见 [12-15](update_history/update_2026_12_15.md) “1.8.1” 节。

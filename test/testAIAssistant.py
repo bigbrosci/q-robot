@@ -115,6 +115,10 @@ class OllamaTests(Folder):
         tool_message = sent[1][1]['messages'][-1]
         self.assertEqual((tool_message['role'], tool_message['tool_name']), ('tool', 'read_vasp_file'))
         self.assertIn('ENCUT = 400', tool_message['content'])
+        # Where the change went: told to the model and returned for the window.
+        self.assertEqual(reply.written, ['INCAR', 'INCAR.before-ai'])
+        written = sent[2][1]['messages'][-1]['content']
+        self.assertIn('Files written in %s: INCAR, INCAR.before-ai' % Path(self.folder).resolve(), written)
 
     def test_local_server_skips_proxies(self):
         """A system/VPN proxy must not get requests for localhost (browsers bypass it too)."""
@@ -259,6 +263,23 @@ class AnthropicTests(Folder):
                           provider=AnthropicProvider(settings, client=client)).ask('hi')
         self.assertIn('ant auth login', reply.error)
 
+
+
+class ChatsTests(unittest.TestCase):
+    def test_folder_conversations(self):
+        from p4vasp.ai.chats import FolderChats
+        chats = FolderChats('/calc')
+        first = chats.current
+        self.assertIs(chats.new(), first)  # an empty conversation is reused
+        first.entries.append(('user', 'What is   the band gap of this very long structure name here?'))
+        second = chats.new()
+        self.assertEqual([c.number for c in chats.items], [1, 2])
+        self.assertEqual(first.title(), '1. What is the band gap of this very long s…')
+        self.assertEqual(second.title('(leer)'), '2. (leer)')
+        self.assertIs(chats.choose('1'), first)
+        self.assertIs(chats.delete(first), second)
+        self.assertIs(chats.delete(second).number, 3)  # the folder always keeps one
+        self.assertEqual(len(chats.items), 1)
 
 if __name__ == '__main__':
     unittest.main()
