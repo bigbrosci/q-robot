@@ -61,7 +61,7 @@ class GeneralSettings(Gtk.Box):
         for code, name in LANGUAGES:
             self.language.append(code, name)
         self.language.set_tooltip_text('Language of menus, panels and messages. Applies when p4vasp starts again.')
-        grid.attach(Gtk.Label(label='Language', xalign=0), 0, 13, 1, 1)
+        grid.attach(with_badge(Gtk.Label(label='Language', xalign=0), 'language'), 0, 13, 1, 1)
         grid.attach(self.language, 1, 13, 1, 1)
         self.language_note = Gtk.Label(xalign=0, label='Restart p4vasp to apply the language.')
         self.language_note.get_style_context().add_class('dim-label')

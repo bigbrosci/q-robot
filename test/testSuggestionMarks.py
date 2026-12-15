@@ -66,8 +66,10 @@ store = ResourceStore()
 page = GeneralSettings(store, None)
 window = Gtk.Window(); window.add(page); window.show_all(); pump()
 found = marks(page)
-assert [m.get_name() for m in found] == ['suggestion-classic_icons'], found
+found.sort(key=lambda m: m.get_name())
+assert [m.get_name() for m in found] == ['suggestion-classic_icons', 'suggestion-language'], found
 assert '钢琴的独奏' in found[0].get_tooltip_text() and found[0].get_mapped()
+assert found[1].get_tooltip_text() == 'Developed from the suggestion of 岁月静好 (2026-11-03): 请问可否添加语言选择功能？'
 assert page.suggestion_marks.get_active()
 
 # Analysis page: only the DOS + bands card has a ⓘ.
