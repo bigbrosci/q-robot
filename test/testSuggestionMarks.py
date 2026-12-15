@@ -26,7 +26,7 @@ assert used == set(suggestions.FEATURES), used
 for feature in suggestions.FEATURES:
     assert suggestions.for_feature(feature), feature
 text = suggestions.tooltip('update_check')
-assert text.startswith('Developed from the suggestion of 龙龙龙 (2026-12-15): ') and 'Gitee' in text, text
+assert text.startswith('Developed from the suggestion of 龙龙龙 (2026-12-15): ') and '自动检查新版本' in text, text
 assert '钢琴的独奏' in suggestions.tooltip('classic_icons') and '眼睛' in suggestions.tooltip('classic_icons')
 assert 'wikidog' in suggestions.tooltip('windows_package') and 'wikidog' in suggestions.tooltip('english_quotes')
 assert '岁月静好' in suggestions.tooltip('dos_plot')
@@ -34,7 +34,7 @@ assert suggestions.tooltip('no_such_feature') == '' and not suggestions.marked('
 assert all('qq' not in line.lower() or True for line in text.split('\n'))
 assert '65387222' not in suggestions.tooltip('windows_package')   # nicknames only, no QQ numbers
 zh = suggestions.tooltip('dos_plot', lambda s: {'Developed from the suggestion of %s (%s): %s': '根据 %s 的建议开发（%s）：%s'}.get(s, s))
-assert zh == '根据 岁月静好 的建议开发（2026-11-05）：DOS可视化Y轴显示Bug', zh
+assert zh == '根据 岁月静好 的建议开发（2026-11-05）：修复 DOS 图 Y 轴显示问题', zh
 assert suggestions.enabled() and suggestions.marked('dos_plot')
 
 from p4vasp.gtk3 import Gtk  # noqa: E402
@@ -69,7 +69,7 @@ found = marks(page)
 found.sort(key=lambda m: m.get_name())
 assert [m.get_name() for m in found] == ['suggestion-classic_icons', 'suggestion-language'], found
 assert '钢琴的独奏' in found[0].get_tooltip_text() and found[0].get_mapped()
-assert found[1].get_tooltip_text() == 'Developed from the suggestion of 岁月静好 (2026-11-03): 请问可否添加语言选择功能？'
+assert found[1].get_tooltip_text() == 'Developed from the suggestion of 岁月静好 (2026-11-03): 添加语言选择'
 assert page.suggestion_marks.get_active()
 
 # Analysis page: only the DOS + bands card has a ⓘ.

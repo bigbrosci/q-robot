@@ -3,7 +3,7 @@
     "who": "wikidog",
     "qq": "65387222",
     "donate": "",
-    "suggestion": "Windows版本的生成",
+    "suggestion": "生成 Windows 版本",
     "date": "2026-10-26",
     "features": [
       "windows_package"
@@ -20,7 +20,7 @@
     "who": "岁月静好",
     "qq": "1020948036",
     "donate": "",
-    "suggestion": "DOS可视化Y轴显示Bug",
+    "suggestion": "修复 DOS 图 Y 轴显示问题",
     "date": "2026-11-05",
     "features": [
       "dos_plot"
@@ -30,7 +30,7 @@
     "who": "wikidog",
     "qq": "65387222",
     "donate": "",
-    "suggestion": "名言警句除中文外也加入英文",
+    "suggestion": "名言警句加入英文",
     "date": "2026-11-10",
     "features": [
       "english_quotes"
@@ -40,7 +40,7 @@
     "who": "龙龙龙",
     "qq": "",
     "donate": "",
-    "suggestion": "后台检测 GitHub（国内用 Gitee）上的新版本，发现新版本就弹窗，选择立即更新或稍后更新；像 ChatGPT 一样有一个更新图标，不用频繁发公告",
+    "suggestion": "自动检查新版本并提示更新",
     "date": "2026-12-15",
     "features": [
       "update_check"
@@ -50,7 +50,7 @@
     "who": "钢琴的独奏",
     "qq": "",
     "donate": "",
-    "suggestion": "软件左侧的按钮还是喜欢原来的，特别是那个眼睛图标，非常熟悉",
+    "suggestion": "保留原来的左侧按钮图标（如眼睛）",
     "date": "2026-12-15",
     "features": [
       "classic_icons"
@@ -130,7 +130,7 @@
     "who": "岁月静好",
     "qq": "1020948036",
     "donate": "",
-    "suggestion": "请问可否添加语言选择功能？",
+    "suggestion": "添加语言选择",
     "date": "2026-11-03",
     "features": [
       "language"
