@@ -74,7 +74,8 @@ class UpdateDialog(Adw.Dialog):
 
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin_start=16, margin_end=16,
                       margin_top=6, margin_bottom=14)
-        for child in (self.heading, self.status, scroll, group, buttons):
+        from p4vasp.gtk4.suggestion_marks import with_badge
+        for child in (with_badge(self.heading, 'update_check', expand=True), self.status, scroll, group, buttons):
             box.append(child)
         view = Adw.ToolbarView(content=box)
         view.add_top_bar(Adw.HeaderBar())

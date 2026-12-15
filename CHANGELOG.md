@@ -30,6 +30,17 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.13.0] - 2026-12-15
+
+Suggestion marks ⓘ (user request 2026-12-15). 建议标记 ⓘ（用户 2026-12-15 要求）。
+
+- New: functions developed from users' suggestions carry a small blue ⓘ. Rest the mouse on it to see who suggested the function, when, and what they asked for. Marked now: the update window (龙龙龙), the Windows package line in About p4vasp (wikidog), the DOS + bands card on the Analysis page (岁月静好), the daily quote on the startup screen (wikidog) and Settings › General › Icons (钢琴的独奏). Only nicknames are shown, no QQ numbers.
+  新增：根据用户建议开发的功能旁有蓝色小 ⓘ，鼠标停在上面显示是谁、在什么时候提出的建议，以及建议内容。目前标记了：更新窗口（龙龙龙）、About p4vasp 里的 Windows 安装包一行（wikidog）、Analysis 页的 DOS + bands 卡片（岁月静好）、启动界面的每日名言（wikidog）和 Settings › General › Icons（钢琴的独奏）。只显示昵称，不显示 QQ 号。
+- New: **Settings › General › Suggestion marks** turns the marks off (on by default; saved as `suggestion_marks` in `general.json`).
+  新增：**Settings › General › Suggestion marks** 可关掉这些标记（默认打开；保存在 `general.json` 的 `suggestion_marks`）。
+- Added to **About › Acknowledgment**: the suggestions of 龙龙龙 and 钢琴的独奏, and the donations of 张朝民, liupf, 东之杨, 杨坤, twj, scholarblueLotus, 、一座城池, dome, 豁豁的喔喔 and 我是骄傲的摩羯. Thank you!
+  **About › Acknowledgment** 新增：龙龙龙、钢琴的独奏的建议，以及张朝民、liupf、东之杨、杨坤、twj、scholarblueLotus、、一座城池、dome、豁豁的喔喔、我是骄傲的摩羯的赞赏。谢谢大家！
+
 ## [1.12.3] - 2026-12-15
 
 QQ group removed (user request 2026-12-15). 删除一个 QQ 群（用户 2026-12-15 要求）。

@@ -84,6 +84,11 @@ class GeneralPage(Adw.PreferencesPage):
                                          model=Gtk.StringList.new([name for _, name in LANGUAGES]))
         self.language_row.connect('notify::selected', lambda *_: self.language_changed())
         group.add(self.language_row)
+        # ⓘ next to functions developed from users' suggestions (p4vasp.suggestions)
+        self.marks_row = Adw.SwitchRow(title=tr('Suggestion marks'), subtitle=tr("Show ⓘ on functions developed from users' suggestions"),
+                                       tooltip_text=tr('Rest the mouse on a ⓘ to see who suggested the function and what they asked for.'))
+        self.marks_row.connect('notify::active', lambda *_: self.marks_changed())
+        group.add(self.marks_row)
         self.add(group)
 
         group = Adw.PreferencesGroup(title=tr('Structure display'))
@@ -140,6 +145,7 @@ class GeneralPage(Adw.PreferencesPage):
             language = values.get('language', 'en')
             self.language_row.set_selected(codes.index(language) if language in codes else 0)
             self.sphere_row.set_value(float(values.get('sphere_size', general_settings.DEFAULT_SPHERE_SIZE)))
+            self.marks_row.set_active(bool(values.get('suggestion_marks', True)))
             self.potcar_text, self.potcar_original = self.store.read('potcar')
             self.library = json.loads(self.potcar_text)['library']
             self.mp_saved = mp_key.saved_key()
@@ -165,6 +171,12 @@ class GeneralPage(Adw.PreferencesPage):
         from p4vasp.i18n import LANGUAGES
         if self.save(language=LANGUAGES[self.language_row.get_selected()][0]):
             self.owner.toast(tr('Restart p4vasp to apply the language.'))
+
+    def marks_changed(self):
+        if self._loading:
+            return
+        if self.save(suggestion_marks=self.marks_row.get_active()):
+            self.owner.apply_theme()   # redraws; windows and pages opened later follow the setting
 
     def theme_changed(self):
         if self._loading:

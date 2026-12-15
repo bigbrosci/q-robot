@@ -79,11 +79,13 @@ def _qr_source(qr, size):
 
 def draw_welcome(widget, cr, quote_body='', quote_source='',
                  hint='Open a structure: File › Open, drag files here, or run p4v POSCAR', qr_codes=(),
-                 badge_text='py3', subtitle_text='VASP visualization and analysis · Python 3'):
+                 badge_text='py3', subtitle_text='VASP visualization and analysis · Python 3', quote_mark=False):
     """Draw logo, subtitle, daily quote, QR codes and hint centred in the widget; returns the logo box.
 
     qr_codes: dicts with 'pixbuf' (square QR image) and 'label'.  Their on-screen boxes are kept
     in widget.welcome_qr_boxes as (x, y, width, height, index) for click handling.
+    quote_mark: draw a ⓘ after the quote's source (developed from a user's suggestion); its box is
+    widget.welcome_mark_box (x, y, width, height) or None, for the tooltip.
     """
     width, height = widget.get_allocated_width(), widget.get_allocated_height()
     scale = max(.55, min(1.25, min(width/640., height/480.)))
@@ -132,12 +134,31 @@ def draw_welcome(widget, cr, quote_body='', quote_source='',
     logo = (left, top, mark_width, mark_height)
 
     y = top+mark_height+10*scale
+    widget.welcome_mark_box = None
+    last = source or quote
     for layout, color, gap in ((subtitle, MUTED, 0), (quote, INK, 34*scale), (source, MUTED, 8*scale)):
         if layout is None: continue
         y += gap
         cr.set_source_rgb(*color)
         cr.move_to((width-text_width)/2, y)
         PangoCairo.show_layout(cr, layout)
+        if quote_mark and layout is last:
+            # Small circled i, superscript-like, right after the last line of the source.
+            it = layout.get_iter()
+            while it.next_line(): pass
+            line = it.get_line_extents()[1]   # last line, layout coordinates (Pango units)
+            r = 7*scale
+            cx = (width-text_width)/2+(line.x+line.width)/Pango.SCALE+r+3*scale
+            cy = y+line.y/Pango.SCALE+r*.75   # raised like a superscript
+            cr.save()
+            cr.new_path()
+            cr.set_source_rgb(*ACCENT); cr.set_line_width(max(1., 1.3*scale))
+            cr.arc(cx, cy, r, 0, 2*math.pi); cr.stroke()
+            mark = _layout(widget, 'i', 11*scale, bold=True, center=False)
+            mw, mh = _size(mark)
+            cr.move_to(cx-mw/2, cy-mh/2); PangoCairo.show_layout(cr, mark)
+            cr.restore()
+            widget.welcome_mark_box = (cx-r-3, cy-r-3, 2*r+6, 2*r+6)
         y += _size(layout)[1]
     widget.welcome_qr_boxes = []
     if qr_codes:

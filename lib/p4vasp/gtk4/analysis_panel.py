@@ -15,6 +15,8 @@ from p4vasp import convergence_data, plot_model
 from p4vasp.gtk4 import Adw, GLib, Gtk
 from p4vasp.gtk4.model_panel import ModelPage, caption, short_error
 
+# Analyses with a ⓘ: developed from a user's suggestion (p4vasp.suggestions).
+SUGGESTED = {'dos': 'dos_plot'}
 # (group, ((key, title, needed files (any one), batch or None when available, search words), ...))
 ENTRIES = (
     (tr('Electronic structure'), (('dos', tr('DOS and Bands'), ('vasprun.xml',), None,
@@ -267,6 +269,10 @@ class AnalysisPanel(Gtk.Box):
                 row.entry = (key, files, batch)
                 if batch is None:
                     row.set_activatable(True)
+                    from p4vasp.gtk4.suggestion_marks import badge
+                    mark = badge(SUGGESTED.get(key, ''))
+                    if mark is not None:   # developed from a user's suggestion (p4vasp.suggestions)
+                        row.add_suffix(mark)
                     row.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
                     row.connect('activated', lambda r, k=key: self.show(k))
                 else:

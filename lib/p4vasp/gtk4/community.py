@@ -7,6 +7,7 @@ from pathlib import Path
 
 import p4vasp
 from p4vasp import community_data as data
+from p4vasp import suggestions
 from p4vasp.gtk4 import Adw, Gdk, GLib, Gtk
 from p4vasp.i18n import punct, tr
 from p4vasp.welcome_art import draw_welcome
@@ -35,6 +36,9 @@ class WelcomeView(Gtk.DrawingArea):
         click = Gtk.GestureClick(button=1)
         click.connect('released', self._click)
         self.add_controller(click)
+        self.welcome_mark_box = None
+        self.set_has_tooltip(True)
+        self.connect('query-tooltip', self._tooltip)
 
     def get_allocated_width(self):
         return self.get_width()
@@ -44,7 +48,21 @@ class WelcomeView(Gtk.DrawingArea):
 
     def _draw(self, area, cr, width, height):
         draw_welcome(self, cr, self.quote[0], self.quote[1], hint=HINT, qr_codes=self.qr_codes,
-                     badge_text='2', subtitle_text=tr('VASP visualization and analysis'))
+                     badge_text='2', subtitle_text=tr('VASP visualization and analysis'),
+                     quote_mark=suggestions.marked('english_quotes'))
+
+    def mark_tooltip(self, x, y):
+        """Text for the ⓘ after the daily quote (who suggested English quotes), or None."""
+        box = self.welcome_mark_box
+        if not box or not (box[0] <= x <= box[0]+box[2] and box[1] <= y <= box[1]+box[3]):
+            return None
+        return suggestions.tooltip('english_quotes', tr)
+
+    def _tooltip(self, widget, x, y, keyboard, tooltip):
+        text = None if keyboard else self.mark_tooltip(x, y)
+        if text:
+            tooltip.set_text(text)
+        return bool(text)
 
     def contact_at(self, x, y):
         for left, top, w, h, index in self.welcome_qr_boxes:
@@ -155,11 +173,12 @@ def acknowledgments():
     import json
     rows = json.loads((Path(p4vasp.p4vasp_home)/'data/acknowledgments.json').read_text(encoding='utf-8'))
     lines = []
-    for row in sorted(rows, key=lambda r: r.get('date', '')):
+    for row in sorted(rows, key=lambda r: (not r.get('date'), r.get('date', ''))):   # undated last
         parts = [part for part in ((tr('Donation ')+row['donate']) if row.get('donate') else '',
                                    (tr('Suggestion: ')+row['suggestion']) if row.get('suggestion') else '') if part]
         qq = tr(' (QQ %s)') % row['qq'] if row.get('qq') else ''
-        lines.append(punct('%s%s — %s, %s') % (row.get('who', ''), qq, punct('; ').join(parts), row.get('date', '')))
+        line = punct('%s%s — %s') % (row.get('who', ''), qq, punct('; ').join(parts))
+        lines.append(punct('%s, %s') % (line, row['date']) if row.get('date') else line)
     return lines
 
 
