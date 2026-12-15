@@ -30,6 +30,13 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.13.2] - 2026-12-15
+
+Classic icons for AI chat and Help (user request 2026-12-15). 怀旧版 AI chat 与 Help 图标（用户 2026-12-15 要求）。
+
+- Changed: in **Settings › General › Icons › Classic**, the sidebar buttons **AI chat** and **Help** no longer borrow the STM picture. They have their own pictures in the original p4vasp style: a speech bubble with “AI” and a small spark for AI chat, and a glossy blue ball with “?” (a sister of the e⁻ ball) for Help. The modern icons are unchanged.
+  改动：**Settings › General › Icons › Classic** 下，左侧栏 **AI chat** 和 **Help** 不再借用 STM 的图片，改用按 p4vasp 原有风格画的新图：AI chat 是带 “AI” 和小火花的对话气泡，Help 是带 “?” 的蓝色亮面小球（与 e⁻ 小球同款）。现代版图标不变。
+
 ## [1.13.1] - 2026-12-15
 
 Settings window fits small screens again. 设置窗口在小屏幕上可以缩小了。
