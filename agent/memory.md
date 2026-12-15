@@ -98,7 +98,7 @@ Last updated: 2026-12-15 (1.8.0: AI tools batch 3, p4v analyze + 7 analysis/plot
 ## 接手检查点：全自动 Windows 发版（2026-12-15）
 
 - `.github/workflows/release-windows.yml` 已在 p4vasp-py3：版本号变化 → 自动 tag、Windows 打包、发布 Release。之后升版本只推分支，不再给用户 tag 命令。查运行：`gh api repos/p4vasp/p4vasp/commits/<sha>/check-runs`，日志在 `ci-logs` 分支。
-- 首次运行发布 v1.11.0；v1.10.0 只有草稿 `ci-test-v1.10.0-49565187713`（用户可在网页发布或删除）。
+- 首次运行已成功发布 v1.11.0（核验见 12-15 记录“首次自动发布结果”）；v1.10.0 只有草稿 `ci-test-v1.10.0-49565187713`（用户可在网页发布或删除）。
 
 ## 接手检查点：1.11.0 AI 省钱：Haiku + 缓存、DeepSeek／通义（2026-12-15，云端 Linux）
 
