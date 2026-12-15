@@ -52,3 +52,4 @@ POTCAR
 !/database/[0-9]*/README.md
 /database/potpaw_*/*
 !/database/potpaw_*/README.md
+/.ai-packages/

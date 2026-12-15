@@ -1,6 +1,12 @@
 # p4vasp maintenance memory
 
-Last updated: 2026-12-14 (gtk4 branch: merged p4vasp-py3 1.1.1 SWIG ownership crash fix and 1.1.0 interface language; V2 to get the same language support, user decision 2026-12-14; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+Last updated: 2026-12-15 (gtk4 branch: merged 1.3.1 install/install-ai.sh for the cloud AI assistant on Linux/macOS, V2 hint synced, see update_2026_12_15.md; earlier: merged p4vasp-py3 1.1.1 SWIG ownership crash fix and 1.1.0 interface language; V2 to get the same language support, user decision 2026-12-14; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+
+## 1.3.1（2026-12-15）：Linux/macOS 云端 AI 助手安装
+
+- 用户 12-15：“move forward to the AI part for the mac and linux version”，Windows 打包修复（anthropic 进包、冻结版 EMT 预优化走 model-worker）暂停，未做。
+- `install/install-ai.sh` + `install/ai-requirements.txt`（`anthropic>=2.21,<3`）：`pip install --target .ai-packages/pyX.Y`，Python 选择同 `bin/p4v.sh`。共用 `lib/p4vasp/ai/sdk.py`（`use_installed`/`missing`/`missing_message`）：anthropic 不可导入时把该目录插到 `sys.path` 前面；`providers.py` 和 `gtk3/ai_assistant.py` 调用它；gtk4 的 `gtk4/ai_panel.py`（`anthropic_missing`、`missing_note`）和 `settings_dialog.py` 已手工同步，`testV2Ai` 有/无包都通过。`.ai-packages/` 已加入 `.gitignore`。
+- 测试（云端 Linux，python3.12 系统 Python 带 EXTERNALLY-MANAGED）：install-ai.sh 实装 anthropic 2.21.0 成功；`testAIAssistant`（9 项，SDK 经 .ai-packages 跑 mock 传输；移走目录后 2 项跳过）、`testAiAssistantGtk`（Xvfb，有/无包两种）通过。Mac/真实 Claude 调用未核验。详见 [12-15](update_history/update_2026_12_15.md)。
 
 ## 1.1.1（2026-12-14）：SWIG 所有权崩溃
 

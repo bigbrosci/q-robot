@@ -17,7 +17,6 @@ the only file-changing tool (set_incar_tag) runs after the user confirms it.
   ~/.p4vasp/anthropic_api_key.
 """
 from dataclasses import asdict
-import importlib.util
 import os
 import threading
 
@@ -32,7 +31,14 @@ TOOL_NOTES = {'list_calculation_files': tr('Listed the calculation files'), 'rea
 
 def anthropic_missing():
     """True when the cloud provider's package is not installed (find_spec only, no import)."""
-    return importlib.util.find_spec('anthropic') is None
+    from p4vasp.ai import sdk
+    return sdk.missing()
+
+
+def missing_note():
+    """How to install the package (bash install/install-ai.sh), translated."""
+    from p4vasp.ai import sdk
+    return sdk.missing_message(tr)
 
 
 def load_settings():
@@ -183,7 +189,7 @@ class AiPanel(Gtk.Box):
             lines.append(tr('Model in use: %s') % describe(settings))
             if settings.provider == 'anthropic':
                 if anthropic_missing():
-                    lines.append(tr('The cloud assistant needs the anthropic package: pip install anthropic'))
+                    lines.append(missing_note())
                 lines.append(tr('Questions and the files the model reads are sent to Anthropic. POTCAR is never read.'))
             else:
                 lines.append(tr('Runs on %s; nothing leaves the computer if that is this machine.') % settings.ollama_url)

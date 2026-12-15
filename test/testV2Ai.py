@@ -223,7 +223,7 @@ check(kinds()[-3:] == ['note', 'user', 'error'] and 'Ollama' in panel.conversati
 panel.provider_row.set_selected(0)
 pump(.2)
 if anthropic_missing():
-    check('pip install anthropic' in panel.state.get_text() and not panel.entry.get_sensitive(), 'install hint %r' % panel.state.get_text())
+    check('bash install/install-ai.sh' in panel.state.get_text() and not panel.entry.get_sensitive(), 'install hint %r' % panel.state.get_text())
 check('Anthropic' in panel.state.get_text() and 'POTCAR' in panel.state.get_text(), 'privacy note %r' % panel.state.get_text())
 screenshot(window, SHOTS/'ai_window.png')
 panel.enabled_row.set_active(False)

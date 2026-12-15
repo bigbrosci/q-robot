@@ -724,10 +724,10 @@ class AiPage(Adw.PreferencesPage):
 
     def describe_key(self):
         from p4vasp.ai.settings import key_path, saved_api_key
-        from p4vasp.gtk4.ai_panel import anthropic_missing
+        from p4vasp.gtk4.ai_panel import anthropic_missing, missing_note
         lines = []
         if anthropic_missing():
-            lines.append(tr('The cloud assistant needs the anthropic package: pip install anthropic'))
+            lines.append(missing_note())
         if os.environ.get('ANTHROPIC_API_KEY'):
             lines.append(tr('Key: from the ANTHROPIC_API_KEY environment variable.'))
         elif saved_api_key():

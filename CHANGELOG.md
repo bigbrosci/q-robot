@@ -30,6 +30,15 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.3.1] - 2026-12-15
+
+The cloud AI assistant can now be installed on Linux and macOS with one command. 云端 AI 助手在 Linux/macOS 上可一条命令安装。
+
+- Fix: `bash install/install-ai.sh` installs the official `anthropic` SDK into `.ai-packages/pyX.Y` for the Python that runs p4vasp (`pip install --target`, so it works with Homebrew and Ubuntu system Python, which refuse a plain `pip install` under PEP 668); p4vasp finds the folder by itself (shared `lib/p4vasp/ai/sdk.py`). Before, the AI assistant only said `pip install anthropic`, which those Pythons refuse.
+  修复：`bash install/install-ai.sh` 把官方 `anthropic` SDK 装到 `.ai-packages/pyX.Y`（与运行 p4vasp 的 Python 相同；用 `pip --target`，Homebrew/Ubuntu 系统 Python 按 PEP 668 拒绝普通 `pip install` 时也能装），p4vasp 自动找到（共用 `lib/p4vasp/ai/sdk.py`）。以前助手只提示 `pip install anthropic`，这些 Python 会拒绝。
+- The assistant page now shows that command when the package is missing, and says in the Windows package that the cloud assistant is not included yet (use Local: Ollama); new strings in all 11 languages. Install guide: new section "Optional AI features (Linux/macOS)".
+  缺包时助手页面显示上述命令；Windows 安装包中说明暂不含云端助手（可用本地 Ollama）；新文字有 11 种语言。安装说明新增“可选 AI 功能”一节。
+
 ## [1.3.0] - 2026-12-14
 
 All functions that V2 had and 1.x lacked are now in 1.x too (feature parity, user request 2026-12-14). 1.x 补齐 V2 已有而 1.x 缺少的全部功能。
