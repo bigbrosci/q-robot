@@ -26,7 +26,7 @@ assert used == set(suggestions.FEATURES), used
 for feature in suggestions.FEATURES:
     assert suggestions.for_feature(feature), feature
 text = suggestions.tooltip('update_check')
-assert text.startswith('Developed from the suggestion of 龙龙龙 (2026-12-14): ') and 'Gitee' in text, text
+assert text.startswith('Developed from the suggestion of 龙龙龙 (2026-12-15): ') and 'Gitee' in text, text
 assert '钢琴的独奏' in suggestions.tooltip('classic_icons') and '眼睛' in suggestions.tooltip('classic_icons')
 assert 'wikidog' in suggestions.tooltip('windows_package') and 'wikidog' in suggestions.tooltip('english_quotes')
 assert '岁月静好' in suggestions.tooltip('dos_plot')
