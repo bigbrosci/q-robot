@@ -378,6 +378,12 @@ https://pypi.org/project/pymatgen/
 
 2026-11-23 Windows新版含Surface及pymatgen s/p/d/f DOS分析，当前设备的冻结成品检查通过；安装目录、ZIP及验证范围见[Windows更新流程](../doc/windows-update-workflow-zh.md)。
 
+## Updates / 更新
+
+Once a day p4vasp looks for a newer version tag on GitHub (Gitee when GitHub cannot be reached) and shows a red-dot **Update X.Y.Z** item in the menu bar (V2: a button in the header bar). In a Git checkout **Update now** pulls the checkout's own branch, `p4vasp-py3` for 1.x and `gtk4` for V2 (fast-forward only) and offers a restart; if it says the native part changed, run `bash install/install.sh --skip-deps` before restarting. Local changes or local commits stop the update with a message: run `git status`, then update by hand. Elsewhere, **Update now** opens the download page. **About → Check for updates…** checks at once and holds the options (daily check on/off, server). To turn the automatic check off without the window: `export P4VASP_NO_UPDATE_CHECK=1`.
+
+p4vasp 每天一次在 GitHub（连不上时用 Gitee）查新版本 tag，有新版本时菜单栏出现带红点的 **更新 X.Y.Z**。Git 源码安装中 **立即更新** 只快进地拉取本目录的分支（1.x 为 `p4vasp-py3`，V2 为 `gtk4`），然后可重启；提示原生部分有改动时，重启前运行 `bash install/install.sh --skip-deps`。有本地修改或本地提交时不会更新并说明原因，请先 `git status` 再手动更新。其他安装方式打开下载页。**About → 检查更新…** 立即检查，并可关闭每日检查、选择服务器。
+
 ## Optional AI features (Linux/macOS) / 可选 AI 功能
 
 From the checkout root / 在源码根目录执行：

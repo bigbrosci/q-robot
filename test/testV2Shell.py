@@ -50,7 +50,7 @@ model = window.menu_button.get_menu_model()
 labels = [model.get_item_link(i, 'section').get_item_attribute_value(j, 'label').unpack()
           for i in range(model.get_n_items())
           for j in range(model.get_item_link(i, 'section').get_n_items())]
-assert labels == ['打开文件…', '另存为 POSCAR…', '重新读取', '导出图片…', '复制给 AI 的结构摘要…', '关闭标签', '设置…', '帮助与快捷键', '资源（数据库、工具、链接）', '帮助与社区', '使用教程', '关于 p4vasp', '退出'], labels
+assert labels == ['打开文件…', '另存为 POSCAR…', '重新读取', '导出图片…', '复制给 AI 的结构摘要…', '关闭标签', '设置…', '帮助与快捷键', '资源（数据库、工具、链接）', '帮助与社区', '使用教程', '检查更新…', '关于 p4vasp', '退出'], labels
 assert app.get_accels_for_action('app.quit') == ['<Control>q']
 assert app.get_accels_for_action('win.close-tab') == ['<Control>w']
 assert app.get_accels_for_action('win.open') == ['<Control>o']

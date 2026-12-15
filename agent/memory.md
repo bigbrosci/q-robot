@@ -1,6 +1,11 @@
 # p4vasp maintenance memory
 
-Last updated: 2026-12-15 (gtk4 branch: merged 1.5.0 AI "generate input files"; merged 1.4.0 AI assistant tools batch 1 with the V2 Ctrl+K adapter gtk4/ai_window.py, see doc/ai-tools-zh.md; merged 1.3.1 install/install-ai.sh for the cloud AI assistant on Linux/macOS, V2 hint synced, see update_2026_12_15.md; earlier: merged p4vasp-py3 1.1.1 SWIG ownership crash fix and 1.1.0 interface language; V2 to get the same language support, user decision 2026-12-14; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+Last updated: 2026-12-15 (gtk4 branch: merged 1.6.0 new-version check, V2 header-bar Update button gtk4/update_ui.py; merged 1.5.0 AI "generate input files"; merged 1.4.0 AI assistant tools batch 1 with the V2 Ctrl+K adapter gtk4/ai_window.py, see doc/ai-tools-zh.md; merged 1.3.1 install/install-ai.sh for the cloud AI assistant on Linux/macOS, V2 hint synced, see update_2026_12_15.md; earlier: merged p4vasp-py3 1.1.1 SWIG ownership crash fix and 1.1.0 interface language; V2 to get the same language support, user decision 2026-12-14; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+
+## 1.6.0 合并（2026-12-15）：新版本检查
+
+- 共用 `lib/p4vasp/update_check.py`；V2 `gtk4/update_ui.py`（header bar 红点按钮、主菜单与 Ctrl+K“检查更新…”、Adw 窗口）。2.0.0 前 V2 与 1.x tag 比较，更新拉 gtk4 分支。测试 `testV2Update`、`testUpdateCheck`。详见 update_2026_12_15.md。
+- 待办：Gitee 镜像 gitee.com/p4vasp/p4vasp 建好后实测；第 2 步 Windows 一键更新。
 
 ## 1.5.0（2026-12-15）：AI 生成输入文件
 

@@ -78,6 +78,7 @@ class MainWindow(Adw.ApplicationWindow):
         section.append(tr('Resources (databases, tools, links)'), 'win.resources')
         section.append(tr('Help and community'), 'win.community')
         section.append(tr('Tutorial'), 'win.tutorial')
+        section.append(tr('Check for updates…'), 'win.check-updates')
         section.append(tr('About p4vasp'), 'win.about')
         menu.append_section(None, section)
         section = Gio.Menu()
@@ -157,6 +158,8 @@ class MainWindow(Adw.ApplicationWindow):
         self.select_section('struct')
         self.set_status(tr('Ready. Open POSCAR, CONTCAR, vasprun.xml, OUTCAR or XDATCAR, or drag a folder into the window.'))
         self.refresh_panel()
+        from p4vasp.gtk4.update_ui import install as install_updates
+        install_updates(self)  # red-dot Update button in the header bar, daily background check
 
     # ---- actions and commands -------------------------------------------------
     def _actions(self):
@@ -174,6 +177,7 @@ class MainWindow(Adw.ApplicationWindow):
         add('community', lambda: community.community_dialog().present(self))
         add('tutorial', lambda: community.tutorial_dialog().present(self))
         add('about', lambda: community.about_dialog().present(self))
+        add('check-updates', lambda: self.update_notifier.check_now())
         add('settings', lambda: self.show_settings())
         add('help', lambda: self.show_help())
         add('reload', lambda: self.reload_document())
@@ -234,6 +238,8 @@ class MainWindow(Adw.ApplicationWindow):
         s.add(tr('Help and community'), tr('Help'), lambda: self.activate_action('win.community', None), 'qq 微信 公众号 community')
         s.add(tr('Tutorial'), tr('Help'), lambda: self.activate_action('win.tutorial', None), 'tutorial')
         s.add(tr('About p4vasp'), tr('Help'), lambda: self.activate_action('win.about', None), 'about version')
+        s.add(tr('Check for updates…'), tr('Help'), lambda: self.update_notifier.check_now(),
+              'update upgrade new version github gitee 更新 升级 新版本')
 
     # ---- structure panel --------------------------------------------------------
     def _structure_panel(self):
