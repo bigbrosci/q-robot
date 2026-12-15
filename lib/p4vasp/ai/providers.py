@@ -146,6 +146,31 @@ def _text(blocks):
     return '\n'.join(b.text for b in blocks if getattr(b, 'type', '') == 'text').strip()
 
 
+LOCAL_TIMEOUT = 600  # seconds for one answer of the local model (the first one also loads it)
+
+
+def direct(url):
+    """True for this computer and the local network (localhost, 127.x, ::1, 10.x, 172.16-31.x, 192.168.x)."""
+    import ipaddress
+    import urllib.parse
+    host = (urllib.parse.urlsplit(url).hostname or '').lower()
+    if host == 'localhost' or host.endswith('.localhost') or host.endswith('.local'):
+        return True
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return address.is_loopback or address.is_private or address.is_link_local
+
+
+def opener(url):
+    """No proxy for a local server, as browsers do: a system proxy (a VPN tool on Windows sets
+    one in the registry, which urllib follows) would otherwise get the request for localhost."""
+    if direct(url):
+        return urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    return urllib.request.build_opener()
+
+
 class OllamaProvider:
     name = 'ollama'
 
@@ -158,13 +183,24 @@ class OllamaProvider:
         request = urllib.request.Request(url, data=json.dumps(payload).encode('utf-8'),
                                          headers={'Content-Type': 'application/json'})
         try:
-            with urllib.request.urlopen(request, timeout=600) as response:
+            with opener(url).open(request, timeout=LOCAL_TIMEOUT) as response:
                 return json.loads(response.read().decode('utf-8'))
         except urllib.error.HTTPError as error:
-            raise ProviderError('Local model error %s: %s' % (error.code, error.read()[:300])) from error
+            body = error.read()[:300].decode('utf-8', 'replace')
+            if 'context length' in body:
+                raise ProviderError('The local model\'s context (%d tokens) is too short for the p4vasp tools and '
+                                    'this conversation. Start a new conversation, or raise "ollama_context" in '
+                                    '~/.p4vasp/ai_settings.json if the computer has the memory.'
+                                    % int(self.settings.ollama_context)) from error
+            raise ProviderError('Local model error %s: %s' % (error.code, body)) from error
         except (urllib.error.URLError, OSError) as error:
-            raise ProviderError('Cannot reach the local model at %s. Is Ollama running?'
-                                % self.settings.ollama_url) from error
+            reason = getattr(error, 'reason', None) or error
+            if isinstance(reason, TimeoutError) or isinstance(error, TimeoutError):  # socket.timeout too
+                raise ProviderError('The local model at %s did not answer within %d s. Large models load and answer '
+                                    'slowly without enough GPU memory; try a smaller one (e.g. qwen3).'
+                                    % (self.settings.ollama_url, LOCAL_TIMEOUT)) from error
+            raise ProviderError('Cannot reach the local model at %s (%s). Is Ollama running?'
+                                % (self.settings.ollama_url, reason)) from error
 
     def _tools(self, toolbox):
         return [{'type': 'function', 'function': {'name': t.name, 'description': t.description,
@@ -177,7 +213,9 @@ class OllamaProvider:
         calls = []
         for _ in range(self.settings.max_tool_rounds):
             data = self._post(url, {'model': self.settings.ollama_model, 'stream': False,
-                                    'messages': self.messages, 'tools': self._tools(toolbox)})
+                                    'messages': self.messages, 'tools': self._tools(toolbox),
+                                    # Ollama's default context (2048-4096) cannot hold the tool list
+                                    'options': {'num_ctx': int(self.settings.ollama_context)}})
             message = data.get('message') or {}
             self.messages.append(message)
             uses = message.get('tool_calls') or []

@@ -95,6 +95,11 @@ Last updated: 2026-12-15 (1.8.0: AI tools batch 3, p4v analyze + 7 analysis/plot
 
 - **源码仓库：`https://github.com/p4vasp/p4vasp.git`，分支 `p4vasp-py3`**（全新独立仓库，非 fork；由用户从 bigbrosci/p4vasp 镜像推送，旧仓库只读）。网站 https://p4vasp.github.io 在单独仓库 `p4vasp/p4vasp.github.io`（介绍功能，根域名，不能用 /p4vasp 子路径）。About：Homepage＝网站，Source code＝p4vasp/p4vasp。Windows 打包 `REMOTE` 已改，旧 checkout 先 `git remote set-url origin https://github.com/p4vasp/p4vasp.git`。云端会话需选择 p4vasp/p4vasp 作为仓库（不能与 bigbrosci/p4vasp 同会话）。
 
+## 接手检查点：1.8.1 本地 Ollama 修复（2026-12-15，云端 Linux）
+
+- 1.8.1：本地模型请求绕过系统代理、请求 num_ctx（`ollama_context`，默认 16384）、错误显示原因/超时/上下文不足。详见 [12-15](update_history/update_2026_12_15.md) “1.8.1” 节。
+- 待用户：推送 v1.8.1 标签、打包上传；更新后用本地模型实测（用户的 qwen4 为 36 GB，可能过慢，建议先试 `qwen3:8b`）。
+
 ## 接手检查点：1.0.4 已发布（2026-12-12 结束于本机 WSL2）
 
 - 本日完成：1.0.2 菜单栏 公众号／QQ群／微信群，1.0.3 QQ群 两群并排，1.0.4 菜单栏 使用教程（弹窗链接 www.bigbrosci.com／.cn）。提交 `a1bb49f`，分支与 tag `v1.0.4` 已从本机推送到 GitHub。详见 [12-12](update_history/update_2026_12_12.md)。

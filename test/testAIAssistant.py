@@ -4,6 +4,8 @@ No network: the local provider gets a fake HTTP function, and the cloud provider
 real anthropic SDK against a mock HTTP transport (skipped when the SDK is not installed).
 """
 import json
+import os
+import threading
 from pathlib import Path
 import sys
 import tempfile
@@ -103,11 +105,65 @@ class OllamaTests(Folder):
         self.assertEqual(self.asked, [('set_incar_tag', {'tag': 'ISIF', 'value': '2', 'reason': 'slab'})])
         self.assertEqual(sent[0][0], 'http://localhost:11434/api/chat')
         self.assertEqual(sent[0][1]['messages'][0]['role'], 'system')
+        # Ollama's default context (2048-4096 tokens) is shorter than the tool list: ask for more.
+        self.assertEqual(sent[0][1]['options'], {'num_ctx': 16384})
+        self.assertLess(len(json.dumps(sent[0][1]['tools'])+json.dumps(sent[0][1]['messages']))//3, 12000)
+        with self.assertRaises(ValueError):
+            AISettings(ollama_context=2048).validate()
         self.assertTrue({'list_calculation_files', 'read_vasp_file', 'set_incar_tag', 'make_supercell',
                          'build_bulk'} <= {t['function']['name'] for t in sent[0][1]['tools']})
         tool_message = sent[1][1]['messages'][-1]
         self.assertEqual((tool_message['role'], tool_message['tool_name']), ('tool', 'read_vasp_file'))
         self.assertIn('ENCUT = 400', tool_message['content'])
+
+    def test_local_server_skips_proxies(self):
+        """A system/VPN proxy must not get requests for localhost (browsers bypass it too)."""
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        from unittest import mock
+        from p4vasp.ai.providers import direct
+
+        class Fake(BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+                if body['messages'][-1]['content'] == 'long':  # what Ollama says when num_ctx is too small
+                    raw = json.dumps({'error': 'the prompt is longer than the context length currently available '
+                                      'to the model; shorten the prompt'}).encode()
+                    self.send_response(400); self.send_header('Content-Length', str(len(raw))); self.end_headers()
+                    self.wfile.write(raw)
+                    return
+                raw = json.dumps({'message': {'role': 'assistant', 'content': 'local hello'}}).encode()
+                self.send_response(200); self.send_header('Content-Length', str(len(raw))); self.end_headers()
+                self.wfile.write(raw)
+
+            def log_message(self, *args):
+                pass
+        server = HTTPServer(('127.0.0.1', 0), Fake)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        dead = 'http://127.0.0.1:9'  # a proxy that does not answer
+        with mock.patch.dict(os.environ, {'http_proxy': dead, 'HTTP_PROXY': dead, 'no_proxy': '', 'NO_PROXY': ''}):
+            for host in ('127.0.0.1', 'localhost'):
+                settings = AISettings(enabled=True, provider='ollama', ollama_url='http://%s:%d' % (host, server.server_port))
+                reply = Assistant(settings, self.folder, self.confirm_yes).ask('hi')
+                self.assertEqual(reply.error, '', reply.error)
+                self.assertEqual(reply.text, 'local hello')
+            reply = Assistant(settings, self.folder, self.confirm_yes).ask('long')
+            self.assertIn('context (16384 tokens) is too short', reply.error)
+            self.assertIn('ollama_context', reply.error)
+        # A model too slow to answer gets its own message, not "cannot reach".
+        import socket
+        from p4vasp.ai import providers
+        provider = OllamaProvider(AISettings(enabled=True, provider='ollama', ollama_url='http://localhost:1'))
+        with mock.patch.object(providers, 'opener', lambda url: mock.Mock(open=mock.Mock(side_effect=socket.timeout('timed out')))):
+            with self.assertRaises(providers.ProviderError) as caught:
+                provider._http_post('http://localhost:1/api/chat', {})
+        self.assertIn('did not answer within 600 s', str(caught.exception))
+        for url in ('http://localhost:11434', 'http://127.0.0.1:1', 'http://[::1]:1', 'http://192.168.1.5:11434',
+                    'http://172.20.0.1:11434', 'http://mypc.local:11434'):
+            self.assertTrue(direct(url), url)
+        for url in ('https://api.example.com', 'http://8.8.8.8:11434'):
+            self.assertFalse(direct(url), url)
 
     def test_off_and_unreachable(self):
         settings = AISettings(enabled=False, provider='ollama')
@@ -115,6 +171,7 @@ class OllamaTests(Folder):
         settings = AISettings(enabled=True, provider='ollama', ollama_url='http://127.0.0.1:9')
         reply = Assistant(settings, self.folder, self.confirm_yes).ask('hi')
         self.assertIn('Ollama', reply.error)
+        self.assertIn('http://127.0.0.1:9 (', reply.error)  # the reason (connection refused) is shown
 
 
 from p4vasp.ai import sdk  # noqa: E402
