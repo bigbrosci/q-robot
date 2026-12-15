@@ -174,7 +174,7 @@ class CairoStructureWindow:
                                                step_increment=.1, page_increment=.5)
         self._sphere_handler = self.sphere_adjustment.connect(
             'value-changed', lambda adjustment: self.setRadiusFactor(.5 * adjustment.get_value()))
-        self.chgcar=None;self.dsx=self.dsy=self.dsz=2;self._arrows=None;self._arrow_scale=1.
+        self.chgcar=None;self.dsx=self.dsy=self.dsz=2;self._arrows=None;self._arrow_scale=1.;self.display_listeners=[]
         self.structure_drawer=Drawer(self);self.navigator=Navigator(self)
         self.arrows_drawer=SimpleNamespace(red=.5,green=1.,blue=.5,arrow_radius=.1,arrowhead_radius=.2,arrowhead_length=.2)
         self.embedded=embedded
@@ -282,9 +282,19 @@ class CairoStructureWindow:
                 geometry(self.view.positions,self.view.data['cell'],multiple,max_repeat=10)
             except ValueError as error:
                 from p4vasp import msg
-                msg().status(str(error));return
+                msg().status(str(error));self.notify_display();return
         self.multiple=multiple;self.updateStructure()
         if self._legacy_visible:self._legacy.setMultiple(*self.multiple)
+        self.notify_display()
+    def notify_display(self):
+        """Keep the toolbar popovers and Control in step with cell replication and arrows size."""
+        tools=getattr(self,'view_tools',None)
+        if tools is not None:
+            if hasattr(tools,'sync_multiple'):tools.sync_multiple(self.multiple)
+            if hasattr(tools,'sync_arrows_scale'):tools.sync_arrows_scale(self._arrow_scale)
+        for listener in list(getattr(self,'display_listeners',())):
+            try:listener(self)
+            except Exception:self.display_listeners.remove(listener)   # a closed Control panel
     def getMultiple(self):return self.multiple
     def setRadiusFactor(self, value):
         self._radius_factor = self.view.radius_factor = float(value)
@@ -322,7 +332,10 @@ class CairoStructureWindow:
     def getSelected(self,i):
         atom,nx,ny,nz=selection()[i];return SimpleNamespace(atom=atom,nx=nx,ny=ny,nz=nz)
     def setArrows(self,arrows=None):self._arrows=arrows;self.redraw()
-    def setArrowsScale(self,value):self._arrow_scale=float(value);self.redraw()
+    def setArrowsScale(self,value):
+        changed=float(value)!=self._arrow_scale
+        self._arrow_scale=float(value);self.redraw()
+        if changed:self.notify_display()
     def getArrowsScale(self):return self._arrow_scale
     def draw_arrows(self,widget,cr):
         if not self.view.data or self._arrows is None:return False

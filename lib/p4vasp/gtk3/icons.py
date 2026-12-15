@@ -245,6 +245,14 @@ def draw_to_cell(cr, c):
     cr.set_line_width(1.8)
 
 
+def draw_repeat_cell(cr, c):
+    """Cell replication: a 2 × 2 block of cells, the home cell drawn bold."""
+    for x, y in ((3, 12), (12, 12), (3, 3), (12, 3)):
+        cr.rectangle(x, y, 9, 9)
+    cr.set_line_width(1.2); _stroke(cr, c['ink'])
+    cr.rectangle(3, 12, 9, 9); cr.set_line_width(2.4); _stroke(cr, c['accent']); cr.set_line_width(1.8)
+
+
 def draw_show_cell(cr, c):
     _cell(cr, c, c['accent'])
 

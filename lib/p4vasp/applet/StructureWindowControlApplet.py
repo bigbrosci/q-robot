@@ -52,7 +52,7 @@ class SubtrSequence:
 class StructureWindowControlApplet(Applet,p4vasp.Selection.SelectionListener):
     menupath=["Structure","Control"]
     VIEW_TOOLS = (
-        ('sphere_size_tool','front_button',
+        ('sphere_size_tool','cell_repeat_tool','front_button',
          'bottom_button','ortho_button','persp_button',
          'home_button','zoom_in_button','zoom_out_button'),
         ('rotate_x_tool','rotate_y_tool','rotate_z_tool','zoom_11_button','cuc_button',
@@ -111,6 +111,96 @@ class StructureWindowControlApplet(Applet,p4vasp.Selection.SelectionListener):
             except ValueError as error:
                 msg().status(str(error))
 
+        def current_window():
+            return owner.swin if preview else owner._cairo_window
+
+        def add_arrow_controls(grid, popover):
+            """Arrows size and type rows under Sphere size (the same settings as Control › Spheres and Arrows)."""
+            arrows = gtk.Gtk.Scale.new_with_range(gtk.Gtk.Orientation.HORIZONTAL, .1, 20., .1)
+            arrows.set_name('arrows_size_toolbar_scale'); arrows.set_digits(1); arrows.set_draw_value(False)
+            arrows.set_size_request(150, -1); arrows.set_value(1.)
+            arrows_label = gtk.Gtk.Label(label='1.0×', width_chars=4)
+            kind = gtk.Gtk.ComboBoxText(); kind.set_name('arrows_type_toolbar_combo')
+            grid.attach(gtk.Gtk.Label(label='Arrows size', xalign=0), 0, 1, 1, 1)
+            grid.attach(arrows, 1, 1, 1, 1); grid.attach(arrows_label, 2, 1, 1, 1)
+            grid.attach(gtk.Gtk.Label(label='Arrows type', xalign=0), 0, 2, 1, 1)
+            grid.attach(kind, 1, 2, 2, 1)
+
+            def resize(widget):
+                arrows_label.set_text(f'{widget.get_value():.1f}×')
+                current_window().setArrowsScale(widget.get_value())
+            size_handler = arrows.connect('value-changed', resize)
+
+            def sync_arrows_scale(value):
+                with arrows.handler_block(size_handler):
+                    arrows.set_value(value)
+                arrows_label.set_text(f'{value:.1f}×')
+
+            def choose(widget):
+                value = widget.get_active_id()
+                if value is not None and int(value) != getattr(owner, 'arrowstype', None):
+                    owner.setArrowsType(int(value))
+            kind_handler = kind.connect('changed', choose)
+
+            def refresh(*_):
+                """Offer only the arrow types the loaded calculation has (as Control does)."""
+                with kind.handler_block(kind_handler):
+                    kind.remove_all()
+                    system = getattr(owner, 'system', None)
+                    choices = [(owner.NONE_ARROWS, 'None')]
+                    if system is not None:
+                        if system.FORCES_SEQUENCE_L is not None: choices.append((owner.FORCES_ARROWS, 'Forces'))
+                        if system.INITIAL_STRUCTURE is not None: choices.append((owner.DIFF_INITIAL_ARROWS, 'Step - Initial'))
+                        if system.FINAL_STRUCTURE is not None: choices.append((owner.DIFF_FINAL_ARROWS, 'Final - Step'))
+                    for value, text in choices: kind.append(str(value), text)
+                    kind.set_active_id(str(getattr(owner, 'arrowstype', owner.NONE_ARROWS)))
+                window = getattr(owner, '_cairo_window', None)
+                if window is not None: sync_arrows_scale(window.getArrowsScale())
+            popover.connect('show', refresh)
+            tools.arrows_scale = arrows; tools.arrows_type = kind
+            tools.sync_arrows_scale = sync_arrows_scale; tools.refresh_arrows = refresh
+
+        def repeat_tool(name):
+            """Cell replication (Control › Cell replication) as a toolbar button with a popover."""
+            from p4vasp.gtk3.icons import Icon
+            button = gtk.Gtk.MenuButton(relief=gtk.Gtk.ReliefStyle.NONE)
+            button.set_name('cell_repeat_button'); button.add(Icon('repeat_cell', 20))
+            button.set_tooltip_text('Cell replication: repeat the cell along a, b and c')
+            button.get_accessible().set_name('Cell replication')
+            popover = gtk.Gtk.Popover(); grid = gtk.Gtk.Grid(column_spacing=6, row_spacing=6, margin=8)
+            title = gtk.Gtk.Label(xalign=0); title.set_markup('<b>Cell replication</b>')
+            grid.attach(title, 0, 0, 2, 1)
+            spins = []
+            for index, axis in enumerate(('a (dir. 1)', 'b (dir. 2)', 'c (dir. 3)')):
+                spin = gtk.Gtk.SpinButton.new_with_range(1, 10, 1); spin.set_name(f'cell_repeat_{index+1}')
+                grid.attach(gtk.Gtk.Label(label=axis, xalign=0), 0, index+1, 1, 1)
+                grid.attach(spin, 1, index+1, 1, 1); spins.append(spin)
+            reset = gtk.Gtk.Button(label='1 × 1 × 1'); reset.set_name('cell_repeat_reset')
+            reset.set_tooltip_text('Show a single cell again')
+            grid.attach(reset, 0, 4, 2, 1)
+            grid.show_all(); popover.add(grid); button.set_popover(popover)
+
+            def apply(*_):
+                current_window().setMultiple(*(spin.get_value_as_int() for spin in spins))
+            handlers = [spin.connect('value-changed', apply) for spin in spins]
+
+            def sync_multiple(multiple):
+                for spin, handler, value in zip(spins, handlers, multiple):
+                    with spin.handler_block(handler):
+                        spin.set_value(value)
+                button.set_tooltip_text('Cell replication %d × %d × %d: repeat the cell along a, b and c' % tuple(multiple))
+
+            def reset_cells(*_):
+                for spin, handler in zip(spins, handlers):
+                    with spin.handler_block(handler): spin.set_value(1)
+                apply()
+            reset.connect('clicked', reset_cells)
+            popover.connect('show', lambda *_: sync_multiple(current_window().getMultiple()))
+            item = gtk.Gtk.ToolItem(); item.set_name(name); item.add(button)
+            tools.cell_repeat_button = button; tools.cell_repeat_spins = spins
+            tools.sync_multiple = sync_multiple
+            return item
+
         for names in cls.VIEW_TOOLS:
             for name in names:
                 if name == 'potcar_button':
@@ -153,7 +243,8 @@ class StructureWindowControlApplet(Applet,p4vasp.Selection.SelectionListener):
 
                     def show_size(multiplier, flash_button=False):
                         size_label.set_text(f'{multiplier:.1f}×')
-                        sphere_button.set_tooltip_text(f'Sphere size {multiplier:.1f}× · click for the slider, or scroll here')
+                        sphere_button.set_tooltip_text(f'Sphere size {multiplier:.1f}× · click for the slider, or scroll here' if preview
+                                                       else f'Sphere size {multiplier:.1f}× · click for sphere and arrow settings, or scroll here')
                         if flash_button:
                             button_label.set_text(f'● {multiplier:.1f}×')
                             if flash['timer']: gtk.GLib.source_remove(flash['timer'])
@@ -191,10 +282,14 @@ class StructureWindowControlApplet(Applet,p4vasp.Selection.SelectionListener):
 
                     sphere_button.connect('scroll-event', scroll_size)
                     popover = gtk.Gtk.Popover()
-                    slider = gtk.Gtk.Box(spacing=6, margin=8)
-                    slider.pack_start(gtk.Gtk.Label(label='Sphere size'), False, False, 0)
-                    slider.pack_start(scale, False, False, 0)
-                    slider.pack_start(size_label, False, False, 0)
+                    slider = gtk.Gtk.Grid(column_spacing=6, row_spacing=6, margin=8)
+                    slider.attach(gtk.Gtk.Label(label='Sphere size', xalign=0), 0, 0, 1, 1)
+                    slider.attach(scale, 1, 0, 1, 1)
+                    slider.attach(size_label, 2, 0, 1, 1)
+                    if not preview:
+                        # Spheres and arrows, as in Control (user request 2026-12-15).
+                        add_arrow_controls(slider, popover)
+                        sphere_button.get_accessible().set_name('Spheres and arrows')
                     slider.show_all()
                     popover.add(slider)
                     sphere_button.set_popover(popover)
@@ -206,6 +301,12 @@ class StructureWindowControlApplet(Applet,p4vasp.Selection.SelectionListener):
                     tools.sphere_scale = scale
                     tools.sphere_button = sphere_button
                     tools.sync_sphere_size = sync_sphere_size
+                    continue
+                if name == 'cell_repeat_tool':
+                    if preview:   # the start-screen preview shows one cell; Show and Control windows repeat it
+                        continue
+                    item = repeat_tool(name)
+                    first.insert(item, -1); buttons.append(item)
                     continue
                 if name.startswith('rotate_'):
                     axis_name = name[7]
@@ -473,6 +574,7 @@ class StructureWindowControlApplet(Applet,p4vasp.Selection.SelectionListener):
                 self.csadj3.set_value(float(k))
                 self.ass_adj.set_value(float(sw.getArrowsScale()))
                 self.bind_sphere_size(a)
+                self.bind_display(a)
             self.xml.get_widget("dsx_entry").set_text(str(sw.dsx))
             self.xml.get_widget("dsy_entry").set_text(str(sw.dsy))
             self.xml.get_widget("dsz_entry").set_text(str(sw.dsz))
@@ -517,9 +619,9 @@ class StructureWindowControlApplet(Applet,p4vasp.Selection.SelectionListener):
         cs1.set_digits(0)
         cs2.set_digits(0)
         cs3.set_digits(0)
-        self.csadj1.connect("value-changed",self.on_cell_scale_changed)
-        self.csadj2.connect("value-changed",self.on_cell_scale_changed)
-        self.csadj3.connect("value-changed",self.on_cell_scale_changed)
+        self.csadj1_handler=self.csadj1.connect("value-changed",self.on_cell_scale_changed)
+        self.csadj2_handler=self.csadj2.connect("value-changed",self.on_cell_scale_changed)
+        self.csadj3_handler=self.csadj3.connect("value-changed",self.on_cell_scale_changed)
 
         self.default_sphere_adjustment=gtk.Adjustment(value=structure_sphere_size(), lower=0.1, upper=5.0,
                                     step_increment=0.1, page_increment=0.0,
@@ -534,7 +636,8 @@ class StructureWindowControlApplet(Applet,p4vasp.Selection.SelectionListener):
                                     page_size=0.0)
         ass=self.xml.get_widget("arrows_size_scale")
         ass.set_adjustment(self.ass_adj)
-        self.ass_adj.connect("value-changed",self.on_arrows_size_scale_changed)
+        self.ass_adj_handler=self.ass_adj.connect("value-changed",self.on_arrows_size_scale_changed)
+        self.bind_display(self.getSWinApplet())
 
 #    self.atom_selection=self.xml.get_widget("atom_selection")
 
@@ -666,6 +769,23 @@ class StructureWindowControlApplet(Applet,p4vasp.Selection.SelectionListener):
         window = getattr(owner, '_cairo_window', None)
         self.sss_adj = window.sphere_adjustment if window is not None else self.default_sphere_adjustment
         self.xml.get_widget('sphere_size_scale').set_adjustment(self.sss_adj)
+
+    def bind_display(self, owner):
+        """Follow cell replication and arrows size changed from the toolbar (user request 2026-12-15)."""
+        window = getattr(owner, '_cairo_window', None)
+        if window is not None and self.sync_from_window not in window.display_listeners:
+            window.display_listeners.append(self.sync_from_window)
+
+    def sync_from_window(self, window):
+        if self.getSWinApplet() is None or getattr(self.getSWinApplet(), '_cairo_window', None) is not window:
+            return
+        adjustments = ((self.csadj1, self.csadj1_handler), (self.csadj2, self.csadj2_handler),
+                       (self.csadj3, self.csadj3_handler))
+        for (adjustment, handler), value in zip(adjustments, window.getMultiple()):
+            with adjustment.handler_block(handler):
+                adjustment.set_value(float(value))
+        with self.ass_adj.handler_block(self.ass_adj_handler):
+            self.ass_adj.set_value(float(window.getArrowsScale()))
 
     def on_sphere_size_scale_changed(self,*arg):
         self.swin().setRadiusFactor(0.5*self.sss_adj.get_value())

@@ -24,6 +24,15 @@ for bad in (0.1, 6, True, '2', None):
     except ValueError: pass
     else: raise AssertionError('accepted sphere_size %r' % (bad,))
 
+# Cell line width (Settings › General, 1.14.0): 0.5–6 px, default 2 px.
+for good in (.5, 2, 6):
+    validate('general', json.dumps(dict(version=1, sphere_size=2., cell_line_width=good)))
+for bad in (.2, 7, True, '2'):
+    try: validate('general', json.dumps(dict(version=1, sphere_size=2., cell_line_width=bad)))
+    except ValueError: pass
+    else: raise AssertionError('accepted cell_line_width %r' % (bad,))
+assert general_settings.cell_line_width({}) == 2. and general_settings.cell_line_width({'cell_line_width': 3.5}) == 3.5
+
 with tempfile.TemporaryDirectory() as tmp:
     tmp = Path(tmp)
     (tmp/'data/resources').mkdir(parents=True)
@@ -51,7 +60,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert view.radius_factor == 1.5
         tools = PreviewViewControls(view).createTools()
         assert tools.sphere_scale.get_value() == 3.0
-        assert tools.sphere_scale.get_parent().get_children()[-1].get_text() == '3.0×'
+        assert any(isinstance(w, Gtk.Label) and w.get_text() == '3.0×' for w in tools.sphere_scale.get_parent().get_children())
 
         # The General tab in a never-shown window.
         from p4vasp.gtk3.general_settings import GeneralSettings

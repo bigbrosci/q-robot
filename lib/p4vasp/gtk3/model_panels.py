@@ -71,6 +71,12 @@ def compact_control(applet):
                     *(get(name) for name in ('minlevelbutton','avglevelbutton','maxlevelbutton','updateisobutton')),columns=5),0,2,2,1)
     grid_row(iso,3,'Downsample:',flow(*(box(Gtk.Label(label=axis),field(get(name),3)) for axis,name in zip('XYZ',('dsx_entry','dsy_entry','dsz_entry'))),columns=3))
     iso.attach(flow(*(get(name) for name in ('sample111','sample222','drawAsPointsButton'))),0,4,2,1)
+    # Downsample presets for the isosurface grid (they do not repeat the cell).
+    get('sample111').set_tooltip_text('Isosurface from every grid point (1x1x1): finest surface, slowest')
+    get('sample222').set_tooltip_text('Isosurface from every second grid point along x, y and z (2x2x2): '
+                                      'about 8× faster, coarser surface')
+    for name in ('dsx_entry','dsy_entry','dsz_entry'):
+        get(name).set_tooltip_text('Use every n-th grid point of the charge density along this axis for the isosurface')
     choice(get('arrowstypemenu'))
     sizes=flow(get('frame3'),get('frame5'),columns=2)
     for child in host.get_children():host.remove(child)

@@ -18,7 +18,7 @@ def main():
     window=StructureWindow(w=600,h=500,title='Cell antialias check',atomtypes=covalent_atomtypes())
     assert cp4vasp.getDefaultPrimitivesResolution()==22
     window.setRadiusFactor(.3);window.setStructure(source);window.navigator.setHome();window.fitToStructure()
-    assert window.structure_drawer.getCellLineWidth()==1
+    assert window.structure_drawer.getCellLineWidth()==2  # Settings › General › Cell line width (default 2 px since 1.14.0)
     original=[list(p) for p in window.structure]
     matrix=[[window.navigator.getRotMatElement(i,j) for j in range(4)] for i in range(4)]
     with tempfile.TemporaryDirectory() as folder:
@@ -41,8 +41,8 @@ def main():
         assert window.structure_drawer.getBondFactor()==1
         window.hide();window.show()
         assert cp4vasp.getDefaultPrimitivesResolution()==22
-        assert window.structure_drawer.getCellLineWidth()==1
-        print('PASS native thin cell lines: hard/smooth intermediate-gray levels %s; camera/structure/bond state preserved; reopen width 1'%counts,flush=True)
+        assert window.structure_drawer.getCellLineWidth()==2
+        print('PASS native cell lines: hard/smooth intermediate-gray levels %s; camera/structure/bond state preserved; reopen width 2'%counts,flush=True)
 
 if __name__=='__main__':
     try:main()

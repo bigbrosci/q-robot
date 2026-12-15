@@ -364,11 +364,13 @@ class ModeView(Gtk.DrawingArea):
         modern_bonds=self.modern('bond_color');modern_scene=self.modern('background')
         # Draw the lattice behind atoms/bonds so the frame cannot hide a mode.
         if self.show_cell:
+            from p4vasp.general_settings import cell_line_width
+            width=cell_line_width()   # Settings › General › Cell line width
             if self.modern('cell_color'):
-                cr.set_source_rgba(*theme['cell']);cr.set_line_width(max(1.2,CELL_LINE_WIDTH))
+                cr.set_source_rgba(*theme['cell']);cr.set_line_width(width)
                 cr.set_line_cap(cairo.LINE_CAP_ROUND)
             else:
-                cr.set_source_rgb(*self.cell_color);cr.set_line_width(CELL_LINE_WIDTH)
+                cr.set_source_rgb(*self.cell_color);cr.set_line_width(width)
             for a,b in self.cell_edges:
                 cr.move_to(*project(a)[:2]);cr.line_to(*project(b)[:2])
             cr.stroke();cr.set_line_cap(cairo.LINE_CAP_BUTT)

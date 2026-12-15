@@ -237,7 +237,7 @@ with tempfile.TemporaryDirectory(prefix='measure gtk ') as name:
         image.write_to_png('/tmp/p4vasp-view-tools-'+layout+'.png')
 
     window.resize(1400,650)
-    pump(lambda: first_row.get_n_items()==20 and not second_row.get_mapped()
+    pump(lambda: first_row.get_n_items()==21 and not second_row.get_mapped()
          and tool(viewer.view_tools,'foto_button').get_mapped())
     save_wrap_screenshot('one-row')
     window.resize(720,650)
@@ -250,7 +250,7 @@ with tempfile.TemporaryDirectory(prefix='measure gtk ') as name:
     def all_tools_fit():
         rows=viewer.view_tools.get_children()
         items=[item for row in rows for item in row.get_children()]
-        return len(items)==20 and all(not row.get_show_arrow() for row in rows) and all(
+        return len(items)==21 and all(not row.get_show_arrow() for row in rows) and all(
             item.get_mapped() and item.translate_coordinates(item.get_parent(),0,0)[0]>=0 and
             item.translate_coordinates(item.get_parent(),0,0)[0]+item.get_allocated_width()<=item.get_parent().get_allocated_width()
             for item in items)
@@ -266,7 +266,7 @@ with tempfile.TemporaryDirectory(prefix='measure gtk ') as name:
     pump(lambda: len([row for row in viewer.view_tools.get_children() if row.get_mapped()])>=3 and all_tools_fit())
     click('StructureWindowApplet')
     window.resize(1400,650)
-    pump(lambda: first_row.get_n_items()==20 and not second_row.get_mapped())
+    pump(lambda: first_row.get_n_items()==21 and not second_row.get_mapped())
     window.resize(900,650)
     pump()
     tool(viewer.view_tools,'front_button').emit('clicked')
@@ -299,7 +299,7 @@ with tempfile.TemporaryDirectory(prefix='measure gtk ') as name:
             assert sidebar.sss_adj.get_value() == 3. and viewer.view.radius_factor == 1.5
             sidebar.sss_adj.set_value(.5)
             assert scale.get_value() == 1. and viewer.view.radius_factor == .25
-            assert scale.get_parent().get_children()[-1].get_text() == '0.5×'
+            assert any(isinstance(w, Gtk.Label) and w.get_text() == '0.5×' for w in scale.get_parent().get_children())
             sidebar.sss_adj.set_value(2.4)
             assert scale.get_value() == 2.4 and viewer.view.radius_factor == 1.2
             assert sphere_button.get_child().get_text() == '●' and '2.4×' in sphere_button.get_tooltip_text()
@@ -308,6 +308,31 @@ with tempfile.TemporaryDirectory(prefix='measure gtk ') as name:
             assert scale.get_value() == 2.5 and sphere_button.get_child().get_text() == '● 2.5×'  # shown while scrolling
             pump(lambda: sphere_button.get_child().get_text() == '●')
             assert sphere_button.get_child().get_text() == '●'
+            sphere_button.set_active(False); pump()
+            # Cell replication and arrows on the toolbar, in step with Control (user request 2026-12-15).
+            tools = viewer.view_tools
+            assert tool(tools, 'cell_repeat_tool').get_mapped()
+            spins = tools.cell_repeat_spins
+            tools.cell_repeat_button.set_active(True); pump(lambda: spins[0].get_mapped())
+            spins[0].set_value(2); spins[2].set_value(3)
+            assert viewer.getMultiple() == (2, 1, 3), viewer.getMultiple()
+            assert (sidebar.csadj1.get_value(), sidebar.csadj2.get_value(), sidebar.csadj3.get_value()) == (2, 1, 3)
+            sidebar.csadj2.set_value(2)
+            assert viewer.getMultiple() == (2, 2, 3) and spins[1].get_value() == 2
+            assert '2 × 2 × 3' in tools.cell_repeat_button.get_tooltip_text()
+            tools.cell_repeat_button.set_active(False); pump()
+            shot = cairo.ImageSurface(cairo.FORMAT_ARGB32, window.get_allocated_width(), window.get_allocated_height())
+            window.draw(cairo.Context(shot)); shot.write_to_png('/tmp/p4vasp-cell-repeat.png')
+            next(child for child in tools.cell_repeat_button.get_popover().get_child().get_children()
+                 if isinstance(child, Gtk.Button)).clicked()
+            assert viewer.getMultiple() == (1, 1, 1) and sidebar.csadj1.get_value() == 1
+            sphere_button.set_active(True); pump(lambda: tools.arrows_scale.get_mapped())
+            names = [row[0] for row in tools.arrows_type.get_model()]
+            assert names[0] == 'None' and 'Forces' not in names, names  # CONTCAR: no forces
+            tools.arrows_scale.set_value(3.)
+            assert viewer.getArrowsScale() == 3. and sidebar.ass_adj.get_value() == 3.
+            sidebar.ass_adj.set_value(1.5)
+            assert tools.arrows_scale.get_value() == 1.5
             sphere_button.set_active(False); pump()
             assert sidebar.xml.get_widget('toolbar1').get_parent() is None
             assert sidebar.xml.get_widget('toolbar2').get_parent() is None

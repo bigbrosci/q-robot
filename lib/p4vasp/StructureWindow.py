@@ -32,6 +32,13 @@ from p4vasp.viewer_style import CELL_LINE_WIDTH
 from p4vasp import *
 from p4vasp.matrix import *
 
+
+
+def _cell_line_width():
+    """Settings › General › Cell line width, as the whole pixels the native drawer takes."""
+    from p4vasp.general_settings import cell_line_width
+    return max(1, int(round(cell_line_width())))
+
 #zombies=[]
 
 class StructureWindow:
@@ -54,7 +61,7 @@ class StructureWindow:
         self.navigator.setBackground(1.0, 1.0, 1.0)
         self.structure_drawer    = cp4vasp.VisStructureDrawer()
         self.structure_drawer.setCellColor(0.0, 0.0, 0.0)
-        self.structure_drawer.setCellLineWidth(CELL_LINE_WIDTH)
+        self.structure_drawer.setCellLineWidth(_cell_line_width())
         self.arrows_drawer       = cp4vasp.VisStructureArrowsDrawer(self.structure_drawer)
         self.arrows_drawer.red   =0.5
         self.arrows_drawer.green =1.0
@@ -247,7 +254,7 @@ class StructureWindow:
             self.navigator.setBackground(1.0, 1.0, 1.0)
             self.structure_drawer    = cp4vasp.VisStructureDrawer()
             self.structure_drawer.setCellColor(0.0, 0.0, 0.0)
-            self.structure_drawer.setCellLineWidth(CELL_LINE_WIDTH)
+            self.structure_drawer.setCellLineWidth(_cell_line_width())
             self.arrows_drawer       = cp4vasp.VisStructureArrowsDrawer(self.structure_drawer)
             self.arrows_drawer.red   =0.5
             self.arrows_drawer.green =1.0

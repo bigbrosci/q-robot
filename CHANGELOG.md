@@ -30,6 +30,20 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.14.0] - 2026-12-15
+
+### Added / 新增
+- Structure toolbar: a **Cell replication** button (a, b, c repeats and 1 × 1 × 1), and **Arrows size / Arrows type** in the ● sphere popover. They stay in step with Control.
+  结构工具栏：新增**晶胞复制**按钮（a、b、c 复制数和 1 × 1 × 1）；● 球大小弹出框中加入**箭头大小／箭头类型**。与 Control 双向同步。
+- Settings › General › **Cell line width** (0.5–6 px).
+  Settings › General 新增**晶胞线宽**（0.5–6 px）。
+
+### Changed / 变更
+- Cell lines are thicker (2 px) and darker by default, so repeated cells are easier to tell apart.
+  晶胞线默认更粗（2 px）、颜色更深，复制晶胞时边界更清楚。
+- Control › Isosurface: tooltips explain Downsample and the 1x1x1 / 2x2x2 buttons (isosurface grid sampling, not cell repetition).
+  Control › Isosurface：Downsample 和 1x1x1／2x2x2 按钮加了说明（等值面取样，不是晶胞复制）。
+
 ## [1.13.7] - 2026-12-15
 
 ### Changed / 变更
