@@ -116,6 +116,30 @@ check('ENCUT = 400' in seen[1]['messages'][-1]['content'], 'the file content wen
 check(len(page.transcript.get_children()) == 3, 'transcript labels')
 print('PASS question with a file read')
 
+# Who says what: the user's bubble on the right, the AI's on the left; Copy all and Save the conversation.
+bubbles = page.transcript.get_children()
+check([b.kind for b in bubbles] == ['user', 'tool', 'assistant'], [b.kind for b in bubbles])
+check(bubbles[0].get_halign() == Gtk.Align.END and bubbles[2].get_halign() == Gtk.Align.START, 'bubble sides')
+check(bubbles[0].get_style_context().has_class('p4v-chat-user') and bubbles[2].get_style_context().has_class('p4v-chat-ai'),
+      'bubble colours')
+if os.environ.get('P4VASP_TEST_SHOT'):
+    from p4vasp.gtk3 import Gdk
+    pump(.5)
+    top = page.get_toplevel()
+    Gdk.pixbuf_get_from_window(top.get_window(), 0, 0, top.get_allocated_width(), top.get_allocated_height()).savev(
+        os.environ['P4VASP_TEST_SHOT'].replace('.png', '-bubbles.png'), 'png', [], [])
+check(page.copy_button.get_sensitive() and page.save_button.get_sensitive(), 'copy/save off')
+copied = page.copy_all()
+check('What does my INCAR do?' in copied and 'ENCUT is 400 eV' in copied and copied.index('What does') < copied.index('ENCUT is'), copied)
+from p4vasp.gtk3 import Gdk
+check(Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text() == copied, 'clipboard')
+saved = page.save_conversation()
+check(saved is not None and saved.parent == first/'p4vasp_ai' and saved.suffix == '.md', saved)
+check(saved.read_text(encoding='utf-8') .count('ENCUT is 400 eV') == 1 and str(saved) in page.state.get_text(), page.state.get_text())
+again = page.save_conversation()
+check(again != saved and again.is_file(), 'second save overwrote the first')
+print('PASS bubbles on both sides, Copy all, Save conversation (p4vasp_ai/chat-*.md)')
+
 script[:] = [calls(('set_incar_tag', {'tag': 'isif', 'value': '2', 'reason': 'slab: keep the cell'})), text('ISIF is now 2.')]
 ask('Make it a fixed-cell slab')
 check(page.conversation.pending is not None and page.card.get_visible(), 'card not shown')

@@ -17,6 +17,9 @@ import os
 from pathlib import Path
 from typing import Callable
 
+AI_FOLDER = 'p4vasp_ai'  # new files from the assistant go here (user request 2026-12-15)
+# Path arguments of the tools that are not command-line tools: (inputs, outputs).
+OWN_PATHS = {'analyze_structure': (('input',), ()), 'write_vasp_inputs': (('structure',), ('directory',))}
 READABLE = ('INCAR', 'KPOINTS', 'POSCAR', 'CONTCAR', 'OUTCAR', 'OSZICAR', 'vasprun.xml')
 MAX_CHARS = 20000
 
@@ -119,6 +122,7 @@ class ToolBox:
         missing = set(tool.input_schema['required'])-set(arguments)
         if extra or missing:
             return 'Invalid arguments (missing %s, unexpected %s).' % (sorted(missing), sorted(extra)), True
+        arguments, new_folder = self.organize(name, arguments)
         if tool.changes_files:
             try:  # a request that would fail (bad path, file exists) is refused before the card
                 self.describe(name, arguments) if tool.preview is not None else self.check_cli(name, arguments)
@@ -126,6 +130,8 @@ class ToolBox:
                 return str(error), True
             if not confirm(tool, arguments):
                 return 'The user declined this change. Do not retry it unless they ask.', False
+            if new_folder:
+                (self.folder/AI_FOLDER).mkdir(exist_ok=True)
             before = self.snapshot()
         try:
             output = tool.run(**arguments)
@@ -138,6 +144,45 @@ class ToolBox:
                 output = self.with_written(output, paths)
         return output, False
 
+    def organize(self, name, arguments):
+        """New files go into the p4vasp_ai subfolder: a bare output name (no folder) is moved there, and
+        write_vasp_inputs without a folder writes to p4vasp_ai/<structure>_inputs ('.' keeps the calculation folder).  A bare input name that is
+        not in the calculation folder but in p4vasp_ai is read from there.  Returns (arguments, uses_folder)."""
+        from p4vasp.ai import cli_tools
+        if name in cli_tools.SPECS:
+            inputs, outputs = cli_tools.SPECS[name][4], cli_tools.SPECS[name][5]
+        else:
+            inputs, outputs = OWN_PATHS.get(name, ((), ()))
+        if not inputs and not outputs:
+            return arguments, False
+        arguments, uses = dict(arguments), False
+
+        def bare(value):
+            return isinstance(value, str) and value.strip() not in ('', '.') and not any(c in value for c in '/\\')
+
+        def found(value):
+            if bare(value) and not (self.folder/value).exists() and (self.folder/AI_FOLDER/value).exists():
+                return AI_FOLDER+'/'+value
+            return value
+        for key in inputs:
+            value = arguments.get(key)
+            arguments[key] = [found(v) for v in value] if isinstance(value, list) else found(value)
+            if value is None:
+                del arguments[key]
+        if name == 'write_vasp_inputs' and not str(arguments.get('directory', '')).strip():
+            stem = Path(arguments.get('structure') or 'POSCAR').name.replace('.', '_')
+            target, n = '%s/%s_inputs' % (AI_FOLDER, stem), 1
+            while (self.folder/target).exists():
+                n += 1
+                target = '%s/%s_inputs_%d' % (AI_FOLDER, stem, n)
+            arguments['directory'] = target
+            return arguments, True
+        for key in outputs:
+            if bare(arguments.get(key)):
+                arguments[key] = AI_FOLDER+'/'+arguments[key].strip()
+                uses = True
+        return arguments, uses
+
     def with_written(self, output, paths):
         """Add the folder and the written files to a tool result (a key in a JSON result, else a line)."""
         try:
@@ -149,8 +194,8 @@ class ToolBox:
             return json.dumps(result, ensure_ascii=False)
         return '%s\nFiles written in %s: %s' % (output, self.folder, ', '.join(paths))
 
-    def snapshot(self, depth=2):
-        """{relative path: (mtime, size)} of the files in the folder and its subfolders (two levels)."""
+    def snapshot(self, depth=3):
+        """{relative path: (mtime, size)} of the files in the folder and its subfolders (three levels)."""
         found = {}
 
         def walk(path, level):

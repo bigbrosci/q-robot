@@ -129,6 +129,8 @@ PROPERTIES = {
     'kpoints': {'type': 'array', 'items': {'type': 'integer'},
                 'description': 'Gamma-centred grid, three integers (default: analyze_structure suggestion)'},
     'potcar': {'type': 'boolean', 'description': 'also assemble POTCAR from the local library (default true)'},
-    'directory': {'type': 'string', 'description': 'folder for the inputs, relative to the calculation folder '
-                                                   '(default: the structure\'s folder); created if new'},
+    'directory': {'type': 'string', 'description': 'folder for the inputs, relative to the calculation folder; '
+                                                   'created if new. Default: a new folder p4vasp_ai/<structure>_inputs. '
+                                                   '"." writes beside the structure in the calculation folder '
+                                                   '(only when the user asks for that)'},
 }

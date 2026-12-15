@@ -10,6 +10,8 @@
 - 会写文件的工具先在助手页面显示一张卡片，列出将运行的命令（例如 `p4v supercell POSCAR 2 2 2 -o POSCAR_222`）。用户点 **Run** 才执行，点 **Ignore** 则不执行，模型也不再重试。
 - 打开界面功能等同于用户点击：不写磁盘，功能自己的对话框照常等用户操作。
 - POTCAR 内容从不读取，也不会发给模型；`write_potcar` 只在本机拼装文件。
+- 1.12.0 起，新文件归类到计算文件夹下的 `p4vasp_ai/`：模型只给文件名（不含文件夹）时自动放进去；`write_vasp_inputs` 未指定文件夹时写到 `p4vasp_ai/<结构名>_inputs/`（`.` 表示用户明确要求写在计算文件夹）；输入只给文件名且计算文件夹里没有时，到 `p4vasp_ai/` 找（`ToolBox.organize`）。
+- 1.12.0 起，V1 的界面功能除菜单栏外，还包括左侧栏页面和 Models 标签页（id 如 `Sidebar › Models › surface`）。
 
 ## 第 1 批（1.4.0）
 
@@ -25,6 +27,7 @@
 | `remove_selective_dynamics` | 去掉选择性动力学 | 是 | `p4v unselect` |
 | `sort_atoms_by_z` | 按高度排序原子 | 是 | `p4v sortz` |
 | `build_bulk` | 由原型和晶格常数建体相 | 是 | `p4v bulk` |
+| `cleave_surface`（1.12.0） | 切表面：体相文件 + 晶面指数，或金属预设 + 晶格常数；扩胞、层数、底部固定层、总真空、slab 置底 | 是 | `p4v slab`（与 Models › surface 同一 ASE 代码） |
 | `write_potcar` | 按 POSCAR 元素顺序拼 POTCAR | 是 | `p4v potcar` |
 | `render_structure_png` | 结构导出 PNG（无窗口） | 是 | `p4v POSCAR -o x.png` |
 | `force_field_energy` | 力场单点能和受力（不是 VASP 能量） | 否 | `p4v relax --single` |

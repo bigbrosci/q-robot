@@ -90,6 +90,72 @@ def caption(text=''):
     return label
 
 
+CSS = b"""
+.p4v-chat-user { background-color: rgba(53, 132, 228, 0.16); border-radius: 10px; }
+.p4v-chat-ai { background-color: rgba(127, 127, 127, 0.10); border-radius: 10px; }
+.p4v-chat-who { font-size: smaller; font-weight: bold; }
+"""
+_css = []
+
+
+def chat_css():
+    """Bubble colours (translucent, so they suit light and dark themes); installed once."""
+    if not _css:
+        from p4vasp.gtk3 import Gdk
+        provider = Gtk.CssProvider()
+        provider.load_from_data(CSS)
+        screen = Gdk.Screen.get_default()
+        if screen is not None:
+            Gtk.StyleContext.add_provider_for_screen(screen, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        _css.append(provider)
+
+
+def labelled(text, icon):
+    button = Gtk.Button(label=text)
+    button.set_image(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.BUTTON))
+    button.set_always_show_image(True)
+    return button
+
+
+class Bubble(Gtk.Box):
+    """One line of the conversation: the user's on the right in blue, the AI's on the left in grey,
+    tool lines and notes dim; get_text() gives the text."""
+
+    def __init__(self, kind, text):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        self.kind = kind
+        self.label = Gtk.Label(label=text, xalign=0)
+        self.label.set_line_wrap(True)
+        self.label.set_line_wrap_mode(2)  # word or char
+        self.label.set_selectable(True)
+        if kind in ('user', 'assistant'):
+            chat_css()
+            who = Gtk.Label(label=tr('You') if kind == 'user' else tr('AI'), xalign=0)
+            who.get_style_context().add_class('p4v-chat-who')
+            self.pack_start(who, False, False, 0)
+            self.set_border_width(0)
+            self.get_style_context().add_class('p4v-chat-user' if kind == 'user' else 'p4v-chat-ai')
+            self.set_halign(Gtk.Align.END if kind == 'user' else Gtk.Align.START)
+            for widget in (who, self.label):
+                widget.set_margin_start(10)
+                widget.set_margin_end(10)
+            who.set_margin_top(6)
+            self.label.set_margin_bottom(8)
+            if kind == 'user':
+                self.set_margin_start(60)
+            else:
+                self.set_margin_end(30)
+        elif kind in ('tool', 'note'):
+            self.label.get_style_context().add_class('dim-label')
+        elif kind == 'error':
+            self.label.set_markup('<span foreground="#c01c28">%s</span>' % GLib.markup_escape_text(text))
+        self.pack_start(self.label, False, False, 0)
+        self.show_all()
+
+    def get_text(self):
+        return self.label.get_text()
+
+
 STORE = {}                  # calculation folder -> FolderChats, kept while p4vasp runs
 PAGES = weakref.WeakSet()   # open assistant pages (a closed sidebar page is rebuilt on return)
 
@@ -147,7 +213,15 @@ class AssistantPage(Gtk.Box):
         chats.pack_start(Gtk.Label(label='Conversation'), False, False, 0)
         chats.pack_start(self.chooser, True, True, 0)
         chats.pack_start(self.new_button, False, False, 0)
+        self.copy_button = labelled('Copy all', 'edit-copy-symbolic')
+        self.copy_button.set_tooltip_text('Copy the whole conversation')
+        self.copy_button.connect('clicked', lambda *_: self.copy_all())
+        self.save_button = labelled('Save conversation', 'document-save-symbolic')
+        self.save_button.set_tooltip_text('Save the whole conversation as a file in the p4vasp_ai folder')
+        self.save_button.connect('clicked', lambda *_: self.save_conversation())
         chats.pack_start(self.delete_button, False, False, 0)
+        chats.pack_start(self.copy_button, False, False, 0)
+        chats.pack_start(self.save_button, False, False, 0)
         self.pack_start(chats, False, False, 0)
         self.state = caption()
         self.state.set_selectable(True)
@@ -418,6 +492,8 @@ class AssistantPage(Gtk.Box):
         self.send_button.set_sensitive(ready and bool(self.entry.get_text().strip()))
         self.new_button.set_sensitive(bool(conversation and conversation.entries))
         self.delete_button.set_sensitive(bool(conversation and (conversation.entries or len(self.chats.items) > 1)))
+        self.copy_button.set_sensitive(bool(conversation and conversation.entries))
+        self.save_button.set_sensitive(bool(conversation and conversation.entries))
         self.chooser.set_sensitive(bool(self.chats))
         if conversation is not None and conversation.busy:
             self.spinner.start()
@@ -464,24 +540,39 @@ class AssistantPage(Gtk.Box):
             self._bubble(kind, text)
 
     def _bubble(self, kind, text):
-        label = Gtk.Label(label=text, xalign=0)
-        label.set_line_wrap(True)
-        label.set_line_wrap_mode(2)  # word or char
-        label.set_selectable(True)
-        label.kind = kind
-        style = label.get_style_context()
-        if kind == 'user':
-            label.set_halign(Gtk.Align.END)
-            label.set_xalign(1)
-            label.set_markup('<b>%s</b>' % GLib.markup_escape_text(text))
-        elif kind in ('tool', 'note'):
-            style.add_class('dim-label')
-        elif kind == 'error':
-            label.set_markup('<span foreground="#c01c28">%s</span>' % GLib.markup_escape_text(text))
-        self.transcript.pack_start(label, False, False, 0)
-        label.show()
+        bubble = Bubble(kind, text)
+        self.transcript.pack_start(bubble, False, False, 0)
         GLib.idle_add(self._scroll_down)
-        return label
+        return bubble
+
+    def copy_all(self):
+        """The whole conversation to the clipboard (Markdown text)."""
+        from p4vasp.ai.chats import transcript
+        from p4vasp.gtk3 import Gdk
+        if self.conversation is None or not self.conversation.entries:
+            return ''
+        text = transcript(self.conversation, describe(load_settings()), tr)
+        clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+        clipboard.set_text(text, -1)
+        clipboard.store()
+        self.note = tr('The whole conversation was copied.')
+        self.refresh()
+        return text
+
+    def save_conversation(self):
+        """Save the whole conversation as Markdown in <folder>/p4vasp_ai/ (never overwrites)."""
+        from p4vasp.ai.chats import save
+        if self.conversation is None or not self.conversation.entries:
+            return None
+        try:
+            path = save(self.conversation, describe(load_settings()), tr)
+        except OSError as error:
+            self.note = tr('Not saved: %s') % error
+            self.refresh()
+            return None
+        self.note = tr('Conversation saved as %s') % path
+        self.refresh()
+        return path
 
     def _scroll_down(self):
         adjustment = self.scroller.get_vadjustment()

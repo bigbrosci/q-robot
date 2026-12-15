@@ -90,7 +90,11 @@ check('Settings › General' in ids and any(i.startswith('Analysis › ') for i 
 check(not any('Gtk' in i for i in ids), 'GTK class names leaked: %s' % [i for i in ids if 'Gtk' in i])
 state = box['state']
 check(state['current_system']['folder'] == str(first) and state['atoms'] == 1, state)
-print('PASS menu items (%d) and window state from a worker thread' % len(ids))
+check('Sidebar › Models › surface' in ids and 'Sidebar › Analysis' in ids, [i for i in ids if i.startswith('Sidebar')])
+from p4vasp.ai.interface import find
+found = [r['id'] for r in find(box['commands'], 'cleave slab')['functions']]
+check(found == ['Sidebar › Models › surface'], found)
+print('PASS menu items (%d), sidebar pages and Models tabs, window state from a worker thread' % len(ids))
 
 page.enabled.set_active(True)
 page.provider.set_active_id('ollama')
@@ -128,9 +132,9 @@ script[:] = [calls(('band_gap', {'source': 'run'})),
              text('Indirect gap 1.0 eV; plot saved as bands.png.')]
 ask('What is the band gap? Save the band structure plot.', 20)
 check(page.conversation.pending is not None and page.card.get_visible(), 'plot card not shown %s' % page.conversation.entries[-3:])
-check(page.card_body.get_text().startswith('p4v analyze plot bands run -o bands.png'), page.card_body.get_text())
+check(page.card_body.get_text().startswith('p4v analyze plot bands run -o p4vasp_ai/bands.png'), page.card_body.get_text())
 check(any('"gap_eV": 1.0' in m['content'] for m in seen[-1]['messages'] if m['role'] == 'tool'), 'band gap result')
-check(not (first/'bands.png').exists(), 'plot written before confirming')
+check(not (first/'p4vasp_ai'/'bands.png').exists(), 'plot written before confirming')
 if os.environ.get('P4VASP_TEST_SHOT'):
     pump(.5)
     from p4vasp.gtk3 import Gdk
@@ -139,7 +143,7 @@ if os.environ.get('P4VASP_TEST_SHOT'):
         os.environ['P4VASP_TEST_SHOT'].replace('.png', '-plot.png'), 'png', [], [])
 page.confirm_button.clicked()
 pump(60, until=lambda: not page.conversation.busy)
-check((first/'bands.png').is_file(), 'plot not written')
+check((first/'p4vasp_ai'/'bands.png').is_file(), 'plot not written')
 check(page.conversation.entries[-1][1] == 'Indirect gap 1.0 eV; plot saved as bands.png.', page.conversation.entries[-1])
 print('PASS band gap without a card, band-structure PNG after Run on the card')
 
@@ -150,9 +154,9 @@ script[:] = [calls(('make_supercell', {'input': 'POSCAR', 'nx': 2, 'ny': 2, 'nz'
              text('Done: POSCAR_222.')]
 ask('Make a 2x2x2 supercell')
 check(page.conversation.pending is not None and page.card.get_visible(), 'card not shown %s %s' % (page.conversation.busy, page.conversation.entries[-3:]))
-check(page.card_body.get_text().startswith('p4v supercell POSCAR 2 2 2 -o POSCAR_222'), page.card_body.get_text())
+check(page.card_body.get_text().startswith('p4v supercell POSCAR 2 2 2 -o p4vasp_ai/POSCAR_222'), page.card_body.get_text())
 check(page.confirm_button.get_label() == 'Run', page.confirm_button.get_label())
-check(not (first/'POSCAR_222').exists(), 'ran before confirming')
+check(not (first/'p4vasp_ai'/'POSCAR_222').exists(), 'ran before confirming')
 if os.environ.get('P4VASP_TEST_SHOT'):
     pump(.5)
     from p4vasp.gtk3 import Gdk
@@ -161,8 +165,8 @@ if os.environ.get('P4VASP_TEST_SHOT'):
         os.environ['P4VASP_TEST_SHOT'], 'png', [], [])
 page.confirm_button.clicked()
 pump(60, until=lambda: not page.conversation.busy)
-check((first/'POSCAR_222').is_file(), 'supercell not written')
-check('8' in (first/'POSCAR_222').read_text().splitlines()[6], (first/'POSCAR_222').read_text())
+check((first/'p4vasp_ai'/'POSCAR_222').is_file(), 'supercell not written')
+check('8' in (first/'p4vasp_ai'/'POSCAR_222').read_text().splitlines()[6], (first/'p4vasp_ai'/'POSCAR_222').read_text())
 result = [m['content'] for m in seen[-1]['messages'] if m['role'] == 'tool'][-1]
 check('"ok": true' in result, result)
 check(any(k == 'note' and 'You applied: p4v supercell' in t for k, t in page.conversation.entries), page.conversation.entries)
@@ -184,7 +188,15 @@ if os.environ.get('P4VASP_TEST_SHOT'):
         os.environ['P4VASP_TEST_SHOT'].replace('.png', '-inputs.png'), 'png', [], [])
 page.confirm_button.clicked()
 pump(60, until=lambda: not page.conversation.busy)
-check((first/'inputs'/'INCAR').is_file() and (first/'inputs'/'KPOINTS').is_file() and (first/'inputs'/'POSCAR').is_file(),
+check((first/'p4vasp_ai'/'inputs'/'INCAR').is_file() and (first/'p4vasp_ai'/'inputs'/'KPOINTS').is_file() and (first/'p4vasp_ai'/'inputs'/'POSCAR').is_file(),
       'inputs not written')
 print('PASS generate input files after Run on the card')
+script[:] = [calls(('open_interface_function', {'id': 'Sidebar › Models › surface'})), text('Surface page open.')]
+ask('Open the surface page')
+pump(2, until=lambda: getattr(__import__('p4vasp.gtk3.ai_window', fromlist=['x']).models_applet(), 'surface_page', None) is not None)
+from p4vasp.gtk3.ai_window import models_applet
+models = models_applet()
+check(models is not None and models.notebook.get_current_page() == 3 and getattr(models, 'surface_page', None) is not None,
+      'Models › surface not shown')
+print('PASS sidebar Models › surface opened through the model')
 os._exit(0)

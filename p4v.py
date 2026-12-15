@@ -28,6 +28,9 @@ if __name__ == "__main__":
     if cli_args and cli_args[0] == 'bulk':
         from p4vasp.bulk_cli import main as bulk_main
         raise SystemExit(bulk_main(cli_args[1:]))
+    if cli_args and cli_args[0] == 'slab':
+        from p4vasp.slab_cli import main as slab_main
+        raise SystemExit(slab_main(cli_args[1:]))
     if cli_args and cli_args[0]=='--surface-replay':
         from p4vasp.surface_cli import main as surface_main
         raise SystemExit(surface_main(cli_args[1:]))

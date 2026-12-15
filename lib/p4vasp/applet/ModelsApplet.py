@@ -7,6 +7,12 @@ from p4vasp.gtk3.bulk import BulkPage
 from p4vasp.gtk3.surface import SurfacePage
 
 
+# Tab titles (English ids, also used by the AI assistant's window functions) and search words.
+TABS = (('single atom', 'atom isolated'), ('gas phase', 'molecule SMILES'), ('bulk', 'crystal prototype lattice'),
+        ('surface', 'slab cleave Miller hkl layers vacuum'), ('adsorption', 'adsorbate site'),
+        ('NEB', 'transition path images'), ('AI pre-relax', 'force field MACE relax'))
+
+
 class ModelsApplet(Applet):
     menupath = None
     show_system_selection = False
@@ -21,7 +27,7 @@ class ModelsApplet(Applet):
         self.notebook = Gtk.Notebook(scrollable=True)
         self._page_contents = {}
         self._page_hosts = {}
-        for index, title in enumerate(('single atom', 'gas phase', 'bulk', 'surface', 'adsorption', 'NEB', 'AI pre-relax')):
+        for index, (title, _words) in enumerate(TABS):
             if index == 0:
                 page = SingleAtomPage()
                 self.single_atom_page = page

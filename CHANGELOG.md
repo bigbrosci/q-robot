@@ -30,6 +30,21 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.12.0] - 2026-12-15
+
+AI assistant: cleaves surfaces, tidier files, clearer conversation (user requests 2026-12-15). AI 助手：会切表面、文件归类、对话更清楚（用户 2026-12-15 要求）。
+
+- New: the assistant can cleave a surface slab itself (tool `cleave_surface`, the same ASE code as **Models › surface**): from a bulk file and Miller indices, or from a metal preset (fcc111, fcc100, bcc110, hcp0001 ...) with element and lattice constant; in-plane repeats, layers, fixed bottom layers, total vacuum and slab at the bottom. Example: "Cu(111), a = 3.456 Å, 2×2, 6 layers, bottom 3 fixed, 10 Å vacuum, slab at the bottom" gives 24 atoms with 12 fixed. Also on the command line: `p4v slab`.
+  新增：助手可以自己切表面（工具 `cleave_surface`，与 **Models › surface** 用同一份 ASE 代码）：从体相文件和晶面指数，或从金属预设（fcc111、fcc100、bcc110、hcp0001 等）加元素和晶格常数；可设面内扩胞、层数、底部固定层数、总真空厚度、slab 放在底部。例如“Cu(111)，a = 3.456 Å，2×2，6 层，底部 3 层固定，10 Å 真空，slab 在底部”得到 24 个原子，其中 12 个固定。命令行：`p4v slab`。
+- New: the assistant can open every sidebar page and each Models tab (for example **Models › surface**), not only the menu bar.
+  新增：助手可以打开左侧栏的每个页面和 Models 的各个标签页（如 **Models › surface**），不再只限菜单栏。
+- New: files the assistant creates go into the `p4vasp_ai` folder inside the calculation folder, instead of beside your own files; generated VASP inputs go into `p4vasp_ai/<structure>_inputs/`. A file name the assistant used earlier is found there again.
+  新增：助手新建的文件放在计算文件夹里的 `p4vasp_ai` 文件夹，不再和你自己的文件混在一起；生成的 VASP 输入放在 `p4vasp_ai/<结构名>_inputs/`。之后再用同一个文件名，助手会到这里找。
+- New: **Copy all** copies the whole conversation; **Save conversation** saves it as `p4vasp_ai/chat-<date>-<time>.md`.
+  新增：**复制全部** 复制整段对话；**保存对话** 把它存为 `p4vasp_ai/chat-日期-时间.md`。
+- Changed: your messages are on the right in blue and the assistant's on the left in grey, each with its name, so the two are easy to tell apart.
+  改动：你的消息在右边、蓝底，助手的回复在左边、灰底，各自标出名字，一眼就能分清。
+
 ## [1.11.0] - 2026-12-15
 
 Cheaper AI assistant (user request 2026-12-15). AI 助手更省钱（用户 2026-12-15 要求）。
