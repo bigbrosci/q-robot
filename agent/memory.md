@@ -98,7 +98,7 @@ Last updated: 2026-12-15 (1.8.0: AI tools batch 3, p4v analyze + 7 analysis/plot
 ## 接手检查点：1.14.x 晶胞线、工具栏晶胞复制、INCAR 标准部分（2026-12-15，云端 Linux）
 
 - 1.14.0：晶胞线默认 2 px 且更深（`general_settings.cell_line_width()`，Settings › General 可调 0.5–6）；结构工具栏新增晶胞复制按钮，● 弹出框加箭头大小／类型，与 Control 同步；Downsample 1x1x1／2x2x2 加说明。1.14.1：INCAR 生成器的标准部分移到最上并列出全部 tag（ALGO、NELM 在 Electronic steps）。均已自动发布（v1.14.1）并合并到 gtk4（e577ac4；V2 加线宽设置与 GL 线宽，INCAR 页同样调整；V2 无模型工具栏，复制和箭头本在“显示”页）。详见 `agent/update_history/update_2026_12_15.md`。
-- 未核验：真实桌面操作、深色模式下的新晶胞线截图。1.14.2：INCAR 默认勾选 Electronic steps 与 Smearing（用户决定）。 1.15.0：Linux/macOS 安装器默认安装科学环境（`finish-install.sh` 的 `setup_science`，`--skip-science` 可关，失败不中断）；未做真实联网首次安装与 macOS 实机验证。1.16.0：检测到 Anaconda/Miniconda/Miniforge 时科学环境装进 conda 环境 `p4vasp`（`install/install-science-conda.sh`，路径记录在 `.science-python`，`model_worker.scientific_python` 读取；`--no-conda` 关闭，失败回退 venv）；未在真实 conda 上验证。
+- 未核验：真实桌面操作、深色模式下的新晶胞线截图。1.14.2：INCAR 默认勾选 Electronic steps 与 Smearing（用户决定）。 1.15.0：Linux/macOS 安装器默认安装科学环境（`finish-install.sh` 的 `setup_science`，`--skip-science` 可关，失败不中断）；未做真实联网首次安装与 macOS 实机验证。1.16.0：检测到 Anaconda/Miniconda/Miniforge 时科学环境装进 conda 环境 `p4vasp`（`install/install-science-conda.sh`，路径记录在 `.science-python`，`model_worker.scientific_python` 读取；`--no-conda` 关闭，失败回退 venv）；未在真实 conda 上验证。 1.16.1（12-16）：开始界面公众号二维码下方加“大师兄科研网”（`update_2026_12_16.md`）。
 
 ## 接手检查点：1.13.x 建议标记 ⓘ（2026-12-15，云端 Linux）
 

@@ -73,6 +73,7 @@ assert ink(applet.view) > .02, 'welcome screen not drawn'
 # Community QR codes under the quote (2026-12-13): QQ群, 公众号, 大师兄科研群, in that order.
 boxes = applet.view.welcome_qr_boxes
 assert [qr['title'] for qr in applet._qr_codes] == ['QQ群', '微信公众号', 'QQ群 VI'], applet._qr_codes
+assert applet._qr_codes[1]['label'] == '公众号\n大师兄科研网', applet._qr_codes[1]
 assert len(boxes) == 3, boxes
 vw, vh = applet.view.get_allocated_width(), applet.view.get_allocated_height()
 for x, y, w, h, index in boxes:

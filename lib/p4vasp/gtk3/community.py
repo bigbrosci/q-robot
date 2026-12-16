@@ -214,7 +214,8 @@ COMMUNITY_MENU = ('QQ群', '微信群')
 
 
 # Startup screen, under the daily quote (user request 2026-12-13): CONTACTS title -> caption.
-WELCOME_CONTACTS = (('QQ群', 'QQ群\n1131610080'), ('微信公众号', '公众号'),
+# 公众号 caption names the account 大师兄科研网 (user request 2026-12-16).
+WELCOME_CONTACTS = (('QQ群', 'QQ群\n1131610080'), ('微信公众号', '公众号\n大师兄科研网'),
                     ('QQ群 VI', '大师兄科研群\n1140206432'))
 
 
