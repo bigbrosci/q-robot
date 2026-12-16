@@ -30,6 +30,12 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.16.11] - 2026-12-16
+
+### Fixed / 修复
+- Windows one-click update: "Not updated: [Errno 2] No such file or directory: …coordination_geometries_files\O#6_explicit.json". The new version was unpacked into `<p4vasp folder>.update-X\unpacked\…`, and with a long folder name the deepest file passed Windows' 260-character path limit. The update now unpacks into a short folder `p4v-up-X\u` and uses long Windows paths (`\\?\`) while unpacking. Only updates started from 1.16.11 or later benefit; to update an older version, see the note below.
+  Windows 一键更新：报 “Not updated: [Errno 2] No such file or directory: …O#6_explicit.json”。新版本原先解压到 `<p4vasp 文件夹>.update-X\unpacked\…`，文件夹名较长时，最深的文件超过 Windows 260 字符的路径上限。现在解压到短文件夹 `p4v-up-X\u`，并在解压时使用 Windows 长路径（`\\?\`）。只有从 1.16.11 及以后版本发起的更新受益；旧版本请先把 p4vasp 文件夹改成短名字（例如 `p4vasp`）再点更新，或手动下载 ZIP 解压到短路径。
+
 ## [1.16.10] - 2026-12-16
 
 ### Fixed / 修复

@@ -6,7 +6,7 @@ prepare() downloads the release ZIP of the new version from GitHub, checks its S
 to the running folder:
 
     <parent>/<folder>                      running version (p4vasp.exe, _internal, ...)
-    <parent>/<folder>.update-X.Y.Z/<top>   new version, ready
+    <parent>/p4v-up-X.Y.Z/u/<top>          new version, ready (short: Windows 260-character limit)
 
 finish() starts a hidden PowerShell helper (given as -EncodedCommand, so the execution policy
 for script files does not apply) and the window then quits.  The helper waits until this
@@ -120,6 +120,17 @@ def expected_sha(text, name):
     raise uc.UpdateError('The .sha256 file of %s has no SHA-256.' % name)
 
 
+def long_path(path, platform=None):
+    """On Windows, the \\\\?\\ form of an absolute path, so files deeper than 260 characters can be
+    written (user report 2026-12-16: a pymatgen data file in the model worker failed with Errno 2)."""
+    text = str(path)
+    if (platform or sys.platform) != 'win32' or text.startswith('\\\\?\\'):
+        return text
+    import ntpath
+    text = ntpath.abspath(text)
+    return '\\\\?\\UNC\\' + text[2:] if text.startswith('\\\\') else '\\\\?\\' + text
+
+
 def unpack(archive, target, version):
     """Extract into target; returns the version folder (holds p4vasp.exe and VERSION.txt)."""
     target = Path(target)
@@ -129,7 +140,7 @@ def unpack(archive, target, version):
             destination = (target/member.filename).resolve()
             if root != destination and root not in destination.parents:
                 raise uc.UpdateError('The package holds a path outside its folder: %s' % member.filename)
-        bundle.extractall(target)
+        bundle.extractall(long_path(target))
     folders = [p for p in target.iterdir() if p.is_dir()]
     if len(folders) != 1:
         raise uc.UpdateError('The package should hold one folder, found %d.' % len(folders))
@@ -142,7 +153,9 @@ def unpack(archive, target, version):
 
 def paths(folder, version, current):
     folder = Path(folder)
-    return dict(install=folder, staging=folder.with_name('%s.update-%s' % (folder.name, version)),
+    # Short staging name: the package's own folder and its deepest files already need ~170
+    # characters, so '<long folder>.update-X/unpacked/...' went past Windows' 260 (2026-12-16).
+    return dict(install=folder, staging=folder.with_name('p4v-up-%s' % version),
                 backup=folder.with_name('%s.previous-%s' % (folder.name, current)))
 
 
@@ -157,7 +170,7 @@ def prepare(version, current=None, folder=None, server='github', progress=None, 
     staging = plan['staging']
     try:
         if staging.exists():
-            shutil.rmtree(staging)
+            shutil.rmtree(long_path(staging))
         staging.mkdir()
     except OSError as error:
         raise uc.UpdateError('Cannot write next to the p4vasp folder (%s): %s' % (folder.parent, error))
@@ -179,11 +192,11 @@ def prepare(version, current=None, folder=None, server='github', progress=None, 
             raise uc.UpdateError('The download is damaged (SHA-256 does not match); try again.')
         if progress:
             progress('unpack', 0, 0)
-        new = unpack(archive, staging/'unpacked', version)
+        new = unpack(archive, staging/'u', version)
         archive.unlink()
         sha_file.unlink()
     except BaseException:
-        shutil.rmtree(staging, ignore_errors=True)
+        shutil.rmtree(long_path(staging), ignore_errors=True)
         raise
     plan.update(new=new, version=version, current=current, server=package.server,
                 log=Path(tempfile.gettempdir())/'p4vasp-update.log')

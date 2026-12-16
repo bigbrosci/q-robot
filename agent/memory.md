@@ -4,6 +4,7 @@ Last updated: 2026-12-15 (gtk4 branch: merged 1.7.0 Windows one-click update + G
 
 ## gtk4：合并 1.9.0–1.13.7（2026-12-15，云端 Linux）
 
+- 1.16.11 已合并（Windows 一键更新短暂存目录与长路径）。
 - 1.16.10 已合并（Windows 字体列表加 Segoe UI Symbol/Emoji，ⓘ 不再显示为方框）。
 - 1.16.9 已合并（致谢注明 1.16.6、1.16.8 均来自 万里云-激发态）。
 - 1.16.8 已合并（显式 Sans 与等宽文本框的 Windows 中文字体；V2 在 `gtk4/__init__.py` 加 monospace CSS）。

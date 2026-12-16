@@ -107,10 +107,10 @@ class Prepare(unittest.TestCase):
         plan, steps = self.prepare(release(self.server, '1.7.0'))
         self.assertEqual(steps[0], 'download')
         self.assertEqual(steps[-2:], ['verify', 'unpack'])
-        self.assertEqual(plan['staging'].name, 'p4vasp-1.6.0-x.update-1.7.0')
+        self.assertEqual(plan['staging'].name, 'p4v-up-1.7.0')
         self.assertEqual(plan['backup'].name, 'p4vasp-1.6.0-x.previous-1.6.0')
         self.assertEqual((plan['new']/'_internal'/'data.txt').read_text(), '1.7.0')
-        self.assertEqual(sorted(p.name for p in plan['staging'].iterdir()), ['unpacked'])  # ZIP removed
+        self.assertEqual(sorted(p.name for p in plan['staging'].iterdir()), ['u'])  # ZIP removed
         self.assertEqual((self.folder/'_internal'/'data.txt').read_text(), '1.6.0')
 
     def test_refusals_change_nothing(self):
@@ -172,6 +172,21 @@ class Helper(Prepare):
         self.assertEqual((self.folder/'_internal'/'data.txt').read_text(), '1.6.0')
         self.assertFalse(plan['backup'].exists())
         self.assertIn('FAILED', plan['log'].read_text())
+
+
+class LongPathTest(unittest.TestCase):
+    def test_long_path(self):
+        """Windows \\\\?\\ paths for unpacking deep files (user report 2026-12-16, 261 characters)."""
+        from p4vasp.package_update import long_path, paths
+        self.assertEqual(long_path('/tmp/x', 'linux'), '/tmp/x')
+        self.assertEqual(long_path(r'C:\Users\a\opt\p4v-up-1.0.0', 'win32'), '\\\\?\\C:\\Users\\a\\opt\\p4v-up-1.0.0')
+        self.assertEqual(long_path('\\\\?\\C:\\x', 'win32'), '\\\\?\\C:\\x')
+        self.assertEqual(long_path(r'\\server\share\p', 'win32'), '\\\\?\\UNC\\server\\share\\p')
+        # The reported path, rebuilt with the new staging layout, stays well under 260.
+        folder = 'C:/Users/lqlhz/opt/p4vasp-1.7.1-20261214-224844-be723e9c-zv56oolu'
+        deep = 'model-worker/_internal/pymatgen/analysis/chemenv/coordination_environments/coordination_geometries_files/O#6_explicit.json'
+        staging = paths(folder, '1.16.10', '1.7.1')['staging']
+        self.assertLess(len(str(staging/'u'/'p4vasp-1.16.10-20261216-054102-fa376b2e-an9f9oyg'/deep)), 220)
 
 
 if __name__ == '__main__':
