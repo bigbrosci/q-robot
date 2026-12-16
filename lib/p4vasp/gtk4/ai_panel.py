@@ -216,6 +216,10 @@ class AiPanel(Gtk.Box):
         self.send_button.connect('clicked', lambda *_: self.send())
         self.spinner = Gtk.Spinner()
         line.append(self.entry)
+        from p4vasp.gtk4.suggestion_marks import badge
+        self.suggestion_mark = badge('windows_chinese')   # Chinese input on Windows (万里云-激发态, 2026-12-16)
+        if self.suggestion_mark is not None:
+            line.append(self.suggestion_mark)
         line.append(self.spinner)
         line.append(self.send_button)
         self.append(line)

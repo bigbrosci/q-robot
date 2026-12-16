@@ -66,6 +66,11 @@ dialog = UpdateDialog(SimpleNamespace(check=lambda **k: None))
 found = marks(dialog.heading.get_parent())
 assert [m.get_name() for m in found] == ['suggestion-update_check'] and '龙龙龙' in found[0].get_tooltip_text(), found
 
+# AI assistant: ⓘ after the question box (Windows Chinese input, 万里云-激发态, 2026-12-16).
+mark = window.ai_panel.suggestion_mark
+assert mark is not None and mark.get_parent() is window.ai_panel.entry.get_parent(), mark
+assert mark.get_prev_sibling() is window.ai_panel.entry and '万里云-激发态' in mark.get_tooltip_text()
+
 # Settings › General › Suggestion marks: on by default; off removes the marks.
 window.activate_action('win.settings', None); pump(.5)
 general = window.settings_dialog.general

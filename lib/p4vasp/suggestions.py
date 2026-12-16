@@ -20,6 +20,7 @@ FEATURES = {
     'english_quotes': 'the daily quote on the startup screen',
     'classic_icons': 'Settings › General › Icons',
     'language': 'Settings › General › Language',
+    'windows_chinese': 'the AI assistant question box (Windows Chinese input and font, 1.16.6)',
 }
 _rows = None
 
