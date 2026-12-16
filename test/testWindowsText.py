@@ -33,9 +33,10 @@ class WindowsTextTest(unittest.TestCase):
             self.assertEqual(env, {})
 
     def test_family_list(self):
-        self.assertEqual(cjk_families('Segoe UI'), 'Segoe UI, Microsoft YaHei UI, Microsoft YaHei, Noto Sans SC')
+        self.assertEqual(cjk_families('Segoe UI'), 'Segoe UI, Microsoft YaHei UI, Microsoft YaHei, Noto Sans SC, Segoe UI Symbol, Segoe UI Emoji')
+        self.assertEqual(CJK_FAMILIES[-2:], ('Segoe UI Symbol', 'Segoe UI Emoji'))   # ⓘ and ✓ (2026-12-16)
         self.assertEqual(cjk_families(''), 'Segoe UI, ' + ', '.join(CJK_FAMILIES))
-        self.assertEqual(cjk_families('Microsoft YaHei UI'), 'Microsoft YaHei UI, Microsoft YaHei, Noto Sans SC')
+        self.assertEqual(cjk_families('Microsoft YaHei UI'), ', '.join(CJK_FAMILIES))
 
     def test_settings_font_keeps_size_and_style(self):
         settings = FakeSettings('Segoe UI Semibold 10')
@@ -43,7 +44,7 @@ class WindowsTextTest(unittest.TestCase):
         description = Pango.FontDescription.from_string(name)
         self.assertEqual(description.get_size(), 10*Pango.SCALE)
         self.assertEqual(description.get_weight(), Pango.Weight.SEMIBOLD)
-        self.assertEqual(description.get_family().split(','), ['Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC'])
+        self.assertEqual(description.get_family().split(','), ['Segoe UI', *CJK_FAMILIES])
         self.assertIsNone(apply_cjk_font(settings, Pango, 'win32'))   # applying twice changes nothing
         other = FakeSettings('Ubuntu 11')
         self.assertIsNone(apply_cjk_font(other, Pango, 'linux'))
