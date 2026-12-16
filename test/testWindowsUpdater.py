@@ -77,5 +77,17 @@ class CheckoutGuards(unittest.TestCase):
             updater.verify(self.root/'release', self.root/'reports')
 
 
+class ReleaseNames(unittest.TestCase):
+    def test_short_names_found_by_old_updaters(self):
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'lib'))
+        from p4vasp import update_check
+        with tempfile.TemporaryDirectory() as temp:
+            first = updater.release_folder(temp, '1.16.12')
+            self.assertEqual(first.name, 'p4vasp-1.16.12')
+            self.assertEqual(updater.release_folder(temp, '1.16.12').name, 'p4vasp-1.16.12-2')
+            self.assertTrue(update_check.PACKAGE.match(first.name+'-windows.zip'))
+
+
 if __name__ == '__main__':
     unittest.main()

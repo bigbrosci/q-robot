@@ -30,6 +30,12 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.16.12] - 2026-12-16
+
+### Changed / 修改
+- Windows package has a short name: folder `p4vasp-1.16.12`, ZIP `p4vasp-1.16.12-windows.zip` (no date, commit or random suffix). The `-windows` part stays so one-click update in installed 1.7.0–1.16.11 still finds the package.
+- Windows 安装包改用短名字：文件夹 `p4vasp-1.16.12`，ZIP `p4vasp-1.16.12-windows.zip`（去掉日期、提交号和随机后缀）。保留 `-windows`，已安装的 1.7.0–1.16.11 一键更新才能找到新包。
+
 ## [1.16.11] - 2026-12-16
 
 ### Fixed / 修复
