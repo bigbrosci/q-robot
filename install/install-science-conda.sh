@@ -52,8 +52,16 @@ else
     echo "Using the existing conda environment '$ENV_NAME': $PYTHON_PATH"
 fi
 "$PYTHON_PATH" -c 'import sys; sys.exit("Python >=3.11 is required in the conda environment.") if sys.version_info < (3, 11) else None'
-# The same pinned versions as .venv-science (install/science-requirements.txt).
-"$PYTHON_PATH" -m pip install -r "$ROOT/install/science-requirements.txt"
+if "$PYTHON_PATH" -c 'import platform, sys; sys.exit(0 if sys.platform == "darwin" and platform.machine() == "x86_64" else 1)'; then
+    # Intel Mac (or Intel Python under Rosetta): PyPI has no RDKit or pymatgen-core wheels for it
+    # any more (2026-12-16), but conda-forge still builds osx-64. ASE is pure Python, from pip.
+    echo 'Intel Mac Python: installing RDKit and pymatgen from conda-forge (PyPI has no wheels for this platform).'
+    "$CONDA" install -y -n "$ENV_NAME" --override-channels -c conda-forge rdkit "pymatgen=2026.10.24"
+    "$PYTHON_PATH" -m pip install "$(grep -E '^ase==' "$ROOT/install/science-requirements.txt")"
+else
+    # The same pinned versions as .venv-science (install/science-requirements.txt).
+    "$PYTHON_PATH" -m pip install -r "$ROOT/install/science-requirements.txt"
+fi
 "$PYTHON_PATH" -m pip check
 "$PYTHON_PATH" "$ROOT/install/check-science.py"
 printf '%s\n' "$PYTHON_PATH" > "$ROOT/.science-python"

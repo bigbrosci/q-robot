@@ -125,9 +125,13 @@ bash install/install-science-conda.sh
 
 `P4VASP_CONDA_ENV=myname` chooses another environment name; `bash install/install-science-conda.sh --find` shows which conda it found.
 
+**Intel Macs (1.16.4+).** PyPI no longer has RDKit or pymatgen-core for macOS x86_64 (also an Intel Anaconda running under Rosetta on Apple Silicon). There the science environment needs conda: RDKit and pymatgen come from conda-forge, ASE from pip, and `install/install-science.sh` hands over to `install-science-conda.sh`. Without conda it stops and asks you to install Miniforge.
+
 科学环境（1.15.0 起）：正常安装（含 `--no-launch`）结束时，若 `.venv-science` 不存在或检查不通过，安装器自动运行 `install/install-science.sh` 安装 ASE、RDKit、pymatgen；再次安装时显示 `ALREADY INSTALLED`，不重复下载。需要联网、Python ≥ 3.11（可用 `PYTHON=/path/to/python3` 指定）和几百 MB 空间。失败时总结里显示 `Science environment: FAILED`，但不会中断安装，p4vasp 照常可用，之后可再运行 `bash install/install-science.sh`。`--skip-science` 跳过这一步；`--deps-only`、`--build-only` 也不安装。Ubuntu/Debian 额外安装 `python3-venv`。
 
 conda（1.16.0 起）：若检测到 Anaconda、Miniconda 或 Miniforge（PATH 中的 `conda`、`$CONDA_EXE`，或 `~/anaconda3`、`~/miniconda3`、`~/miniforge3`、`/opt/conda` 等常见位置），安装器把这些库装进名为 `p4vasp` 的 conda 环境（conda-forge 的 Python 3.12，库版本与 `.venv-science` 相同），并把其 Python 路径写入 `.science-python`，p4vasp 自动使用。GTK 界面仍用系统 Python（原生扩展按它编译），不需要 `conda activate`。conda 失败时自动改用 `.venv-science`；`--no-conda` 始终用 `.venv-science`。手动安装：`bash install/install-science-conda.sh`；`P4VASP_CONDA_ENV=名字` 改环境名，`--find` 显示找到的 conda。
+
+Intel Mac（1.16.4 起）：PyPI 已不再提供 macOS x86_64 的 RDKit 和 pymatgen-core（Apple Silicon 上用 Rosetta 运行的 Intel 版 Anaconda 也一样）。这时科学环境需要 conda：RDKit、pymatgen 从 conda-forge 安装，ASE 用 pip，`install/install-science.sh` 会自动转交 `install-science-conda.sh`；没有 conda 时会停下并提示安装 Miniforge。
 
 `--skip-apt` and `--skip-brew` are aliases for `--skip-deps` at the unified entry.
 macOS still prepares its Python environment and OpenGL bindings with

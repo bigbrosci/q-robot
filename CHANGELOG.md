@@ -30,6 +30,12 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.16.4] - 2026-12-16
+
+### Fixed / 修复
+- Intel Macs (or an Intel Anaconda under Rosetta): `install/install-science.sh` failed with `No matching distribution found for rdkit==2026.9.2`, because PyPI no longer has RDKit or pymatgen-core wheels for macOS x86_64. On such a Python the science environment now uses conda: RDKit and pymatgen come from conda-forge, ASE from pip. `install-science.sh` hands over to `install-science-conda.sh` when conda is installed, and otherwise says to install Miniforge.
+  Intel Mac（或在 Rosetta 下运行的 Intel 版 Anaconda）：`install/install-science.sh` 报 `No matching distribution found for rdkit==2026.9.2`，因为 PyPI 已不再提供 macOS x86_64 的 RDKit 和 pymatgen-core。现在这类 Python 改用 conda：RDKit、pymatgen 从 conda-forge 安装，ASE 用 pip。装有 conda 时 `install-science.sh` 自动转交 `install-science-conda.sh`，没有 conda 时提示安装 Miniforge。
+
 ## [1.16.3] - 2026-12-16
 
 ### Fixed / 修复
