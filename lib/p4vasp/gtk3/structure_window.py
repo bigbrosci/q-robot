@@ -194,7 +194,7 @@ class CairoStructureWindow:
                 def save():
                     frame.show_save_system_fileselection(target=owner.system)
                 StructureShortcuts(self.widget,save,lambda:owner.system)
-        self.view=self.controller.view;self.view.repeat_limit=10;self.view.centered_images=True;self.view.wrap_positions=False;self.win=WindowHandle(self)
+        self.view=self.controller.view;self.view.show_bonds=False;self.view.repeat_limit=10;self.view.centered_images=True;self.view.wrap_positions=False;self.win=WindowHandle(self)
         from p4vasp.applet.StructureWindowControlApplet import StructureWindowControlApplet
         self.view_tools=StructureWindowControlApplet.createViewTools(owner)
         panel.pack_start(self.view_tools,False,False,0)

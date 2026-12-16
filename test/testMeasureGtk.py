@@ -153,7 +153,9 @@ with tempfile.TemporaryDirectory(prefix='measure gtk ') as name:
     startup_scale.set_value(2.)
     assert viewer.view.radius_factor == 1.
     startup_bonds = tool(viewer.view_tools, 'bonds_button')
-    assert startup_bonds.get_active() and viewer.view.show_bonds
+    assert not startup_bonds.get_active() and not viewer.view.show_bonds   # hidden by default
+    startup_bonds.set_active(True)
+    assert viewer.view.show_bonds
     startup_bonds.set_active(False)
     assert not viewer.view.show_bonds
     tool(viewer.view_tools,'persp_button').emit('clicked')

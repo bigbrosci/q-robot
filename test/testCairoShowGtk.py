@@ -79,7 +79,8 @@ with tempfile.TemporaryDirectory() as directory:
         image = cairo.ImageSurface(cairo.FORMAT_ARGB32, width, height)
         window.view.on_draw(window.view, cairo.Context(image))
         return bytes(image.get_data())
-    assert bond_toggle.get_active() and window.view.bonds
+    assert not bond_toggle.get_active() and not window.view.show_bonds and window.view.bonds   # hidden by default
+    bond_toggle.set_active(True)
     with_bonds = bond_image()
     bond_toggle.set_active(False)
     assert not window.view.show_bonds

@@ -345,9 +345,12 @@ class StructureWindowControlApplet(Applet,p4vasp.Selection.SelectionListener):
                     from p4vasp.gtk3.icons import Icon
                     item = gtk.Gtk.ToggleToolButton(label='Show bonds', icon_widget=Icon('bonds', 20))
                     item.set_name(name)
-                    item.set_tooltip_text('Hide bonds')
-                    item.set_active(True)
+                    # Bonds are hidden by default (user request 2026-12-16).
+                    item.set_tooltip_text('Show bonds')
+                    item.set_active(False)
                     item.connect('toggled', toggle_bonds)
+                    if preview:
+                        owner.swin.showBonds(False)
                     first.insert(item, -1)
                     buttons.append(item)
                     tools.bond_toggle = item
