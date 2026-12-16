@@ -4,6 +4,7 @@ Last updated: 2026-12-15 (gtk4 branch: merged 1.7.0 Windows one-click update + G
 
 ## gtk4：合并 1.9.0–1.13.7（2026-12-15，云端 Linux）
 
+- 1.16.4 已合并（Intel Mac 科学环境改用 conda-forge）。
 - 1.16.3 已合并（conda 环境 Python 查找修复，共享安装脚本）。
 - 1.16.2 已合并（默认不显示键；V2 改 `window.py` 的 `add_document` 与 `bond_switch`）。
 - 1.16.1 已合并（开始界面公众号下方“大师兄科研网”，V2 改 `community_data.py`）。
