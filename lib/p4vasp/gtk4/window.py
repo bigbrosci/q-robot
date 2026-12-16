@@ -357,7 +357,7 @@ class MainWindow(Adw.ApplicationWindow):
         options = boxed()
         self.cell_switch = Gtk.Switch(active=True, valign=Gtk.Align.CENTER)
         self.cell_switch.connect('notify::active', lambda *_: self._on_view(lambda v: v.set_cell_visible(self.cell_switch.get_active())))
-        self.bond_switch = Gtk.Switch(active=True, valign=Gtk.Align.CENTER)
+        self.bond_switch = Gtk.Switch(active=False, valign=Gtk.Align.CENTER)
         self.bond_switch.connect('notify::active', lambda *_: self._on_view(lambda v: v.set_bonds_visible(self.bond_switch.get_active())))
         self.perspective_switch = Gtk.Switch(active=False, valign=Gtk.Align.CENTER)
         self.perspective_switch.connect('notify::active', lambda *_: self._on_view(lambda v: v.set_perspective(self.perspective_switch.get_active())))
@@ -1009,6 +1009,7 @@ class MainWindow(Adw.ApplicationWindow):
     def add_document(self, document):
         """Show a document in a new tab and select it; returns the view."""
         view = StructureView()
+        view.show_bonds = False   # bonds hidden by default (user request 2026-12-16)
         view.document = document
         view.frame = ('initial', 0)
         view.on_selection = self.update_selection

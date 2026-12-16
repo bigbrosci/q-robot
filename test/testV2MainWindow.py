@@ -133,6 +133,7 @@ assert view.rotation != IDENTITY
 assert not view.start_drag(100., 100., 1, Gdk.ModifierType.SHIFT_MASK)  # Shift+left is selection in 1.x
 before = view.zoom; view.zoom_by(-1.)
 assert view.zoom > before
+assert not view.show_bonds and not window.bond_switch.get_active()   # bonds hidden by default
 window.cell_switch.set_active(False); window.bond_switch.set_active(False); pump()
 assert not view.show_cell and not view.show_bonds
 window.cell_switch.set_active(True); window.bond_switch.set_active(True); pump()

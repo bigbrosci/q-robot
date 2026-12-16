@@ -161,6 +161,7 @@ print('GL context: %s, %d samples' % ('GLES' if view.gl_area.get_context().get_u
 
 # The GL scene is the Cairo projection.
 from p4vasp.gl_scene import scene_arrays  # noqa: E402
+view.set_bonds_visible(True)   # off by default since 1.16.2; this part checks the bonds too
 view.set_repeat_counts((2, 2, 1))
 pump(.3)
 for perspective in (False, True):

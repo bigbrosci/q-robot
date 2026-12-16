@@ -30,6 +30,12 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.16.2] - 2026-12-16
+
+### Changed / 修改
+- Structure view: bonds are hidden by default; the bonds button on the toolbar turns them on.
+  结构视图默认不显示化学键；点工具栏的键按钮即可显示。
+
 ## [1.16.1] - 2026-12-16
 
 ### Changed / 修改
