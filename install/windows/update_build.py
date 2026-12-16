@@ -1,6 +1,5 @@
 """Update an authorized Windows checkout; build/test an isolated source snapshot."""
 import argparse
-from datetime import datetime
 import hashlib
 import runpy
 import importlib.util
@@ -60,6 +59,20 @@ def verify(release, reports):
             raise RuntimeError(f'Packaged {name} check did not pass; see {reports}')
 
 
+def release_folder(destination, version):
+    """Short names (user request 2026-12-16): folder p4vasp-1.16.12, ZIP p4vasp-1.16.12-windows.zip.
+    The '-windows' part keeps the name in the 'p4vasp-<version>-<anything>.zip' form that installed
+    versions (1.7.0 to 1.16.11) look for. A second local build of the same version gets -2, -3, ..."""
+    destination = Path(destination)
+    name, number = 'p4vasp-%s' % version, 1
+    while True:
+        folder = destination/(name if number == 1 else '%s-%d' % (name, number))
+        if not folder.exists() and not folder.with_name(folder.name+'-windows.zip').exists():
+            folder.mkdir(parents=True)
+            return folder
+        number += 1
+
+
 def main(args=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true', help='Read-only checkout validation; no pull or build')
@@ -99,9 +112,7 @@ def main(args=None):
         destination = root/'dist/windows-releases'
         destination.mkdir(parents=True, exist_ok=True)
         version = runpy.run_path(str(source/'lib/p4vasp/version.py'))
-        # The version leads the folder and ZIP name: p4vasp-1.0.0-<time>-<commit>-....zip
-        prefix = f"p4vasp-{version['VERSION']}-{datetime.now():%Y%m%d-%H%M%S}-{revision[:8]}-"
-        release = Path(tempfile.mkdtemp(prefix=prefix, dir=destination))
+        release = release_folder(destination, version['VERSION'])
         shutil.copytree(source/'dist/windows/p4vasp', release, dirs_exist_ok=True)
         (release/'SOURCE-COMMIT.txt').write_text(revision+'\n', encoding='utf-8')
         (release/'VERSION.txt').write_text(version['version_text']()+'\n', encoding='utf-8')
@@ -109,7 +120,7 @@ def main(args=None):
         print('Checking portable runtime, GUI and bundled models (test windows will open briefly)...', flush=True)
         verify(release, release.with_name(release.name+'-checks'))
         (release/'BUILD-STATUS.txt').write_text('Synthetic runtime, GUI and bundled ASE/RDKit/pymatgen model checks passed; clean-machine acceptance pending.\n')
-        bundle = Path(shutil.make_archive(str(release), 'zip', root_dir=release.parent, base_dir=release.name))
+        bundle = Path(shutil.make_archive(str(release)+'-windows', 'zip', root_dir=release.parent, base_dir=release.name))
         with bundle.open('rb') as handle:
             digest = hashlib.file_digest(handle, 'sha256').hexdigest()
         bundle.with_suffix('.zip.sha256').write_text(digest+'  '+bundle.name+'\n', encoding='utf-8')
