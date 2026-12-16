@@ -50,7 +50,8 @@ def draw_crystal(cr, cx, cy, size):
 
 def _layout(widget, text, size, *, bold=False, italic=False, width=None, center=True):
     layout = widget.create_pango_layout(text)
-    font = Pango.FontDescription('Sans')
+    from p4vasp.windows_text import ui_family
+    font = Pango.FontDescription(ui_family('Sans'))
     font.set_absolute_size(size*Pango.SCALE)
     if bold: font.set_weight(Pango.Weight.BOLD)
     if italic: font.set_style(Pango.Style.ITALIC)

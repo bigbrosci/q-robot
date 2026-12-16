@@ -30,6 +30,21 @@ def cjk_families(family):
     return ', '.join(names + [name for name in CJK_FAMILIES if name.lower() not in lower])
 
 
+def ui_family(base='Sans', platform=None):
+    """Family list for text drawn with an explicit family (startup screen, labels in the structure
+    view): on Windows the Chinese fonts follow, so Chinese does not fall back to mixed fonts."""
+    return cjk_families(base) if (platform or sys.platform) == 'win32' else base
+
+
+def monospace_css(platform=None):
+    """GTK CSS for monospace text views (INCAR preview, summaries) on Windows, or None elsewhere:
+    Consolas for Latin text, then the same Chinese fonts."""
+    if (platform or sys.platform) != 'win32':
+        return None
+    families = ', '.join('"%s"' % name for name in ('Consolas',)+CJK_FAMILIES)
+    return '.monospace, textview.monospace { font-family: %s, monospace; }' % families
+
+
 def apply_cjk_font(settings, pango, platform=None):
     """Append the Chinese fonts to GtkSettings:gtk-font-name on Windows.  Returns the new name or None."""
     if (platform or sys.platform) != 'win32' or settings is None:

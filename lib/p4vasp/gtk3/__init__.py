@@ -20,7 +20,12 @@ if sys.platform == "win32":
         gi.require_version("Pango", "1.0")
         from gi.repository import Pango as _Pango
         _apply_cjk_font(_Gtk.Settings.get_default(), _Pango)  # Chinese in a matching sans-serif font
-    except (ValueError, ImportError, TypeError):
+        from p4vasp.windows_text import monospace_css as _monospace_css
+        _css = _Gtk.CssProvider()
+        _css.load_from_data(_monospace_css().encode())  # monospace text views: Consolas, then Chinese fonts
+        _Gtk.StyleContext.add_provider_for_screen(_Gdk.Screen.get_default(), _css,
+                                                  _Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    except Exception:  # fonts are cosmetic: never stop p4vasp from starting
         pass
 
 Gtk = _Gtk
