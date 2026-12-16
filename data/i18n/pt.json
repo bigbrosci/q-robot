@@ -2400,6 +2400,7 @@
   "User UID:": "UID do usuário:",
   "User name:": "Nome de usuário:",
   "Uses the frame currently shown in this tab; atoms fixed in the POSCAR (F F F) stay in place.": "Usa o quadro exibido nesta aba; átomos fixos no POSCAR (F F F) ficam parados.",
+  "Using %s (%s) — paste a key to save your own": "Usando %s (%s) — cole uma chave para salvar a sua",
   "Using %s — %s, %d potentials.": "Usando %s — %s, %d potenciais.",
   "VASP transition-state tools for saddle points and reaction pathways\nhttps://henkelmangroup.github.io/vtsttools/": "Ferramentas de estado de transição do VASP para pontos de sela e caminhos de reação\nhttps://henkelmangroup.github.io/vtsttools/",
   "VASP visualization and analysis": "Visualização e análise do VASP",
@@ -2685,6 +2686,7 @@
   "← All analyses": "← Todas as análises",
   "−1 to 1; imaginary modes only (push off the transition state along the reaction coordinate)": "−1 a 1; só modos imaginários (sair do estado de transição ao longo da coordenada de reação)",
   "√(eV/Å²/amu) (1.x raw values)": "√(eV/Å²/amu) (1.x raw values)",
-  "✓ %s found": "✓ %s encontrado"
+  "✓ %s found": "✓ %s encontrado",
+  "✓ Key saved (%s) — paste a new one to replace it": "✓ Chave salva (%s) — cole outra para substituí-la"
  }
 }

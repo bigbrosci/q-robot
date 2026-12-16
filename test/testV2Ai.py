@@ -338,6 +338,8 @@ check(ai_settings.load().openai_model == 'qwen-max' and page.openai_key_row.get_
 check(ai_settings.saved_key(saved.openai_url) == 'sk-secret-test', 'key file')
 check(ai_settings.keys_path().stat().st_mode & 0o777 == 0o600, 'key file not owner-only')
 check('sk-secret' not in page.openai_info.get_text() and 'api_keys.json' in page.openai_info.get_text(), page.openai_info.get_text())
+title = page.openai_key_row.get_title()   # the emptied row says the key is stored (2026-12-16)
+check(title == tr('✓ Key saved (%s) — paste a new one to replace it') % '…test' and 'sk-secret' not in title, title)
 screenshot(dialog, SHOTS/'ai_settings.png')
 page.service_row.set_selected(services.index('deepseek'))
 pump(.2)

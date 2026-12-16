@@ -2422,6 +2422,7 @@
   "User UID:": "使用者 UID：",
   "User name:": "使用者名稱：",
   "Uses the frame currently shown in this tab; atoms fixed in the POSCAR (F F F) stay in place.": "取這個標籤當前顯示的那一幀；POSCAR 裡固定（F F F）的原子保持不動。",
+  "Using %s (%s) — paste a key to save your own": "正在使用 %s（%s）—— 貼上金鑰可儲存自己的",
   "Using %s — %s, %d potentials.": "使用 %s — %s，%d 個贗勢。",
   "VASP transition-state tools for saddle points and reaction pathways\nhttps://henkelmangroup.github.io/vtsttools/": "VASP 過渡態工具：鞍點與反應路徑\nhttps://henkelmangroup.github.io/vtsttools/",
   "VASP visualization and analysis": "VASP 視覺化與分析",
@@ -2721,6 +2722,7 @@
   "← All analyses": "← 全部分析",
   "−1 to 1; imaginary modes only (push off the transition state along the reaction coordinate)": "−1 到 1；只對虛頻（沿反應座標推出過渡態）",
   "√(eV/Å²/amu) (1.x raw values)": "√(eV/Å²/amu)（1.x 原值）",
-  "✓ %s found": "✓ 找到 %s"
+  "✓ %s found": "✓ 找到 %s",
+  "✓ Key saved (%s) — paste a new one to replace it": "✓ 金鑰已儲存（%s）—— 貼上新金鑰即可替換"
  }
 }

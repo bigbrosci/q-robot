@@ -811,6 +811,9 @@ class AiPage(Adw.PreferencesPage):
                 self.owner.toast(tr('Not saved: %s') % tr(str(error)))
                 return False
             self.openai_key_row.set_text('')
+            self.describe_key()
+            self.owner.toast(self.openai_key_row.get_title())   # e.g. "✓ Key saved (…abcd) — …" (2026-12-16)
+            return True
         self.describe_key()
         return True
 
@@ -831,6 +834,8 @@ class AiPage(Adw.PreferencesPage):
         from p4vasp.gtk4.ai_panel import load_settings
         url = load_settings().openai_url
         key, source = openai_key(url)
+        from p4vasp.ai.settings import key_entry_hint
+        self.openai_key_row.set_title(key_entry_hint(url))   # says the key is stored (user request 2026-12-16)
         self.openai_info.set_text(tr('Key: from %s.') % source if key else
                                   tr('No key yet: get one from the service\'s website, paste it above and press Apply (kept in %s, readable only by you), or set %s.')
                                   % (keys_path(), key_env(url)))

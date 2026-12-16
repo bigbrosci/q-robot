@@ -2417,6 +2417,7 @@
   "User UID:": "ユーザー UID:",
   "User name:": "ユーザー名:",
   "Uses the frame currently shown in this tab; atoms fixed in the POSCAR (F F F) stay in place.": "このタブに表示中のフレームを使います。POSCAR で固定（F F F）された原子は動きません。",
+  "Using %s (%s) — paste a key to save your own": "%s を使用中（%s）— キーを貼ると自分のキーを保存",
   "Using %s — %s, %d potentials.": "%s を使用 — %s、ポテンシャル %d 個。",
   "VASP transition-state tools for saddle points and reaction pathways\nhttps://henkelmangroup.github.io/vtsttools/": "鞍点と反応経路のための VASP 遷移状態ツール\nhttps://henkelmangroup.github.io/vtsttools/",
   "VASP visualization and analysis": "VASP の可視化と解析",
@@ -2714,6 +2715,7 @@
   "← All analyses": "← すべての解析",
   "−1 to 1; imaginary modes only (push off the transition state along the reaction coordinate)": "−1 ～ 1。虚数モードのみ（反応座標に沿って遷移状態から押し出す）",
   "√(eV/Å²/amu) (1.x raw values)": "√(eV/Å²/amu)（1.x raw values）",
-  "✓ %s found": "✓ %s が見つかりました"
+  "✓ %s found": "✓ %s が見つかりました",
+  "✓ Key saved (%s) — paste a new one to replace it": "✓ キー保存済み（%s）— 新しいキーを貼ると置き換え"
  }
 }

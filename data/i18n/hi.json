@@ -2416,6 +2416,7 @@
   "User UID:": "उपयोगकर्ता UID:",
   "User name:": "उपयोगकर्ता नाम:",
   "Uses the frame currently shown in this tab; atoms fixed in the POSCAR (F F F) stay in place.": "इस टैब में अभी दिख रहा फ़्रेम लिया जाता है; POSCAR में स्थिर (F F F) परमाणु अपनी जगह रहते हैं।",
+  "Using %s (%s) — paste a key to save your own": "%s उपयोग में (%s) — अपनी सहेजने के लिए कुंजी चिपकाएँ",
   "Using %s — %s, %d potentials.": "%s उपयोग में — %s, %d विभव।",
   "VASP transition-state tools for saddle points and reaction pathways\nhttps://henkelmangroup.github.io/vtsttools/": "सैडल बिंदुओं और अभिक्रिया पथों के लिए VASP संक्रमण-अवस्था टूल\nhttps://henkelmangroup.github.io/vtsttools/",
   "VASP visualization and analysis": "VASP दृश्यांकन और विश्लेषण",
@@ -2711,6 +2712,7 @@
   "← All analyses": "← सभी विश्लेषण",
   "−1 to 1; imaginary modes only (push off the transition state along the reaction coordinate)": "−1 से 1; केवल काल्पनिक मोड (अभिक्रिया निर्देशांक पर संक्रमण अवस्था से हटाने के लिए)",
   "√(eV/Å²/amu) (1.x raw values)": "√(eV/Å²/amu) (1.x raw values)",
-  "✓ %s found": "✓ %s मिला"
+  "✓ %s found": "✓ %s मिला",
+  "✓ Key saved (%s) — paste a new one to replace it": "✓ कुंजी सहेजी गई (%s) — बदलने के लिए नई चिपकाएँ"
  }
 }
