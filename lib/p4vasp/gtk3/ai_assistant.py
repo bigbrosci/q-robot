@@ -437,6 +437,8 @@ class AssistantPage(Gtk.Box):
         self.key_info.set_text('\n'.join(lines))
         from p4vasp.ai.settings import key_env, keys_path, openai_key
         key, source = openai_key(settings.openai_url)
+        from p4vasp.ai.settings import key_entry_hint
+        self.openai_key.set_placeholder_text(key_entry_hint(settings.openai_url))
         if key:
             self.openai_info.set_text(tr('Key: from %s.') % source)
         else:

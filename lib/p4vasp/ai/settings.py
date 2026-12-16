@@ -159,3 +159,16 @@ def openai_key(url):
         return os.environ[name].strip(), name
     key = saved_key(url)
     return (key, str(keys_path())) if key else ('', '')
+
+
+def key_entry_hint(url):
+    """Text for the empty key box: says a key is stored (user request 2026-12-16: after Apply the
+    box was empty and nothing in it told the user the key had been saved). Never the whole key."""
+    from p4vasp.i18n import tr
+    key, source = openai_key(url)
+    if not key:
+        return tr('Paste a new key here, then Apply')
+    tail = '…'+key[-4:] if len(key) > 8 else '…'
+    if source == key_env(url):
+        return tr('Using %s (%s) — paste a key to save your own') % (source, tail)
+    return tr('✓ Key saved (%s) — paste a new one to replace it') % tail

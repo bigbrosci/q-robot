@@ -278,6 +278,7 @@ for name in ('DEEPSEEK_API_KEY', 'DASHSCOPE_API_KEY'):
     os.environ.pop(name, None)
 check([m for m, _ in page.models] == ['claude-haiku-5-5'], 'Claude models %s' % page.models)
 check(page.service.get_active_id() == 'deepseek' and 'No key yet' in page.openai_info.get_text(), page.openai_info.get_text())
+check(page.openai_key.get_placeholder_text() == 'Paste a new key here, then Apply', page.openai_key.get_placeholder_text())
 page.service.set_active_id('qwen')
 pump(.2)
 saved = ai_settings.load()
@@ -290,6 +291,14 @@ check(ai_settings.load().openai_model == 'qwen-max' and page.openai_key.get_text
 check(ai_settings.saved_key(saved.openai_url) == 'sk-secret-test', 'key not saved')
 check(ai_settings.keys_path().stat().st_mode & 0o777 == 0o600, 'key file not owner-only')
 check('sk-secret' not in page.openai_info.get_text() and 'api_keys.json' in page.openai_info.get_text(), page.openai_info.get_text())
+# The emptied box says the key is stored (user request 2026-12-16), showing only its last 4 characters.
+hint = page.openai_key.get_placeholder_text()
+check(hint == '✓ Key saved (…test) — paste a new one to replace it' and 'sk-secret' not in hint, hint)
+os.environ['DASHSCOPE_API_KEY'] = 'sk-from-environment'
+page.refresh()
+check(page.openai_key.get_placeholder_text() == 'Using DASHSCOPE_API_KEY (…ment) — paste a key to save your own', page.openai_key.get_placeholder_text())
+del os.environ['DASHSCOPE_API_KEY']
+page.refresh()
 page.openai_url.set_text('https://my.server/v1')
 page.apply_local()
 check(page.service.get_active_id() == 'custom', 'custom address not shown as Other')

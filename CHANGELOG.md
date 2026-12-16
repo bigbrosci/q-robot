@@ -30,6 +30,12 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.16.5] - 2026-12-16
+
+### Changed / 修改
+- AI assistant settings: after a DeepSeek/Qwen API key is applied, the emptied key box now reads "✓ Key saved (…abcd) — paste a new one to replace it" (only the last 4 characters), or names the environment variable in use, so it is clear the key was stored.
+  AI 助手设置：DeepSeek／Qwen 的 API 密钥点 Apply 后，清空的输入框里显示“✓ 密钥已保存（…abcd）—— 粘贴新密钥即可替换”（只显示末 4 位），使用环境变量时显示变量名，让用户知道密钥已保存。
+
 ## [1.16.4] - 2026-12-16
 
 ### Fixed / 修复

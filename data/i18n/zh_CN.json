@@ -1309,6 +1309,7 @@
   "User UID:": "用户 UID：",
   "User name:": "用户名：",
   "Uses the frame currently shown in this tab; atoms fixed in the POSCAR (F F F) stay in place.": "取这个标签当前显示的那一帧；POSCAR 里固定（F F F）的原子保持不动。",
+  "Using %s (%s) — paste a key to save your own": "正在使用 %s（%s）—— 粘贴密钥可保存自己的",
   "Using %s — %s, %d potentials.": "使用 %s — %s，%d 个赝势。",
   "VASP transition-state tools for saddle points and reaction pathways\nhttps://henkelmangroup.github.io/vtsttools/": "VASP 过渡态工具：鞍点与反应路径\nhttps://henkelmangroup.github.io/vtsttools/",
   "VASP visualization and analysis · Python 3": "VASP 可视化与分析 · Python 3",
@@ -1505,6 +1506,7 @@
   "~298 K, ~1 bar": "约 298 K，约 1 bar",
   "× on an atom": "原子上的 ×",
   "α-O2: molecular monoclinic": "α-O2：分子型单斜",
-  "✓ %s found": "✓ 找到 %s"
+  "✓ %s found": "✓ 找到 %s",
+  "✓ Key saved (%s) — paste a new one to replace it": "✓ 密钥已保存（%s）—— 粘贴新密钥即可替换"
  }
 }

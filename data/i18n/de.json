@@ -1257,6 +1257,7 @@
   "User UID:": "Benutzer-UID:",
   "User name:": "Benutzername:",
   "Uses the frame currently shown in this tab; atoms fixed in the POSCAR (F F F) stay in place.": "Verwendet den in diesem Tab angezeigten Frame; im POSCAR fixierte Atome (F F F) bleiben an ihrem Platz.",
+  "Using %s (%s) — paste a key to save your own": "Verwendet %s (%s) – Schlüssel einfügen, um einen eigenen zu speichern",
   "Using %s — %s, %d potentials.": "Verwende %s — %s, %d Potentiale.",
   "VASP transition-state tools for saddle points and reaction pathways\nhttps://henkelmangroup.github.io/vtsttools/": "VASP-Übergangszustandswerkzeuge für Sattelpunkte und Reaktionspfade\nhttps://henkelmangroup.github.io/vtsttools/",
   "VASP visualization and analysis · Python 3": "VASP-Visualisierung und -Analyse · Python 3",
@@ -1445,6 +1446,7 @@
   "yellow": "Gelb",
   "× on an atom": "× auf einem Atom",
   "α-O2: molecular monoclinic": "α-O2: molekular monoklin",
-  "✓ %s found": "✓ %s gefunden"
+  "✓ %s found": "✓ %s gefunden",
+  "✓ Key saved (%s) — paste a new one to replace it": "✓ Schlüssel gespeichert (%s) – neuen einfügen zum Ersetzen"
  }
 }

@@ -1302,6 +1302,7 @@
   "User UID:": "UID пользователя:",
   "User name:": "Имя пользователя:",
   "Uses the frame currently shown in this tab; atoms fixed in the POSCAR (F F F) stay in place.": "Берётся кадр, показанный в этой вкладке; закреплённые в POSCAR атомы (F F F) не двигаются.",
+  "Using %s (%s) — paste a key to save your own": "Используется %s (%s) — вставьте ключ, чтобы сохранить свой",
   "Using %s — %s, %d potentials.": "Используется %s — %s, потенциалов: %d.",
   "VASP transition-state tools for saddle points and reaction pathways\nhttps://henkelmangroup.github.io/vtsttools/": "Инструменты VASP для переходных состояний: седловые точки и пути реакций\nhttps://henkelmangroup.github.io/vtsttools/",
   "VASP visualization and analysis · Python 3": "Визуализация и анализ VASP · Python 3",
@@ -1497,6 +1498,7 @@
   "~298 K, ~1 bar": "~298 K, ~1 бар",
   "× on an atom": "× на атоме",
   "α-O2: molecular monoclinic": "α-O2: молекулярная моноклинная",
-  "✓ %s found": "✓ %s найден"
+  "✓ %s found": "✓ %s найден",
+  "✓ Key saved (%s) — paste a new one to replace it": "✓ Ключ сохранён (%s) — вставьте новый для замены"
  }
 }
