@@ -5,7 +5,7 @@ import gi
 gi.require_version('Pango', '1.0')
 from gi.repository import Pango
 
-from p4vasp.windows_text import CJK_FAMILIES, apply_cjk_font, cjk_families, ensure_ime
+from p4vasp.windows_text import CJK_FAMILIES, apply_cjk_font, cjk_families, ensure_ime, monospace_css, ui_family
 
 
 class FakeSettings:
@@ -50,6 +50,24 @@ class WindowsTextTest(unittest.TestCase):
         self.assertEqual(other.values['gtk-font-name'], 'Ubuntu 11')
         self.assertIsNone(apply_cjk_font(None, Pango, 'win32'))
 
+
+    def test_explicit_families_and_monospace(self):
+        """Text drawn with 'Sans' (startup screen, structure labels) and monospace views get the fonts too."""
+        self.assertEqual(ui_family('Sans', 'linux'), 'Sans')
+        self.assertEqual(ui_family('Sans', 'win32').split(', '), ['Sans', *CJK_FAMILIES])
+        self.assertIsNone(monospace_css('darwin'))
+        gi.require_version('Gtk', '4.0')
+        from gi.repository import Gtk
+        if not Gtk.init_check():
+            self.skipTest('no display')
+        view = Gtk.TextView(monospace=True)
+        window = Gtk.Window(child=view)
+        provider = Gtk.CssProvider(); provider.load_from_data(monospace_css('win32').encode())
+        view.get_style_context().add_provider(provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        window.present()
+        family = view.get_pango_context().get_font_description().get_family()
+        self.assertEqual(family.split(',')[:3], ['Consolas', 'Microsoft YaHei UI', 'Microsoft YaHei'], family)
+        window.destroy()
 
 if __name__ == '__main__':
     unittest.main()

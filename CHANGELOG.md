@@ -30,6 +30,12 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.16.8] - 2026-12-16
+
+### Fixed / 修复
+- Windows: Chinese characters of uneven height and style (missing glyphs replaced by another font) also on the startup screen, in labels of the structure view and in monospace text boxes (INCAR preview, summaries). These use their own font, so 1.16.6 did not reach them; they now also fall back to Microsoft YaHei UI and the bundled Noto Sans SC (monospace: Consolas first).
+  Windows：开始界面、结构视图中的文字标签以及等宽文本框（INCAR 预览、摘要等）里的中文也会高低不平（缺字被另一种字体替换）。这些地方使用自己的字体，1.16.6 没有覆盖；现在同样改用微软雅黑 UI 和自带的思源黑体（等宽框先用 Consolas）。
+
 ## [1.16.7] - 2026-12-16
 
 ### Changed / 修改

@@ -248,7 +248,8 @@ class ModeRenderer:
 
     def text_layout(self,cr,text,size=11.,bold=False):
         layout=PangoCairo.create_layout(cr)
-        font=Pango.FontDescription('Sans');font.set_absolute_size(size*Pango.SCALE)
+        from p4vasp.windows_text import ui_family
+        font=Pango.FontDescription(ui_family('Sans'));font.set_absolute_size(size*Pango.SCALE)
         if bold:font.set_weight(Pango.Weight.BOLD)
         layout.set_font_description(font);layout.set_text(text,-1)
         return layout
