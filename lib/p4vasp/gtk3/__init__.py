@@ -5,12 +5,23 @@ import sys
 
 import gi
 
+from p4vasp.windows_text import apply_cjk_font as _apply_cjk_font, ensure_ime as _ensure_ime
+
+_ensure_ime()  # Windows: type Chinese through the system IME (before GTK starts)
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Gdk as _Gdk, GdkPixbuf as _GdkPixbuf
 from gi.repository import GLib as _GLib, GObject as _GObject, Gtk as _Gtk
 
+
+if sys.platform == "win32":
+    try:
+        gi.require_version("Pango", "1.0")
+        from gi.repository import Pango as _Pango
+        _apply_cjk_font(_Gtk.Settings.get_default(), _Pango)  # Chinese in a matching sans-serif font
+    except (ValueError, ImportError, TypeError):
+        pass
 
 Gtk = _Gtk
 Gdk = _Gdk
