@@ -85,6 +85,7 @@ check(type(applet).__name__ == 'ChatContextApplet', type(applet).__name__)
 check([applet.notebook.get_tab_label_text(applet.notebook.get_nth_page(i)) for i in range(2)] == ['AI assistant', 'Copy summary'], 'tabs')
 page = applet.assistant
 check(page.get_mapped(), 'assistant tab not shown first')
+check(page.suggestion_mark is not None and page.suggestion_mark.get_mapped() and '万里云-激发态' in page.suggestion_mark.get_tooltip_text(), 'ⓘ next to the question box')
 check(not ai_settings.load().enabled and not page.enabled.get_active(), 'off by default')
 check(not page.entry.get_sensitive() and 'Off' in page.state.get_text(), page.state.get_text())
 check(str(first) in page.state.get_text(), 'folder in state %r' % page.state.get_text())

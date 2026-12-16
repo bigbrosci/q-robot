@@ -274,6 +274,10 @@ class AssistantPage(Gtk.Box):
         self.send_button.get_style_context().add_class('suggested-action')
         self.send_button.connect('clicked', lambda *_: self.send())
         line.pack_start(self.entry, True, True, 0)
+        from p4vasp.gtk3.suggestion_marks import badge
+        self.suggestion_mark = badge('windows_chinese')   # Chinese input on Windows (万里云-激发态, 2026-12-16)
+        if self.suggestion_mark is not None:
+            line.pack_start(self.suggestion_mark, False, False, 0)
         line.pack_start(self.spinner, False, False, 0)
         line.pack_start(self.send_button, False, False, 0)
         self.pack_start(line, False, False, 0)
