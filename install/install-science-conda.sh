@@ -22,14 +22,32 @@ find_conda() {
 if [[ "${1:-}" == --find ]]; then find_conda; exit $?; fi
 CONDA="$(find_conda)" || { echo 'conda was not found (Anaconda, Miniconda or Miniforge).' >&2; exit 3; }
 echo "Using conda: $CONDA"
-env_python() { "$CONDA" run -n "$ENV_NAME" python -c 'import sys; print(sys.executable)' 2>/dev/null | tail -n 1; }
+# The environment's Python, read from `conda env list --json` (its folder ends in /ENV_NAME);
+# `conda run` is only a fallback: some conda versions print nothing from it (1.16.3 fix).
+env_python() {
+    local prefix candidate
+    while IFS= read -r prefix; do
+        [[ "${prefix##*/}" == "$ENV_NAME" ]] || continue
+        for candidate in "$prefix/bin/python" "$prefix/python.exe"; do
+            if [[ -x "$candidate" ]]; then printf '%s\n' "$candidate"; return 0; fi
+        done
+    done < <("$CONDA" env list --json 2>/dev/null | grep -o '"[^"]*"' | tr -d '"' | grep '/')
+    candidate="$("$CONDA" run -n "$ENV_NAME" python -c 'import sys; print(sys.executable)' 2>/dev/null | tail -n 1 || true)"
+    if [[ -n "$candidate" && -x "$candidate" ]]; then printf '%s\n' "$candidate"; return 0; fi
+    return 1
+}
 
 PYTHON_PATH="$(env_python || true)"
 if [[ -z "$PYTHON_PATH" || ! -x "$PYTHON_PATH" ]]; then
     echo "Creating conda environment '$ENV_NAME' (Python 3.12 from conda-forge)..."
     # conda-forge only: the Anaconda "defaults" channel can stop for a terms-of-service prompt.
     "$CONDA" create -y -n "$ENV_NAME" --override-channels -c conda-forge python=3.12 pip
-    PYTHON_PATH="$(env_python)"
+    PYTHON_PATH="$(env_python || true)"
+    if [[ -z "$PYTHON_PATH" ]]; then
+        echo "The conda environment '$ENV_NAME' was created, but its Python was not found." >&2
+        echo "Check with: $CONDA env list" >&2
+        exit 4
+    fi
 else
     echo "Using the existing conda environment '$ENV_NAME': $PYTHON_PATH"
 fi
