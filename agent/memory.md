@@ -4,6 +4,7 @@ Last updated: 2026-12-15 (gtk4 branch: merged 1.7.0 Windows one-click update + G
 
 ## gtk4：合并 1.9.0–1.13.7（2026-12-15，云端 Linux）
 
+- 1.16.6 已合并（Windows 中文输入法与字体，共享 `windows_text.py`，V2 在 `gtk4/__init__.py` 调用）。
 - 1.16.5 已合并（AI 密钥框保存提示；V2 为 PasswordEntryRow 标题 + toast）。
 - 1.16.4 已合并（Intel Mac 科学环境改用 conda-forge）。
 - 1.16.3 已合并（conda 环境 Python 查找修复，共享安装脚本）。

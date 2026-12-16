@@ -5,7 +5,13 @@ this branch; it lives on ``p4vasp-py3``. Shared non-GUI code (structures, file
 readers, analysis, ``p4vasp.ai``) is used by both. Plan: doc/GTK4-migration-plan-zh.md.
 """
 
+import sys
+
 import gi
+
+from p4vasp.windows_text import apply_cjk_font, ensure_ime
+
+ensure_ime()  # Windows: type Chinese through the system IME (before GTK starts; 2026-12-16)
 
 MIN_GTK = (4, 14)
 MIN_ADW = (1, 5)
@@ -21,6 +27,14 @@ except ValueError as error:  # missing typelib, or GTK3 already loaded
                       + str(error)) from error
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
+
+if sys.platform == 'win32':
+    try:
+        gi.require_version('Pango', '1.0')
+        from gi.repository import Pango
+        apply_cjk_font(Gtk.Settings.get_default(), Pango)  # Chinese in a matching sans-serif font
+    except (ValueError, ImportError, TypeError):
+        pass
 
 
 def versions():

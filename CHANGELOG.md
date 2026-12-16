@@ -30,6 +30,14 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.16.6] - 2026-12-16
+
+### Fixed / 修复
+- Windows: Chinese can now be typed with the Windows input method (for example in the AI assistant). GTK used its own simple input method unless Windows itself ran in Chinese; p4vasp now asks for the Windows IME (`GTK_IM_MODULE=ime`, unless you set another value).
+- Windows: Chinese text uses Microsoft YaHei UI (then the bundled Noto Sans SC) after the system font, instead of a mismatched fallback font.
+  Windows：现在可以用 Windows 输入法输入中文（例如 AI 助手）。此前除非 Windows 本身是中文系统，GTK 会用自带的简单输入法；现在 p4vasp 指定使用 Windows 输入法（`GTK_IM_MODULE=ime`，用户自己设置的值优先）。
+  Windows：中文改用微软雅黑 UI（其次是自带的思源黑体 Noto Sans SC），不再显示风格不一致的替代字体。
+
 ## [1.16.5] - 2026-12-16
 
 ### Changed / 修改
