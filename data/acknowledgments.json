@@ -60,7 +60,7 @@
     "who": "万里云-激发态",
     "qq": "",
     "donate": "",
-    "suggestion": "修复 Windows 中文字体和 AI 助手中文输入",
+    "suggestion": "修复 Windows 中文字体（1.16.6、1.16.8）和 AI 助手中文输入",
     "date": "2026-12-16",
     "features": [
       "windows_chinese"
