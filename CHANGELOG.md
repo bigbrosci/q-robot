@@ -30,6 +30,12 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.16.9] - 2026-12-16
+
+### Changed / 修改
+- Acknowledgment: the Windows Chinese font fixes of both 1.16.6 and 1.16.8 are credited to 万里云-激发态's suggestion (About › Acknowledgment and the ⓘ next to the AI assistant's question box).
+  致谢：1.16.6 和 1.16.8 的 Windows 中文字体修复都记在 万里云-激发态 的建议名下（About › Acknowledgment 及 AI 助手提问框旁的 ⓘ）。
+
 ## [1.16.8] - 2026-12-16
 
 ### Fixed / 修复

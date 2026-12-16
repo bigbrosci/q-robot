@@ -30,7 +30,7 @@ assert text.startswith('Developed from the suggestion of 龙龙龙 (2026-12-15):
 assert '钢琴的独奏' in suggestions.tooltip('classic_icons') and '眼睛' in suggestions.tooltip('classic_icons')
 assert 'wikidog' in suggestions.tooltip('windows_package') and 'wikidog' in suggestions.tooltip('english_quotes')
 assert '岁月静好' in suggestions.tooltip('dos_plot')
-assert suggestions.tooltip('windows_chinese') == 'Developed from the suggestion of 万里云-激发态 (2026-12-16): 修复 Windows 中文字体和 AI 助手中文输入'
+assert suggestions.tooltip('windows_chinese') == 'Developed from the suggestion of 万里云-激发态 (2026-12-16): 修复 Windows 中文字体（1.16.6、1.16.8）和 AI 助手中文输入'
 assert suggestions.tooltip('no_such_feature') == '' and not suggestions.marked('no_such_feature')
 assert all('qq' not in line.lower() or True for line in text.split('\n'))
 assert '65387222' not in suggestions.tooltip('windows_package')   # nicknames only, no QQ numbers
