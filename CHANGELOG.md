@@ -30,6 +30,12 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.16.10] - 2026-12-16
+
+### Fixed / 修复
+- Windows: since 1.16.6 the ⓘ marks (and some symbols such as ✓) showed as a box with a code number, because the new font list had no font with these symbols. Segoe UI Symbol and Segoe UI Emoji are now at the end of the list.
+  Windows：自 1.16.6 起，ⓘ 标记（以及 ✓ 等符号）显示成带编码数字的方框，因为新的字体列表里没有包含这些符号的字体。现在在列表末尾加上 Segoe UI Symbol 和 Segoe UI Emoji。
+
 ## [1.16.9] - 2026-12-16
 
 ### Changed / 修改

@@ -11,7 +11,10 @@ and Chinese could not be typed into the AI assistant).  GTK-free, shared by 1.x 
 import os
 import sys
 
-CJK_FAMILIES = ('Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC')
+# Segoe UI Symbol last: neither Segoe UI nor YaHei has ⓘ (U+24D8, suggestion marks) or some other
+# symbols; with the list above Windows drew them as a box with the code (user report 2026-12-16).
+SYMBOL_FAMILIES = ('Segoe UI Symbol', 'Segoe UI Emoji')
+CJK_FAMILIES = ('Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC') + SYMBOL_FAMILIES
 
 
 def ensure_ime(environ=None, platform=None):
