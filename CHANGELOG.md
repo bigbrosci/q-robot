@@ -30,6 +30,12 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.16.3] - 2026-12-16
+
+### Fixed / 修复
+- `install/install-science-conda.sh`: after creating the conda environment `p4vasp` it stopped with `line 36: : command not found` when `conda run` printed nothing. It now finds the environment's Python through `conda env list --json`, and reports a clear error if it is still missing. Rerun `bash install/install-science-conda.sh`; the existing environment is reused.
+  `install/install-science-conda.sh`：建好 conda 环境 `p4vasp` 后，若 `conda run` 没有输出，会报 `line 36: : command not found` 并停止。现在改为从 `conda env list --json` 找环境里的 Python，仍找不到时给出明确提示。重新运行 `bash install/install-science-conda.sh` 即可，已建好的环境会直接使用。
+
 ## [1.16.2] - 2026-12-16
 
 ### Changed / 修改
