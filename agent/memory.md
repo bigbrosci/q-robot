@@ -4,6 +4,7 @@ Last updated: 2026-12-15 (gtk4 branch: merged 1.7.0 Windows one-click update + G
 
 ## gtk4：合并 1.9.0–1.13.7（2026-12-15，云端 Linux）
 
+- 1.16.1 已合并（开始界面公众号下方“大师兄科研网”，V2 改 `community_data.py`）。
 - 1.16.0 已合并（conda 环境 `p4vasp`，共享安装脚本与 `model_worker.scientific_python` 读 `.science-python`；V2 无界面改动）。
 
 - 已合并 p4vasp-py3 至 1.13.7（gtk4 42e3bb0）。V2 对应改动：Community 联系人（加群 I、删群 V，`community_data.py`）；ⓘ 建议标记 `gtk4/suggestion_marks.py`（启动界面名言、更新窗口、Analysis DOS 行、Settings 的 Suggestion marks 开关与 Language）；致谢未注日期的行排最后。各次合并见 `agent/update_history/update_2026_12_15.md` 的“gtk4：合并 …”节。

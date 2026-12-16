@@ -30,6 +30,12 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.16.1] - 2026-12-16
+
+### Changed / 修改
+- Startup screen: the 公众号 QR code caption now also shows the account name 大师兄科研网.
+  开始界面：公众号二维码下方加上“大师兄科研网”。
+
 ## [1.16.0] - 2026-12-15
 
 ### Added / 新增

@@ -70,6 +70,7 @@ pump(.5)
 # Welcome tab: the start page, not closable, three QR codes under the quote.
 assert window.tabs.get_n_pages() == 1 and window.welcome_page.get_title() == '欢迎'
 assert [qr['title'] for qr in window.welcome.qr_codes] == ['QQ群', '微信公众号', 'QQ群 VI']
+assert window.welcome.qr_codes[1]['label'] == '公众号\n大师兄科研网', window.welcome.qr_codes[1]
 boxes = window.welcome.welcome_qr_boxes
 assert len(boxes) == 3 and len({round(b[1]) for b in boxes}) == 1, boxes
 x, y, w, h, _ = boxes[2]
