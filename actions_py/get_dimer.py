@@ -33,7 +33,7 @@ POTIM = 0.05
 from ase.io import read
 
 
-# os.chdir('/home/win.udel.edu/qli/Desktop/freq/')
+# os.chdir('/path/to/freq/')
 
 model = read('POSCAR_relax') ### POSCAR_relax is the POSCAR before freq calculations, that means the some atoms are not fixed.
 model_positions = model.get_positions()

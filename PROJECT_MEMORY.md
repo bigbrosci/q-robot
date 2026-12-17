@@ -17,14 +17,15 @@
   tracked junk files untracked.
 - Evidence: synthetic tests only (90 passed). No cluster, VASP, Slurm or
   real ML_AB validation.
-- Next: user review of the branch and merge decision; regenerate/check ML_AB
+- Merged into main on 2026-12-06 (no merge decision pending).
+- Next: regenerate/check ML_AB
   files made by the old xml2mlab.py; on the cluster, existing job records in
   ~/bin/Q_robot/reports are still read until <repo>/reports/job_list.txt exists.
 
 ## Previous Summary - 2026-10-30
 
 - Latest change: moved the standalone get_potcars.py from actions_py/ to
-  ~/bin/qrob_private/anvil/get_potcars.py at the user's request. The earlier
+  a private folder outside QRob at the user's request. The earlier
   location described below is historical; QRob no longer contains the script.
   HANDOFF.md, command usage, and the input-preparation skill reference its
   external location. Its contents and executable permissions are unchanged.
@@ -51,6 +52,24 @@
   and filesystem permissions have not been checked.
 
 ## Task Log
+
+### 2026-12-17 - Public repository maintenance
+
+- Executor: Claude Code (Opus 5.5), user request to review and update the
+  public repository; user chose all six proposed items. Delivered as a pull
+  request, not pushed to main.
+- incar_gui/requirements.txt: Flask 2.3.3 -> 3.1.3, Werkzeug 2.3.7 -> 3.1.9
+  (Werkzeug releases before 3.0.6 have published security fixes). Checked
+  with Flask's test client: GET routes, INCAR generation and download.
+- README.md added (overview and links to existing docs).
+- .github/workflows: new tests.yml runs pytest on Python 3.11; build.yml
+  uses actions/checkout@v4 and actions/setup-python@v5.
+- .update-log.txt untracked and ignored; stray .gitignore lines removed.
+- Personal and private paths in HANDOFF.md, USAGE.md, the inputs skill,
+  INSTALL.md, get_dimer.py and this file replaced with general examples.
+  INSTALL.md now points at install/ and actions_py/actions_bash.
+  brain/potcar.py still searches ~/bin/qrob_private/books (code unchanged).
+- Evidence: py_compile and local pytest only; no cluster or VASP run.
 
 ### 2026-12-06 - Systematic Script Review and Upgrade
 
@@ -124,13 +143,13 @@
 
 ### 2026-10-30 - Move Standalone POTCAR Utility
 
-- Executor: Codex, user-requested move to ~/bin/qrob_private/anvil/get_potcars.py.
+- Executor: Codex, user-requested move to a private folder outside QRob.
   Destination directory existed and no destination script was present.
 - Moved the script without editing its contents; updated QRob navigation, usage,
   and skill references. No calculation inputs or scientific settings changed.
 - Validation: destination exists with executable permissions, source no longer
   exists, and git diff --check passed.
-- Next use: `python3 ~/bin/qrob_private/anvil/get_potcars.py Fe C H O` from
+- Next use: `python3 /path/to/get_potcars.py Fe C H O` from
   the intended calculation directory. No POTCAR generation was run for this move.
 
 ### 2026-10-30 - Establish QRob Handoff and Memory

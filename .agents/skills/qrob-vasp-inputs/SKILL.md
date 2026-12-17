@@ -14,8 +14,8 @@ Reuse the existing implementation; inspect only task-related code and fixtures.
 - For POSCAR structure transformations, check lattice and coordinate mode, atom and species order, selective-dynamics flags, and whether ASE adds an unwanted velocity block. Preserve information the caller needs downstream. Treat atom indices as 0-based where the command uses ASE indices.
 - For INCAR defaults and magnetic moments, inspect `brain/incar.py` and the existing `get_incar.py` or `update_incar.py` path. Keep shared parameter data there rather than creating another copy.
 - For POTCAR creation, inspect `actions_py/pp.py` and `brain/potcar.py`. Automatic lookup prefers `./POSCAR`, then `./00/POSCAR` for NEB; the output belongs in the invocation directory. Keep element order consistent with the source POSCAR.
-- For the separate portable POTCAR utility, locate
-  `~/bin/qrob_private/anvil/get_potcars.py` (outside this repository). Preserve its
+- For the separate portable POTCAR utility, locate the standalone
+  `get_potcars.py` (outside this repository). Preserve its
   standard-library-only design and Python 3.5-3.10 requirement. Its editable
   POTCAR_DIR is independent of pp.py's library discovery. Preserve argument and
   POSCAR species order, including repeats; exact potential variants must not

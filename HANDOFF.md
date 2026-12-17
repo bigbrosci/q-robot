@@ -45,7 +45,7 @@ Review shell snippets for this machine before sourcing them. Do not assume
 another user's absolute paths, environment, private POTCAR library, or Slurm
 commands are available. No installation or shell-profile change is automatic.
 
-The separate `~/bin/qrob_private/anvil/get_potcars.py` uses only the standard
+The separate `get_potcars.py` (kept outside this repository) uses only the standard
 library and is intended for Python 3.5-3.10. Edit its top-level POTCAR_DIR for
 the target library. It can be copied out of QRob; neither ASE nor QRob imports
 are required. This compatibility scope does not apply to other QRob commands.
@@ -57,8 +57,8 @@ generation in the intended calculation directory, with the script path adjusted
 to the actual checkout:
 
 ```bash
-python3 ~/bin/qrob_private/anvil/get_potcars.py
-python3 ~/bin/qrob_private/anvil/get_potcars.py Fe C H O
+python3 /path/to/get_potcars.py
+python3 /path/to/get_potcars.py Fe C H O
 python3 /path/to/qrob/actions_py/reformat.py POSCAR c
 python3 /path/to/qrob/actions_py/reformat.py POSCAR d
 ```
