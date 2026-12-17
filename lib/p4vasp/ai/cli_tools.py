@@ -17,7 +17,7 @@ import sys
 
 MAX_CHARS = 20000
 PROTOTYPES = ('sc', 'fcc', 'bcc', 'diamond', 'hcp', 'bct', 'rocksalt', 'zincblende', 'cesiumchloride',
-              'fluorite', 'wurtzite', 'orthorhombic', 'rhombohedral')
+              'fluorite', 'wurtzite', 'orthorhombic', 'rhombohedral', 'rutile', 'anatase')
 
 
 class CliError(Exception):
@@ -75,9 +75,12 @@ SPECS = {
         ('input', 'output'), True, ('input',), ('output',),
         lambda a: ['sortz', a['input'], '-o', a['output']], 300),
     'build_bulk': (
-        'Build a bulk crystal POSCAR from an ASE prototype and lattice parameters in Å '
-        '(b for orthorhombic, c for hcp/bct/wurtzite/orthorhombic, alpha for rhombohedral, u for wurtzite). '
-        'Use experimental or computed lattice constants the user gives or confirms.',
+        'Build a bulk crystal POSCAR from a prototype and lattice parameters in Å '
+        '(b for orthorhombic, c for hcp/bct/wurtzite/orthorhombic/rutile/anatase, alpha for rhombohedral, '
+        'u for wurtzite/rutile/anatase). rutile and anatase take an MX2 formula such as TiO2 '
+        '(TiO2 rutile: a 4.594, c 2.959, u 0.305; anatase: a 3.785, c 9.514, u 0.208); cell primitive or '
+        'orthorhombic (conventional). If the structure the user wants is not one of the prototypes, say so '
+        'instead of using a different prototype. Use lattice constants the user gives or confirms.',
         {'formula': _p('string', 'e.g. Cu or NaCl'), 'prototype': _p('string', 'crystal prototype', enum=list(PROTOTYPES)),
          'cell': _p('string', 'cell type', enum=['primitive', 'orthorhombic', 'cubic']),
          'a': _p('number', 'lattice parameter a in Å'), 'b': _p('number', 'b in Å'), 'c': _p('number', 'c in Å'),

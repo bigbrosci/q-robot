@@ -16,6 +16,8 @@ import urllib.error
 import urllib.request
 
 from p4vasp.ai.prompt import SYSTEM_PROMPT  # noqa: E402  (1.17.0: VASP know-how and a way of working)
+STOPPED = ('Stopped after %d tool rounds before a final answer. Type "continue" and I will go on from '
+           'where I stopped, or ask a narrower question.')
 
 
 class ProviderError(Exception):
@@ -99,6 +101,7 @@ class AnthropicProvider:
         client = self.client()
         self.messages.append({'role': 'user', 'content': text})
         calls = []
+        getattr(toolbox, 'recent', {}).clear()  # 1.18.0: repeated-call memory is per question
         for _ in range(self.settings.max_tool_rounds):
             try:
                 # Refusal fallbacks on by default: a declined request is retried server-side
@@ -136,7 +139,7 @@ class AnthropicProvider:
                 results.append({'type': 'tool_result', 'tool_use_id': use.id,
                                 'content': output, 'is_error': is_error})
             self.messages.append({'role': 'user', 'content': results})
-        return 'Stopped after %d tool rounds.' % self.settings.max_tool_rounds, calls
+        return STOPPED % self.settings.max_tool_rounds, calls
 
 
 def _api_error(kind, status=None, message=''):
@@ -220,6 +223,7 @@ class OllamaProvider:
         url = self.settings.ollama_url.rstrip('/')+'/api/chat'
         self.messages.append({'role': 'user', 'content': text})
         calls = []
+        getattr(toolbox, 'recent', {}).clear()  # 1.18.0: repeated-call memory is per question
         for _ in range(self.settings.max_tool_rounds):
             data = self._post(url, {'model': self.settings.ollama_model, 'stream': False,
                                     'messages': self.messages, 'tools': self._tools(toolbox),
@@ -242,7 +246,7 @@ class OllamaProvider:
                 calls.append((function.get('name', ''), arguments, is_error))
                 self.messages.append({'role': 'tool', 'tool_name': function.get('name', ''),
                                       'content': ('Error: ' if is_error else '')+output})
-        return 'Stopped after %d tool rounds.' % self.settings.max_tool_rounds, calls
+        return STOPPED % self.settings.max_tool_rounds, calls
 
 
 CLOUD_TIMEOUT = 300  # seconds for one answer of an OpenAI-compatible service
@@ -305,6 +309,7 @@ class OpenAIProvider:
             message.pop('reasoning_content', None)
         self.messages.append({'role': 'user', 'content': text})
         calls = []
+        getattr(toolbox, 'recent', {}).clear()  # 1.18.0: repeated-call memory is per question
         for _ in range(self.settings.max_tool_rounds):
             data = self._post(url, {'model': self.settings.openai_model, 'messages': self.messages,
                                     'tools': self._tools(toolbox), 'stream': False})
@@ -337,7 +342,7 @@ class OpenAIProvider:
                 calls.append((name, arguments, is_error))
                 self.messages.append({'role': 'tool', 'tool_call_id': use.get('id', ''),
                                       'content': ('Error: ' if is_error else '')+output})
-        return 'Stopped after %d tool rounds.' % self.settings.max_tool_rounds, calls
+        return STOPPED % self.settings.max_tool_rounds, calls
 
 
 def make_provider(settings, **kwargs):

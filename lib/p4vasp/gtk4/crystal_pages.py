@@ -229,9 +229,14 @@ class BulkPage(WorkerPage):
 
     def update_fields(self):
         from p4vasp.ase_bulk import CRYSTALS
-        needed = CRYSTALS[self.crystal_name()]
+        from p4vasp.bulk_geometry import TYPICAL_U
+        crystal = self.crystal_name()
+        needed = CRYSTALS[crystal]
         for key, row in self.field_rows.items():
             row.set_visible(key in needed)
+        u = self.fields['u']  # 1.18.0: a typical u for the prototype, unless the user typed their own
+        if crystal in TYPICAL_U and u.get_text().strip() in ('',)+tuple(str(v) for v in TYPICAL_U.values()):
+            u.set_text(str(TYPICAL_U[crystal]))
 
     def changed(self, origin):
         self.update_fields()

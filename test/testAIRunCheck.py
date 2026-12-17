@@ -154,11 +154,44 @@ class FileToolTests(Folder):
         self.assertIn('E-fermi 99', last); self.assertNotIn('E-fermi 0\n', last)
 
 
+class GuardTests(Folder):
+    """1.18.0: no wandering through the p4vasp checkout, no repeated calls."""
+    def test_program_folder_hides_program_files(self):
+        import p4vasp
+        from unittest.mock import patch
+        (self.folder/'AGENTS.md').write_text('rules')
+        (self.folder/'lib').mkdir()
+        (self.folder/'p4vasp_ai').mkdir()
+        (self.folder/'p4vasp_ai'/'TiO2.vasp').write_text('POSCAR')
+        with patch.object(p4vasp, 'p4vasp_home', str(self.folder)):
+            box = ToolBox(self.folder)
+        listing = json.loads(box.call('list_calculation_files', {}, YES)[0])
+        self.assertEqual(listing['files'], [])
+        self.assertEqual(listing['subfolders'], [{'name': 'p4vasp_ai', 'vasp_run': False}])
+        self.assertIn('program folder', listing['note'])
+        text, error = box.call('read_vasp_file', {'name': 'AGENTS.md'}, YES)
+        self.assertTrue(error); self.assertIn('program folder', text)
+        self.assertEqual(box.call('read_vasp_file', {'name': 'p4vasp_ai/TiO2.vasp'}, YES), ('POSCAR', False))
+        self.assertFalse(ToolBox(self.folder).program)  # p4vasp_home is elsewhere
+
+    def test_repeated_call_answered_from_memory(self):
+        box = ToolBox(self.folder)
+        first, _ = box.call('read_vasp_file', {'name': 'INCAR'}, YES)
+        (self.folder/'INCAR').write_text('changed')
+        again, error = box.call('read_vasp_file', {'name': 'INCAR'}, YES)
+        self.assertFalse(error)
+        self.assertTrue(again.startswith('Same call'))
+        self.assertTrue(again.endswith(first))
+        box.recent.clear()  # a new question
+        self.assertEqual(box.call('read_vasp_file', {'name': 'INCAR'}, YES)[0], 'changed')
+
+
 class PromptTests(unittest.TestCase):
     def test_prompt_shared_and_mentions_tools(self):
         self.assertIs(PROVIDER_PROMPT, SYSTEM_PROMPT)
         for word in ('check_calculation', 'search_vasp_file', 'get_window_state', 'set_incar_tag',
-                     'ISMEAR', 'EDIFFG', 'LDIPOL', "user's language"):
+                     'ISMEAR', 'EDIFFG', 'LDIPOL', "user's language", 'Never open a page',
+                     'Do not repeat a call', 'never substitute'):
             self.assertIn(word, SYSTEM_PROMPT)
         box = ToolBox(tempfile.gettempdir())
         names = {tool.name for tool in box.definitions()}

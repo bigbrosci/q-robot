@@ -40,8 +40,30 @@ def launch_options(command):
     return options
 
 
+MODULES = {'ase': 'ase', 'smiles': 'rdkit', 'pymatgen': 'pymatgen'}
+
+
+def has_module(python, module):
+    """True when the environment of this Python has the package installed (no Python is started).
+
+    Looks in site-packages of a venv (bin/python, Scripts/python.exe) or a conda environment
+    (bin/python, python.exe at its root) for the package folder or its .dist-info.
+    """
+    executable = Path(python)
+    for prefix in {executable.parent.parent, executable.parent}:
+        for packages in (*prefix.glob('lib/python3*/site-packages'), *prefix.glob('lib/python3*/dist-packages'),
+                         prefix/'Lib'/'site-packages'):
+            if (packages/module).is_dir() or any(packages.glob(module+'-*.dist-info')):
+                return True
+    return False
+
+
 def scientific_python(feature):
-    """Explicit feature override, shared override, shared venv, legacy venv, then the recorded conda environment."""
+    """Explicit feature override, shared override, shared venv, legacy venv, then the recorded conda environment.
+
+    1.18.0: an environment that lacks the feature's package (a .venv-science left half-built by an
+    earlier install, for example) no longer hides one that has it, such as the conda environment.
+    """
     import p4vasp
     variable, legacy = {
         'ase': ('P4VASP_ASE_PYTHON', '.venv-ase'),
@@ -51,14 +73,17 @@ def scientific_python(feature):
     configured = os.environ.get(variable) or os.environ.get('P4VASP_SCIENCE_PYTHON')
     if configured: return configured
     root = Path(p4vasp.p4vasp_home)
+    candidates = []
     for folder in ('.venv-science', legacy):
         for executable in ('bin/python', 'Scripts/python.exe'):
             path = root/folder/executable
-            if path.is_file(): return str(path)
+            if path.is_file(): candidates.append(str(path))
     # A conda environment set up by install/install-science-conda.sh (1.16.0) records its Python here.
     try:
         recorded = (root/'.science-python').read_text().strip()
     except OSError:
         recorded = ''
-    if recorded and Path(recorded).is_file(): return recorded
-    return None
+    if recorded and Path(recorded).is_file(): candidates.append(recorded)
+    for python in candidates:
+        if has_module(python, MODULES[feature]): return python
+    return candidates[0] if candidates else None

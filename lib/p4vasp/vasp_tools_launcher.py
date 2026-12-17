@@ -37,4 +37,15 @@ def main(args):
             print(message, file=sys.stderr)
         return 1
     script = Path(p4vasp.p4vasp_home)/'bin'/'vasp_tools.py'
-    return subprocess.call([python, '-I', str(script), *args])
+    code = subprocess.call([python, '-I', str(script), *args])
+    if code and subprocess.call([python, '-I', '-c', 'import ase'], stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL):
+        # 1.18.0: say which Python lacks ASE, not only a bare ModuleNotFoundError
+        message = ('p4v %s: the science Python %s has no ASE. Run bash install/install-science.sh '
+                   '(or install/install-science-conda.sh) again.' % (args[0], python))
+        if '--json' in args:
+            from p4vasp.cli_json import emit
+            emit(args[0], error=message)
+        else:
+            print(message, file=sys.stderr)
+    return code

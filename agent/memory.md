@@ -1,6 +1,10 @@
 # p4vasp maintenance memory
 
-Last updated: 2026-12-16 (gtk4 branch: merged 1.17.0 smarter AI assistant (shared ai/ modules, no V2 GUI change); gtk4 branch: merged 1.7.0 Windows one-click update + GitHub only, V2 window synced; merged 1.6.0 new-version check, V2 header-bar Update button gtk4/update_ui.py; merged 1.5.0 AI "generate input files"; merged 1.4.0 AI assistant tools batch 1 with the V2 Ctrl+K adapter gtk4/ai_window.py, see doc/ai-tools-zh.md; merged 1.3.1 install/install-ai.sh for the cloud AI assistant on Linux/macOS, V2 hint synced, see update_2026_12_15.md; earlier: merged p4vasp-py3 1.1.1 SWIG ownership crash fix and 1.1.0 interface language; V2 to get the same language support, user decision 2026-12-14; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+Last updated: 2026-12-16 (gtk4 branch: merged 1.18.0 AI assistant fixes and rutile/anatase (V2 Build crystal page fills a typical u); gtk4 branch: merged 1.17.0 smarter AI assistant (shared ai/ modules, no V2 GUI change); gtk4 branch: merged 1.7.0 Windows one-click update + GitHub only, V2 window synced; merged 1.6.0 new-version check, V2 header-bar Update button gtk4/update_ui.py; merged 1.5.0 AI "generate input files"; merged 1.4.0 AI assistant tools batch 1 with the V2 Ctrl+K adapter gtk4/ai_window.py, see doc/ai-tools-zh.md; merged 1.3.1 install/install-ai.sh for the cloud AI assistant on Linux/macOS, V2 hint synced, see update_2026_12_15.md; earlier: merged p4vasp-py3 1.1.1 SWIG ownership crash fix and 1.1.0 interface language; V2 to get the same language support, user decision 2026-12-14; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+
+## 1.18.0（2026-12-16）：AI 助手修复、rutile/anatase
+
+- `model_worker.scientific_python()` 返回第一个装有所需包的科学环境（`has_module()`）；`bulk_geometry` 新原型 rutile/anatase（`oxide_sites()`、`TYPICAL_U`）；AI 提示：只在用户要求时打开页面，不重复调用，不读程序文件；`ToolBox.recent` 去重，`ToolBox.program` 隐藏程序文件夹。详见 update_2026_12_16.md。
 
 ## 1.17.0（2026-12-16）：更聪明的 AI 助手
 

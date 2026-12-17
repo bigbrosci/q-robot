@@ -90,14 +90,32 @@ class AseBulkTest(unittest.TestCase):
         examples={'sc':'Cu','fcc':'Cu','bcc':'Fe','diamond':'Si','hcp':'Ti','bct':'Fe',
                   'rocksalt':'NaCl','zincblende':'ZnS','cesiumchloride':'CsCl',
                   'fluorite':'CaF2','wurtzite':'ZnS',
-                  'orthorhombic':'Si','rhombohedral':'Bi'}
+                  'orthorhombic':'Si','rhombohedral':'Bi','rutile':'TiO2','anatase':'TiO2'}
         for crystal,name in examples.items():
             with self.subTest(crystal=crystal):
                 q=request();q.update(name=name,crystal=crystal,b='4',c='5',alpha='75',u='.375')
+                if crystal in ('rutile','anatase'):q.update(c='3' if crystal=='rutile' else '9.5',u='.3' if crystal=='rutile' else '.208')
                 result=build_bulk(q)
                 atoms=read(StringIO(result['poscar']),format='vasp')
                 self.assertGreater(len(atoms),0)
                 self.assertGreater(atoms.get_volume(),0)
+
+    def test_tio2_rutile_and_anatase(self):
+        for crystal,a,c,u,mode,count in [('rutile','4.594','2.959','0.305','primitive',6),
+                                         ('anatase','3.785','9.514','0.208','primitive',6),
+                                         ('anatase','3.785','9.514','0.208','orthorhombic',12)]:
+            with self.subTest(crystal=crystal,mode=mode):
+                q=request();q.update(name='TiO2',crystal=crystal,a=a,c=c,u=u,mode=mode)
+                atoms=read(StringIO(build_bulk(q)['poscar']),format='vasp')
+                self.assertEqual(len(atoms),count)
+                self.assertEqual(atoms.get_chemical_formula(),'O%dTi%d'%(count*2//3,count//3))
+                ti=[i for i,s in enumerate(atoms.get_chemical_symbols()) if s=='Ti'][0]
+                o=[i for i,s in enumerate(atoms.get_chemical_symbols()) if s=='O']
+                d=sorted(atoms.get_distances(ti,o,mic=True))
+                self.assertAlmostEqual(d[0],1.93 if crystal=='anatase' else 1.95,delta=.02)
+        for changes in [dict(name='Cu'),dict(name='TiO2',mode='cubic'),dict(name='Ti2O3')]:
+            q=request();q.update(crystal='anatase',a='3.785',c='9.514',u='0.208');q.update(changes)
+            with self.assertRaises(ValueError):build_bulk(q)
 
     def test_reject_invalid_scientific_inputs(self):
         for changes in [dict(a='nan'),dict(a='inf'),dict(a='0'),dict(a='-3'),dict(name='X'),
