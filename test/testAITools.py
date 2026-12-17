@@ -95,12 +95,12 @@ class RealCommands(Folder):
         self.assertTrue(result['ok'], result)
         self.assertIn('-10.5', json.dumps(result['result']))
         written = self.ok('write_structure_step', {'source': 'run/vasprun.xml', 'output': 'POSCAR', 'step': 0})
-        # New files go into the p4vasp_ai subfolder; later bare names find them there.
-        self.assertTrue((self.folder/'p4vasp_ai'/'POSCAR').is_file())
-        self.assertEqual(written['files_written'], ['p4vasp_ai/POSCAR'])
+        # 1.18.3: each new structure gets its own p4vasp_ai/<system> folder; later bare names find it there.
+        self.assertTrue((self.folder/'p4vasp_ai'/'run_step'/'POSCAR').is_file())
+        self.assertEqual(written['files_written'], ['p4vasp_ai/run_step/POSCAR'])
         self.ok('write_lowest_force_structure', {'source': 'run', 'output': 'POSCAR_min'})
         self.ok('make_supercell', {'input': 'POSCAR', 'nx': 2, 'ny': 2, 'nz': 1, 'output': 'POSCAR_221'})
-        names, counts, _, _ = fixtures.poscar(self.folder/'p4vasp_ai'/'POSCAR_221')
+        names, counts, _, _ = fixtures.poscar(self.folder/'p4vasp_ai'/'run_step_221'/'POSCAR')
         self.assertEqual((names, counts), (['Cu', 'O'], [8, 4]))
         self.ok('remove_selective_dynamics', {'input': 'POSCAR_221', 'output': 'POSCAR_free'})
         self.ok('sort_atoms_by_z', {'input': 'POSCAR_221', 'output': 'POSCAR_z'})
@@ -108,7 +108,7 @@ class RealCommands(Folder):
         self.assertTrue((self.folder/'p4vasp_ai'/'again'/'INCAR').is_file())
         self.ok('build_bulk', {'formula': 'Cu', 'prototype': 'fcc', 'cell': 'cubic', 'a': 3.61,
                                'repeat': [2, 1, 1], 'output': 'POSCAR_Cu'})
-        self.assertEqual(fixtures.poscar(self.folder/'p4vasp_ai'/'POSCAR_Cu')[1], [8])
+        self.assertEqual(fixtures.poscar(self.folder/'p4vasp_ai'/'Cu'/'POSCAR')[1], [8])
         # Cu(111) 2x2, 6 layers, bottom 3 fixed, 10 Å vacuum, slab at the bottom (preset and bulk file).
         slab = self.ok('cleave_surface', {'preset': 'fcc111', 'symbol': 'Cu', 'a': 3.456, 'repeat': [2, 2],
                                           'layers': 6, 'fixed_layers': 3, 'vacuum_total': 10, 'bottom': True,
@@ -117,7 +117,7 @@ class RealCommands(Folder):
         self.assertAlmostEqual(slab['vacuum_total_A'], 10, 6)
         self.assertAlmostEqual(slab['vacuum_bottom_A'], .1, 6)
         self.assertAlmostEqual(slab['cell_A'][0][0], 3.456/2**.5*2, 6)
-        text = (self.folder/'p4vasp_ai'/'Cu111.vasp').read_text()
+        text = (self.folder/'p4vasp_ai'/'Cu111'/'POSCAR').read_text()
         self.assertIn('Selective dynamics', text)
         self.assertEqual(text.count('F   F   F'), 12)
         self.ok('build_bulk', {'formula': 'Cu', 'prototype': 'fcc', 'cell': 'primitive', 'a': 3.456, 'output': 'Cu_prim'})
@@ -135,14 +135,14 @@ class RealCommands(Folder):
         single = self.ok('force_field_energy', {'input': 'POSCAR'})
         self.assertTrue(single['ok'], single)
         relaxed = self.ok('pre_relax', {'input': 'POSCAR', 'output': 'POSCAR_emt', 'relax_cell': True, 'fmax': 0.1})
-        self.assertTrue(relaxed['ok'] and (self.folder/'p4vasp_ai'/'POSCAR_emt').is_file(), relaxed)
+        self.assertTrue(relaxed['ok'] and (self.folder/'p4vasp_ai'/'emt'/'POSCAR').is_file(), relaxed)
 
     def test_png(self):
         self.ok('build_bulk', {'formula': 'Cu', 'prototype': 'fcc', 'cell': 'cubic', 'a': 3.6, 'output': 'POSCAR'})
         text, error = self.call('render_structure_png', {'structure': 'POSCAR', 'output': 'cu.png', 'view': 'top',
                                                          'size': '200x200', 'white_background': True})
         self.assertFalse(error, text)
-        self.assertEqual((self.folder/'p4vasp_ai'/'cu.png').read_bytes()[:4], b'\x89PNG')
+        self.assertEqual((self.folder/'p4vasp_ai'/'Cu_fcc'/'cu.png').read_bytes()[:4], b'\x89PNG')
 
 
 class FakeWindow:
@@ -273,8 +273,8 @@ class InputTools(unittest.TestCase):
         self.assertEqual(self.box.written[-1], result['files_written'])
         self.assertTrue('potcar_error' in result or result['written'][3:] == ['POTCAR'], result)
         self.assertEqual((self.folder/'p4vasp_ai'/'inputs'/'POSCAR').read_text(), SLAB)
-        # No folder given: a new p4vasp_ai/<structure>_inputs folder, numbered when it exists.
-        for expected in ('p4vasp_ai/POSCAR_inputs', 'p4vasp_ai/POSCAR_inputs_2'):
+        # No folder given (1.18.3): a new p4vasp_ai/<system> folder named after the formula, numbered when it exists.
+        for expected in ('p4vasp_ai/Fe4O4', 'p4vasp_ai/Fe4O4_2'):
             text, error = self.box.call('write_vasp_inputs', {'presets': ['PBE'], 'potcar': False}, self.confirm)
             self.assertFalse(error, text)
             self.assertEqual(json.loads(text)['files_written'][0], expected+'/INCAR')

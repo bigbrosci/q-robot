@@ -360,7 +360,7 @@ class AiPanel(Gtk.Box):
         return text
 
     def save_conversation(self):
-        """Save the whole conversation as Markdown in <folder>/p4vasp_ai/ (never overwrites)."""
+        """Save the whole conversation as Markdown in <folder>/p4vasp_ai/chats/ (never overwrites)."""
         from p4vasp.ai.chats import save
         if self.conversation is None or not self.conversation.entries:
             return None

@@ -142,7 +142,7 @@ check('ENCUT = 400' in seen[1]['messages'][-1]['content'], 'the file content wen
 check('INCAR' in panel.conversation.entries[1][1], 'tool note %r' % panel.conversation.entries[1][1])
 check(panel.entry.get_sensitive() and not panel.spinner.get_spinning(), 'panel idle after the reply')
 
-# Who says what (user right, AI left), Copy all and Save conversation (p4vasp_ai/chat-*.md).
+# Who says what (user right, AI left), Copy all and Save conversation (p4vasp_ai/chats/chat-*.md).
 from p4vasp.gtk4 import Gtk  # noqa: E402
 bubbles = []
 child = panel.transcript.get_first_child()
@@ -156,7 +156,7 @@ check(panel.copy_button.get_sensitive() and panel.save_button.get_sensitive(), '
 copied = panel.copy_all()
 check('What does my INCAR do?' in copied and 'ENCUT is 400 eV' in copied, copied)
 saved = panel.save_conversation()
-check(saved is not None and saved.parent == first/'p4vasp_ai' and 'ENCUT is 400 eV' in saved.read_text(encoding='utf-8'), saved)
+check(saved is not None and saved.parent == first/'p4vasp_ai'/'chats' and 'ENCUT is 400 eV' in saved.read_text(encoding='utf-8'), saved)
 check(str(saved) in panel.last_message, panel.last_message)
 screenshot(window, SHOTS/'ai_bubbles.png')
 
@@ -273,9 +273,10 @@ if scientific_python('ase') is not None:
                  text('Done.')]
     ask('Make a 2x2x2 supercell')
     check(panel.conversation.pending is not None and panel.card.get_visible(), 'card not shown')
-    check(panel.card_body.get_text().startswith('p4v supercell POSCAR 2 2 2 -o p4vasp_ai/POSCAR_222'), panel.card_body.get_text())
+    # 1.18.3: the supercell gets its own folder, p4vasp_ai/<formula>_222/POSCAR
+    check(panel.card_body.get_text().startswith('p4v supercell POSCAR 2 2 2 -o p4vasp_ai/') and '_222/POSCAR' in panel.card_body.get_text(), panel.card_body.get_text())
     check(panel.confirm_button.get_label() == tr('Run'), panel.confirm_button.get_label())
-    check(not (first/'p4vasp_ai'/'POSCAR_222').exists(), 'ran before confirming')
+    check(not list((first/'p4vasp_ai').glob('*_222')), 'ran before confirming')
     pump(.3)
     screenshot(window, SHOTS/'ai_tool_card.png')
     panel.confirm_button.emit('clicked')
@@ -283,7 +284,7 @@ if scientific_python('ase') is not None:
         pump(.05)
         if not panel.conversation.busy:
             break
-    check((first/'p4vasp_ai'/'POSCAR_222').is_file(), 'supercell not written')
+    check(next((first/'p4vasp_ai').glob('*_222/POSCAR'), None) is not None, 'supercell not written')
     check(panel.confirm_button.get_label() == tr('Run') or not panel.card.get_visible(), 'card state')
     # Generate input files: one card with INCAR, KPOINTS and the POTCAR order.
     script[:] = [calls(('analyze_structure', {})),

@@ -30,6 +30,12 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.18.3] - 2026-12-17
+
+### Changed / 变更
+- AI assistant: new files are organised one folder per system. A new structure is saved as `p4vasp_ai/<system>/POSCAR` (e.g. `p4vasp_ai/Pt_bulk/POSCAR`), its INCAR, KPOINTS and POTCAR go into that same folder so it is ready to run, pictures go beside the structure they show, and saved conversations go into `p4vasp_ai/chats`. Before, every file landed loose in `p4vasp_ai` and the inputs in folders such as `Pt_bulk_vasp_inputs_2`. Existing files are not moved.
+  AI 助手：新文件按体系分文件夹存放。新结构保存为 `p4vasp_ai/<体系>/POSCAR`（如 `p4vasp_ai/Pt_bulk/POSCAR`），INCAR、KPOINTS、POTCAR 放在同一文件夹中，可直接提交计算；图片放在所示结构旁边；保存的对话放在 `p4vasp_ai/chats`。以前所有文件都散放在 `p4vasp_ai`，输入文件放在 `Pt_bulk_vasp_inputs_2` 这类文件夹里。已有文件不会移动。
+
 ## [1.18.2] - 2026-12-17
 
 ### Fixed / 修复
