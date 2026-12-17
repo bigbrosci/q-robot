@@ -9,6 +9,8 @@ __pycache__/
 # Ignore local POTPAW libraries (do not commit large binary POTCAR files)
 # Matches directories like books/potpaw_PBE.64/ and books/potpaw_PBE.52/
 books/potpaw_PBE.*
+# Private POTCAR library kept only on local machines
+books/potcars/
 
 # If you keep a small index file, allow it explicitly (optional)
 # Uncomment to keep a lightweight index: data_potcars
