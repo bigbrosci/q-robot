@@ -80,6 +80,22 @@
 - 系统提示要求模型凡是这些数值都调用工具，并说明单位和定义。
 - 测试：`test/testAnalysisTools.py`（合成 vasprun.xml、DOSCAR、LOCPOT、OUTCAR；带中心和频率部分需要科学环境）。
 
+## 第 4 批（1.17.0）：更聪明的助手
+
+用户 2026-12-16 认为助手“很笨”，选择从系统提示和工具两方面改进（模型仍默认 Claude Haiku）。
+
+- 系统提示移到 `ai/prompt.py`（三个 provider 共用）：工具规则、工作方法（先看文件；“结束了吗/收敛了吗/为什么报错”先调用 `check_calculation`；多步任务先列计划、逐步检查；数值都来自工具；物理上可疑的结果要指出）和 VASP 常识（能量比较、ENCUT、展宽、收敛标准、k 点、优化算法、表面与偶极修正、磁性、DFT+U/vdW、电子步不收敛、频率、NEB、常见报错）。约 1500 token，Claude 有提示缓存。
+
+| 工具 | 作用 | 写文件 |
+|---|---|---|
+| `check_calculation` | 一次检查一个计算文件夹：是否结束、优化收敛或停在 NSW、达到 NELM 的离子步、最后能量和能量变化、最大力与 EDIFFG、OUTCAR 和作业输出中的 VASP 报错及建议；NEB 文件夹每个 image 一行 | 否 |
+| `search_vasp_file` | 在文本文件中查找文字（不区分大小写），给出行号、每处之后 0–60 行、最前或最后 40 处 | 否 |
+| `list_calculation_files`（改） | 列出全部文件和子文件夹，标出含 OUTCAR/OSZICAR 的子文件夹；POTCAR 只说明存在 | 否 |
+| `read_vasp_file`（改） | 计算文件夹及子文件夹中的任意文本文件（如 `01/OUTCAR`、`slurm-*.out`），长文件读开头或结尾 2 万字符，不把整个文件读进内存；POTCAR 和二进制文件拒绝 | 否 |
+
+- 代码：检查逻辑在 `ai/run_check.py`（标准库，逐行读取，不需 GTK/numpy；已知报错表 `KNOWN_ERRORS`）；文件工具在 `ai/tools.py`。界面不变（新工具在对话中显示为 “Used …”）。
+- 测试：`test/testAIRunCheck.py`（合成 OUTCAR/OSZICAR/作业输出）。未用真实 VASP 输出和真实模型对话验证。
+
 ## 之后的批次（计划，按用户需要调整）
 
 第 1 批让 AI 能打开任意功能，但还不能替用户在页面里填参数。之后把常用页面做成带参数的工具，逻辑放进共用模块，两版一起加：

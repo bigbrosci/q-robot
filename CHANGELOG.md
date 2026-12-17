@@ -30,6 +30,20 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.17.0] - 2026-12-16
+
+### Added / 新增
+- AI assistant works more like an experienced user: new instructions tell it to look at the files first, plan multi-step jobs and check each result, and give VASP know-how (comparing energies, ENCUT, smearing, k-points, slabs and dipole correction, magnetism, electronic convergence problems, frequencies, NEB, common errors). Same for Claude, DeepSeek/Qwen and Ollama.
+  AI 助手更像有经验的用户：新的系统提示要求先看文件、分步规划并逐步检查结果，并加入 VASP 常识（能量比较、ENCUT、展宽、k 点、表面与偶极修正、磁性、电子步不收敛、频率、NEB、常见报错）。Claude、DeepSeek/通义和 Ollama 共用。
+- New AI tool `check_calculation`: one call tells whether a run finished, whether the relaxation converged or stopped at NSW, which ionic steps hit NELM, the last energies and largest force against EDIFFG, VASP error messages in OUTCAR and the job logs (ZBRENT, EDDDAV, BRMIX, IBZKPT, time limit, out of memory, …) with a hint for each, and one line per NEB image.
+  新 AI 工具 `check_calculation`：一次检查计算是否结束、优化是否收敛或停在 NSW、哪些离子步达到 NELM、最后能量和最大力是否满足 EDIFFG、OUTCAR 和作业输出里的 VASP 报错（ZBRENT、EDDDAV、BRMIX、IBZKPT、超时、内存不足等）及处理建议，NEB 每个 image 一行。
+- New AI tool `search_vasp_file`: finds lines in OUTCAR, OSZICAR, vasprun.xml or a job log, with line numbers and the lines after each match (first or last matches).
+  新 AI 工具 `search_vasp_file`：在 OUTCAR、OSZICAR、vasprun.xml 或作业输出中查找文字，给出行号和其后若干行（最前或最后的匹配）。
+
+### Changed / 修改
+- The AI assistant can list subfolders and read any text file in the calculation folder and its subfolders (for example `01/OUTCAR` or `slurm-123.out`), the head or the tail of long files, without loading a large OUTCAR into memory. POTCAR and binary files are still never read.
+  AI 助手可以列出子文件夹，读取计算文件夹及子文件夹中的任意文本文件（如 `01/OUTCAR`、`slurm-123.out`），长文件可读开头或结尾，大 OUTCAR 不再整个读进内存。POTCAR 和二进制文件仍然不读。
+
 ## [1.16.12] - 2026-12-16
 
 ### Changed / 修改
