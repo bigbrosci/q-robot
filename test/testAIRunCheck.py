@@ -169,6 +169,7 @@ class GuardTests(Folder):
         self.assertEqual(listing['files'], [])
         self.assertEqual(listing['subfolders'], [{'name': 'p4vasp_ai', 'vasp_run': False}])
         self.assertIn('program folder', listing['note'])
+        self.assertIn('Building and writing still work', listing['note'])
         text, error = box.call('read_vasp_file', {'name': 'AGENTS.md'}, YES)
         self.assertTrue(error); self.assertIn('program folder', text)
         self.assertEqual(box.call('read_vasp_file', {'name': 'p4vasp_ai/TiO2.vasp'}, YES), ('POSCAR', False))
@@ -209,7 +210,8 @@ class PromptTests(unittest.TestCase):
         self.assertIs(PROVIDER_PROMPT, SYSTEM_PROMPT)
         for word in ('check_calculation', 'search_vasp_file', 'get_window_state', 'set_incar_tag',
                      'ISMEAR', 'EDIFFG', 'LDIPOL', "user's language", 'Never open a page',
-                     'Do not repeat a call', 'never substitute'):
+                     'Do not repeat a call', 'never substitute',
+                     'never refuse a build'):
             self.assertIn(word, SYSTEM_PROMPT)
         box = ToolBox(tempfile.gettempdir())
         names = {tool.name for tool in box.definitions()}
