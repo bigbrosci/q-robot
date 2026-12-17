@@ -13,6 +13,7 @@ never read (licensed pseudopotentials stay on the machine).
 """
 from dataclasses import dataclass
 import json
+import time
 import os
 from pathlib import Path
 from typing import Callable
@@ -22,6 +23,10 @@ AI_FOLDER = 'p4vasp_ai'  # new files from the assistant go here (user request 20
 OWN_PATHS = {'analyze_structure': (('input',), ()), 'write_vasp_inputs': (('structure',), ('directory',))}
 READABLE = ('INCAR', 'KPOINTS', 'POSCAR', 'CONTCAR', 'OUTCAR', 'OSZICAR', 'vasprun.xml')
 MAX_CHARS = 20000
+PROGRAM_NOTE = ('This folder is the p4vasp program folder, not a calculation folder: its program files are '
+                'hidden, and only the p4vasp_ai subfolder is shown. To look at a VASP run, ask the user to choose '
+                'the run\'s folder as the AI folder.')
+REPEAT_SECONDS = 600  # a repeated read-only call within this time gets the earlier result back
 MAX_ENTRIES = 200   # files and subfolders listed at most
 MAX_MATCHES = 40    # search results shown at most
 
@@ -51,6 +56,8 @@ class ToolBox:
     def __init__(self, folder, interface=None):
         self.folder = Path(folder).resolve()
         self.interface = interface
+        self.program = _is_program_folder(self.folder)  # 1.18.0: the p4vasp checkout itself
+        self.recent = {}    # (tool, arguments) -> result of read-only calls since the last file change
         self.written = []   # one list of new or changed files (relative paths) per file-changing tool run
         self.tools = {tool.name: tool for tool in (
             Tool('list_calculation_files',
@@ -149,6 +156,13 @@ class ToolBox:
         if extra or missing:
             return 'Invalid arguments (missing %s, unexpected %s).' % (sorted(missing), sorted(extra)), True
         arguments, new_folder = self.organize(name, arguments)
+        key = (name, json.dumps(arguments, sort_keys=True, default=str))
+        if name == 'open_interface_function':
+            self.recent.clear()  # the window changed
+        elif not tool.changes_files and time.monotonic()-self.recent.get(key, (-1e9, ''))[0] < REPEAT_SECONDS:
+            # 1.18.0: the same call again and again used up all the tool rounds
+            return ('Same call as a moment ago, and nothing has changed since: use that earlier result; do not '
+                    'call it again.\n' + self.recent[key][1]), False
         if tool.changes_files:
             try:  # a request that would fail (bad path, file exists) is refused before the card
                 self.describe(name, arguments) if tool.preview is not None else self.check_cli(name, arguments)
@@ -164,10 +178,13 @@ class ToolBox:
         except ToolError as error:
             return str(error), True
         if tool.changes_files:
+            self.recent.clear()
             paths = self.changed_since(before)
             if paths:  # the model is told, and the window shows them (Reply.written)
                 self.written.append(paths)
                 output = self.with_written(output, paths)
+        elif name != 'open_interface_function':
+            self.recent[key] = (time.monotonic(), output)
         return output, False
 
     def organize(self, name, arguments):
@@ -310,6 +327,8 @@ class ToolBox:
         path = (self.folder/name).resolve()
         if path != self.folder and self.folder not in path.parents:
             raise ToolError('Outside the calculation folder.')
+        if self.program and path != self.folder and (self.folder/AI_FOLDER) not in (path, *path.parents):
+            raise ToolError(PROGRAM_NOTE)
         if path.name.upper().startswith('POTCAR'):
             raise ToolError('POTCAR is never read (licensed pseudopotentials stay on this computer).')
         if folder:
@@ -330,7 +349,7 @@ class ToolBox:
         base = self._inside(directory, folder=True)
         files, folders, potcar = [], [], False
         for p in sorted(base.iterdir()):
-            if p.name.startswith('.'):
+            if p.name.startswith('.') or (self.program and base == self.folder and p.name != AI_FOLDER):
                 continue
             try:
                 if p.is_file():
@@ -347,6 +366,8 @@ class ToolBox:
                   'files': files[:MAX_ENTRIES], 'subfolders': folders[:MAX_ENTRIES]}
         if potcar:
             result['POTCAR'] = 'present (never read)'
+        if self.program:
+            result['note'] = PROGRAM_NOTE
         if len(files) > MAX_ENTRIES or len(folders) > MAX_ENTRIES:
             result['note'] = 'only the first %d files and subfolders are listed' % MAX_ENTRIES
         return json.dumps(result, ensure_ascii=False)
@@ -415,3 +436,12 @@ class ToolBox:
             kept.append('%s = %s' % (tag, value.strip()))
         path.write_text('\n'.join(kept)+'\n', encoding='utf-8')
         return 'INCAR updated: %s' % (('%s = %s' % (tag, value.strip())) if value.strip() else tag+' removed')
+
+
+def _is_program_folder(folder):
+    """True for the p4vasp checkout (or package) folder itself."""
+    try:
+        import p4vasp
+        return folder == Path(p4vasp.p4vasp_home).resolve()
+    except Exception:
+        return False

@@ -6,6 +6,7 @@ from p4vasp.gtk3 import Gtk, GLib
 from p4vasp.gtk3.file_dialogs import entry
 from p4vasp.gtk3.single_atom import InputFolderDialog
 from p4vasp.ase_bulk import CRYSTALS, BulkTask, parameters
+from p4vasp.bulk_geometry import TYPICAL_U
 
 
 def section(title, child, scroll=True):
@@ -275,8 +276,12 @@ class BulkPage(Gtk.Box):
         self.show_structure()
 
     def update_fields(self):
-        active = CRYSTALS[self.crystal.get_active_text()]
+        crystal = self.crystal.get_active_text()
+        active = CRYSTALS[crystal]
         for key, widget in self.fields.items(): widget.set_sensitive(key in active)
+        u = self.fields['u']  # 1.18.0: a typical u for the prototype, unless the user typed their own
+        if crystal in TYPICAL_U and u.get_text().strip() in ('',)+tuple(str(v) for v in TYPICAL_U.values()):
+            u.set_text(str(TYPICAL_U[crystal]))
 
     def changed(self, widget=None, origin='ase'):
         """A setting changed: clear the structure only if that section made it."""

@@ -17,9 +17,9 @@ def main(args=None):
     parser.add_argument('mode', choices=('primitive', 'orthorhombic', 'cubic'), help='cell type')
     parser.add_argument('--a', required=True, help='lattice parameter a in Å')
     parser.add_argument('--b', help='lattice parameter b in Å (orthorhombic prototype)')
-    parser.add_argument('--c', help='lattice parameter c in Å (hcp, bct, wurtzite, orthorhombic)')
+    parser.add_argument('--c', help='lattice parameter c in Å (hcp, bct, wurtzite, orthorhombic, rutile, anatase)')
     parser.add_argument('--alpha', help='rhombohedral angle in degrees')
-    parser.add_argument('--u', help='wurtzite internal coordinate')
+    parser.add_argument('--u', help='internal coordinate (wurtzite, rutile, anatase)')
     parser.add_argument('--repeat', nargs=3, default=(1, 1, 1), metavar=('N1', 'N2', 'N3'),
                         help='supercell repeats along the three cell vectors (default: 1 1 1)')
     parser.add_argument('-o', '--output', type=Path, required=True, help='new POSCAR path')

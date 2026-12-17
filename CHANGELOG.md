@@ -30,6 +30,20 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.18.0] - 2026-12-16
+
+### Added / 新增
+- Bulk builder (Edit › Builder, `p4v bulk` and the AI tool `build_bulk`): new prototypes `rutile` and `anatase` for MX2 compounds such as TiO2 and SnO2 (parameters a, c, u; primitive or conventional cell). Anatase could not be built before, and the AI assistant used a wrong prototype instead.
+  体相构建（Edit › Builder、`p4v bulk` 和 AI 工具 `build_bulk`）：新增 `rutile`（金红石）和 `anatase`（锐钛矿）原型，用于 TiO2、SnO2 等 MX2 化合物（参数 a、c、u；原胞或惯用晶胞）。之前无法构建锐钛矿，AI 助手会改用错误的原型。
+
+### Fixed / 修复
+- "No module named 'ase'" although the science environment was installed: p4vasp took a `.venv-science` without ASE (for example left by an earlier, unfinished install) before the conda environment that has ASE. It now uses the first environment that has the package, and the error names the Python that lacks ASE.
+  已安装科学环境却报 “No module named 'ase'”：p4vasp 先选了没有 ASE 的 `.venv-science`（例如早先未装完留下的），而没有用装有 ASE 的 conda 环境。现在选第一个装有所需软件包的环境，报错时说明是哪个 Python 缺 ASE。
+- AI assistant: it no longer opens other pages of the window to answer a question (for example "where are the outputs?"); it answers with file paths. It opens a page only when asked to open or show something.
+  AI 助手：回答问题时（如“结果在哪里”）不再跳转到窗口的其他页面，而是给出文件路径；只有用户要求打开或显示时才打开页面。
+- AI assistant: a repeated identical call gets the earlier result back with a note instead of using up the tool rounds; when it stops at the round limit it says you can type "continue". When the AI folder is the p4vasp program folder, p4vasp's own files are hidden and the assistant asks for the calculation folder.
+  AI 助手：重复相同的调用会直接返回先前的结果并提示，不再耗尽工具轮数；达到轮数上限时提示可输入 “continue” 继续。AI 文件夹是 p4vasp 程序文件夹时，隐藏 p4vasp 自身的文件，并请用户选择计算文件夹。
+
 ## [1.17.0] - 2026-12-16
 
 ### Added / 新增

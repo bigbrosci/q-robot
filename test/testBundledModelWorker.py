@@ -79,6 +79,29 @@ class BundledWorkerTest(unittest.TestCase):
                 shutil.rmtree(root/'.venv-science'); conda.unlink()
                 self.assertIsNone(scientific_python('ase'))                # stale pointer ignored
 
+    def test_environment_without_the_package_is_skipped(self):
+        """1.18.0: a half-built .venv-science without ASE no longer hides the conda environment."""
+        import p4vasp
+        from p4vasp.model_worker import scientific_python
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            broken = root/'.venv-science/bin/python'
+            broken.parent.mkdir(parents=True); broken.touch()
+            (root/'.venv-science/lib/python3.12/site-packages/numpy').mkdir(parents=True)
+            conda = root/'conda/envs/p4vasp/bin/python'
+            conda.parent.mkdir(parents=True); conda.touch()
+            (root/'conda/envs/p4vasp/lib/python3.12/site-packages/ase').mkdir(parents=True)
+            (root/'conda/envs/p4vasp/lib/python3.12/site-packages/pymatgen-2026.10.24.dist-info').mkdir()
+            (root/'.science-python').write_text(str(conda)+'\n')
+            with patch.object(p4vasp, 'p4vasp_home', folder), patch.dict(os.environ,
+                    {'P4VASP_ASE_PYTHON':'', 'P4VASP_SMILES_PYTHON':'',
+                     'P4VASP_PYMATGEN_PYTHON':'', 'P4VASP_SCIENCE_PYTHON':''}):
+                self.assertEqual(scientific_python('ase'), str(conda))
+                self.assertEqual(scientific_python('pymatgen'), str(conda))
+                self.assertEqual(scientific_python('smiles'), str(broken))   # nobody has RDKit: the first, as before
+                (root/'.venv-science/lib/python3.12/site-packages/ase').mkdir()
+                self.assertEqual(scientific_python('ase'), str(broken))      # the venv wins when it has ASE
+
     def test_source_environment_not_sanitized(self):
         with patch.object(sys,'frozen',False,create=True),patch.dict(os.environ,{'PYTHONPATH':'source-path'}):
             self.assertIsNone(bundled_worker())
