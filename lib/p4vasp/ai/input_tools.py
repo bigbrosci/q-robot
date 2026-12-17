@@ -130,7 +130,8 @@ PROPERTIES = {
                 'description': 'Gamma-centred grid, three integers (default: analyze_structure suggestion)'},
     'potcar': {'type': 'boolean', 'description': 'also assemble POTCAR from the local library (default true)'},
     'directory': {'type': 'string', 'description': 'folder for the inputs, relative to the calculation folder; '
-                                                   'created if new. Default: a new folder p4vasp_ai/<structure>_inputs. '
+                                                   'created if new. Default: beside a structure in its own p4vasp_ai/<system> folder, '
+                                                   'else a new p4vasp_ai/<system> folder. '
                                                    '"." writes beside the structure in the calculation folder '
                                                    '(only when the user asks for that)'},
 }

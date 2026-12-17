@@ -135,11 +135,11 @@ check('What does my INCAR do?' in copied and 'ENCUT is 400 eV' in copied and cop
 from p4vasp.gtk3 import Gdk
 check(Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text() == copied, 'clipboard')
 saved = page.save_conversation()
-check(saved is not None and saved.parent == first/'p4vasp_ai' and saved.suffix == '.md', saved)
+check(saved is not None and saved.parent == first/'p4vasp_ai'/'chats' and saved.suffix == '.md', saved)
 check(saved.read_text(encoding='utf-8') .count('ENCUT is 400 eV') == 1 and str(saved) in page.state.get_text(), page.state.get_text())
 again = page.save_conversation()
 check(again != saved and again.is_file(), 'second save overwrote the first')
-print('PASS bubbles on both sides, Copy all, Save conversation (p4vasp_ai/chat-*.md)')
+print('PASS bubbles on both sides, Copy all, Save conversation (p4vasp_ai/chats/chat-*.md)')
 
 script[:] = [calls(('set_incar_tag', {'tag': 'isif', 'value': '2', 'reason': 'slab: keep the cell'})), text('ISIF is now 2.')]
 ask('Make it a fixed-cell slab')

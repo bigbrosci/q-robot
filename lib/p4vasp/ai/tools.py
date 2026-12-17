@@ -18,7 +18,7 @@ import os
 from pathlib import Path
 from typing import Callable
 
-AI_FOLDER = 'p4vasp_ai'  # new files from the assistant go here (user request 2026-12-15)
+from p4vasp.ai.layout import AI_FOLDER  # new files from the assistant go here (user request 2026-12-15)
 # Path arguments of the tools that are not command-line tools: (inputs, outputs).
 OWN_PATHS = {'analyze_structure': (('input',), ()), 'write_vasp_inputs': (('structure',), ('directory',))}
 READABLE = ('INCAR', 'KPOINTS', 'POSCAR', 'CONTCAR', 'OUTCAR', 'OSZICAR', 'vasprun.xml')
@@ -59,6 +59,7 @@ class ToolBox:
         self.interface = interface
         self.program = _is_program_folder(self.folder)  # 1.18.0: the p4vasp checkout itself
         self.recent = {}    # (tool, arguments) -> result of read-only calls since the last file change
+        self.made = {}      # bare output name the model gave -> where the file went (1.18.3)
         self.written = []   # one list of new or changed files (relative paths) per file-changing tool run
         self.tools = {tool.name: tool for tool in (
             Tool('list_calculation_files',
@@ -156,7 +157,7 @@ class ToolBox:
         missing = set(tool.input_schema['required'])-set(arguments)
         if extra or missing:
             return 'Invalid arguments (missing %s, unexpected %s).' % (sorted(missing), sorted(extra)), True
-        arguments, new_folder = self.organize(name, arguments)
+        arguments, new_folders = self.organize(name, arguments)
         key = (name, json.dumps(arguments, sort_keys=True, default=str))
         if name == 'open_interface_function':
             self.recent.clear()  # the window changed
@@ -171,8 +172,8 @@ class ToolBox:
                 return str(error), True
             if not confirm(tool, arguments):
                 return 'The user declined this change. Do not retry it unless they ask.', False
-            if new_folder:
-                (self.folder/AI_FOLDER).mkdir(exist_ok=True)
+            for new in new_folders:  # only once the user has confirmed
+                (self.folder/new).mkdir(parents=True, exist_ok=True)
             before = self.snapshot()
         try:
             output = tool.run(**arguments)
@@ -189,24 +190,27 @@ class ToolBox:
         return output, False
 
     def organize(self, name, arguments):
-        """New files go into the p4vasp_ai subfolder: a bare output name (no folder) is moved there, and
-        write_vasp_inputs without a folder writes to p4vasp_ai/<structure>_inputs ('.' keeps the calculation folder).  A bare input name that is
-        not in the calculation folder but in p4vasp_ai is read from there.  Returns (arguments, uses_folder)."""
-        from p4vasp.ai import cli_tools
+        """Where new files go (1.18.3, ai/layout.py): one folder per system in p4vasp_ai.  A new structure
+        becomes p4vasp_ai/<system>/POSCAR, write_vasp_inputs without a folder writes beside a structure
+        that is already in its own system folder (else a new one; '.' keeps the calculation folder),
+        pictures and POTCAR go beside the structure they read, and other bare output names go into
+        p4vasp_ai.  A bare input name is also looked up in p4vasp_ai and among the files this assistant
+        made (the model often reuses the name it gave).  Returns (arguments, folders to create)."""
+        from p4vasp.ai import cli_tools, layout
         if name in cli_tools.SPECS:
             inputs, outputs = cli_tools.SPECS[name][4], cli_tools.SPECS[name][5]
         else:
             inputs, outputs = OWN_PATHS.get(name, ((), ()))
         if not inputs and not outputs:
-            return arguments, False
-        arguments, uses = dict(arguments), False
-
-        def bare(value):
-            return isinstance(value, str) and value.strip() not in ('', '.') and not any(c in value for c in '/\\')
+            return arguments, []
+        arguments, folders = dict(arguments), []
 
         def found(value):
-            if bare(value) and not (self.folder/value).exists() and (self.folder/AI_FOLDER/value).exists():
-                return AI_FOLDER+'/'+value
+            if layout.is_bare(value) and not (self.folder/value).exists():
+                if value in self.made and (self.folder/self.made[value]).exists():
+                    return self.made[value]
+                if (self.folder/AI_FOLDER/value).exists():
+                    return AI_FOLDER+'/'+value
             return value
         for key in inputs:
             value = arguments.get(key)
@@ -214,18 +218,25 @@ class ToolBox:
             if value is None:
                 del arguments[key]
         if name == 'write_vasp_inputs' and not str(arguments.get('directory', '')).strip():
-            stem = Path(arguments.get('structure') or 'POSCAR').name.replace('.', '_')
-            target, n = '%s/%s_inputs' % (AI_FOLDER, stem), 1
-            while (self.folder/target).exists():
-                n += 1
-                target = '%s/%s_inputs_%d' % (AI_FOLDER, stem, n)
-            arguments['directory'] = target
-            return arguments, True
+            arguments['directory'] = layout.inputs_directory(self.folder, arguments.get('structure') or 'POSCAR')
+            return arguments, [AI_FOLDER]
+        source = next((arguments.get(k) for k in inputs if isinstance(arguments.get(k), str)), None)
         for key in outputs:
-            if bare(arguments.get(key)):
-                arguments[key] = AI_FOLDER+'/'+arguments[key].strip()
-                uses = True
-        return arguments, uses
+            given = layout.bare_or_ai_root(arguments.get(key))
+            if given is None:
+                continue
+            if name in layout.STRUCTURE_TOOLS:
+                target = layout.structure_output(name, arguments, self.folder, given, source)
+            elif name in layout.BESIDE_TOOLS:
+                read = arguments.get(layout.BESIDE_TOOLS[name][0]) or ('POSCAR' if name == 'write_potcar' else None)
+                base = layout.system_folder_of(self.folder, read)
+                target = '%s/%s' % (base or AI_FOLDER, given)
+            else:
+                target = AI_FOLDER+'/'+given
+            arguments[key] = target
+            self.made[given] = target
+            folders.append(target.rsplit('/', 1)[0])  # a new folder output (extract_inputs) is made by the tool
+        return arguments, folders
 
     def with_written(self, output, paths):
         """Add the folder and the written files to a tool result (a key in a JSON result, else a line)."""

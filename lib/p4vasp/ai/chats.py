@@ -84,14 +84,15 @@ def transcript(conversation, model='', tr=lambda text: text, when=None):
 
 
 def save(conversation, model='', tr=lambda text: text, when=None):
-    """Write the conversation to <folder>/p4vasp_ai/chat-YYYYMMDD-HHMMSS.md (never overwrites); returns the path."""
+    """Write the conversation to <folder>/p4vasp_ai/chats/chat-YYYYMMDD-HHMMSS.md (never overwrites); returns
+    the path.  1.18.3: chats have their own folder, apart from the structures."""
     import datetime
     from pathlib import Path
-    from p4vasp.ai.tools import AI_FOLDER
+    from p4vasp.ai.layout import AI_FOLDER, CHAT_FOLDER
     when = when or datetime.datetime.now()
     if not conversation.folder:
         raise OSError('No calculation folder.')
-    target = Path(conversation.folder)/AI_FOLDER
+    target = Path(conversation.folder)/AI_FOLDER/CHAT_FOLDER
     target.mkdir(parents=True, exist_ok=True)
     stem, n = 'chat-' + when.strftime('%Y%m%d-%H%M%S'), 1
     path = target/(stem + '.md')

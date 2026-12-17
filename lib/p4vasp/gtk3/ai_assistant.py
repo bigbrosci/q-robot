@@ -218,7 +218,7 @@ class AssistantPage(Gtk.Box):
         self.copy_button.set_tooltip_text('Copy the whole conversation')
         self.copy_button.connect('clicked', lambda *_: self.copy_all())
         self.save_button = labelled('Save conversation', 'document-save-symbolic')
-        self.save_button.set_tooltip_text('Save the whole conversation as a file in the p4vasp_ai folder')
+        self.save_button.set_tooltip_text('Save the whole conversation as a file in the p4vasp_ai/chats folder')
         self.save_button.connect('clicked', lambda *_: self.save_conversation())
         chats.pack_start(self.delete_button, False, False, 0)
         chats.pack_start(self.copy_button, False, False, 0)
@@ -571,7 +571,7 @@ class AssistantPage(Gtk.Box):
         return text
 
     def save_conversation(self):
-        """Save the whole conversation as Markdown in <folder>/p4vasp_ai/ (never overwrites)."""
+        """Save the whole conversation as Markdown in <folder>/p4vasp_ai/chats/ (never overwrites)."""
         from p4vasp.ai.chats import save
         if self.conversation is None or not self.conversation.entries:
             return None

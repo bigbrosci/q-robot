@@ -154,9 +154,10 @@ script[:] = [calls(('make_supercell', {'input': 'POSCAR', 'nx': 2, 'ny': 2, 'nz'
              text('Done: POSCAR_222.')]
 ask('Make a 2x2x2 supercell')
 check(page.conversation.pending is not None and page.card.get_visible(), 'card not shown %s %s' % (page.conversation.busy, page.conversation.entries[-3:]))
-check(page.card_body.get_text().startswith('p4v supercell POSCAR 2 2 2 -o p4vasp_ai/POSCAR_222'), page.card_body.get_text())
+# 1.18.3: the supercell gets its own folder, p4vasp_ai/<formula>_222/POSCAR
+check(page.card_body.get_text().startswith('p4v supercell POSCAR 2 2 2 -o p4vasp_ai/') and '_222/POSCAR' in page.card_body.get_text(), page.card_body.get_text())
 check(page.confirm_button.get_label() == 'Run', page.confirm_button.get_label())
-check(not (first/'p4vasp_ai'/'POSCAR_222').exists(), 'ran before confirming')
+check(not list((first/'p4vasp_ai').glob('*_222')), 'ran before confirming')
 if os.environ.get('P4VASP_TEST_SHOT'):
     pump(.5)
     from p4vasp.gtk3 import Gdk
@@ -165,8 +166,9 @@ if os.environ.get('P4VASP_TEST_SHOT'):
         os.environ['P4VASP_TEST_SHOT'], 'png', [], [])
 page.confirm_button.clicked()
 pump(60, until=lambda: not page.conversation.busy)
-check((first/'p4vasp_ai'/'POSCAR_222').is_file(), 'supercell not written')
-check('8' in (first/'p4vasp_ai'/'POSCAR_222').read_text().splitlines()[6], (first/'p4vasp_ai'/'POSCAR_222').read_text())
+cell = next((first/'p4vasp_ai').glob('*_222/POSCAR'), None)
+check(cell is not None and cell.is_file(), 'supercell not written')
+check('8' in cell.read_text().splitlines()[6], cell.read_text())
 result = [m['content'] for m in seen[-1]['messages'] if m['role'] == 'tool'][-1]
 check('"ok": true' in result, result)
 check(any(k == 'note' and 'You applied: p4v supercell' in t for k, t in page.conversation.entries), page.conversation.entries)
