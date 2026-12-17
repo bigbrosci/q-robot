@@ -4,6 +4,7 @@ Each calculation folder has a list of conversations (FolderChats); ``current`` i
 the panel shows. A conversation holds its assistant (made on the first question), the
 lines the panel shows and a change waiting for the user's confirmation.
 """
+import os
 
 
 class Conversation:
@@ -103,3 +104,23 @@ def save(conversation, model='', tr=lambda text: text, when=None):
         except FileExistsError:
             n += 1
             path = target/('%s-%d.md' % (stem, n))
+
+
+def chat_folder(folder, last):
+    """The folder whose conversations to show for the current system's folder.
+
+    1.18.1 (user request): a structure opened from the assistant's own output folder (p4vasp_ai and
+    its subfolders) or from a direct subfolder of the folder in use (an NEB image 01/) keeps the
+    conversation going instead of starting an empty one.  Other folders have their own
+    conversations, as before.
+    """
+    if not (folder and last) or folder == last or not os.path.isdir(last):
+        return folder
+    try:
+        relative = os.path.relpath(os.path.realpath(folder), os.path.realpath(last))
+    except ValueError:  # different drives on Windows
+        return folder
+    parts = relative.split(os.sep)
+    if parts[0] in ('.', '..') or not (parts[0] == 'p4vasp_ai' or len(parts) == 1):
+        return folder
+    return last

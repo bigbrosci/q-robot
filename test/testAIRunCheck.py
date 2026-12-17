@@ -186,6 +186,24 @@ class GuardTests(Folder):
         self.assertEqual(box.call('read_vasp_file', {'name': 'INCAR'}, YES)[0], 'changed')
 
 
+class ChatFolderTests(unittest.TestCase):
+    """1.18.1: opening the assistant's own output keeps the conversation."""
+    def test_chat_folder(self):
+        import os
+        from p4vasp.ai.chats import chat_folder
+        with tempfile.TemporaryDirectory() as root:
+            calc = os.path.join(root, 'calc')
+            for sub in ('p4vasp_ai/x', '01/deep'):
+                os.makedirs(os.path.join(calc, sub))
+            os.makedirs(os.path.join(root, 'other'))
+            for folder, expected in [(os.path.join(calc, 'p4vasp_ai'), calc), (os.path.join(calc, 'p4vasp_ai', 'x'), calc),
+                                     (os.path.join(calc, '01'), calc), (os.path.join(calc, '01', 'deep'), None),
+                                     (os.path.join(root, 'other'), None), (root, None), (calc, calc)]:
+                self.assertEqual(chat_folder(folder, calc), expected or folder, folder)
+            self.assertEqual(chat_folder(calc, None), calc)
+            self.assertIsNone(chat_folder(None, calc))
+
+
 class PromptTests(unittest.TestCase):
     def test_prompt_shared_and_mentions_tools(self):
         self.assertIs(PROVIDER_PROMPT, SYSTEM_PROMPT)
