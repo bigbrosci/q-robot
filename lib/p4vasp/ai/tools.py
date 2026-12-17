@@ -22,6 +22,8 @@ AI_FOLDER = 'p4vasp_ai'  # new files from the assistant go here (user request 20
 OWN_PATHS = {'analyze_structure': (('input',), ()), 'write_vasp_inputs': (('structure',), ('directory',))}
 READABLE = ('INCAR', 'KPOINTS', 'POSCAR', 'CONTCAR', 'OUTCAR', 'OSZICAR', 'vasprun.xml')
 MAX_CHARS = 20000
+MAX_ENTRIES = 200   # files and subfolders listed at most
+MAX_MATCHES = 40    # search results shown at most
 
 
 class ToolError(Exception):
@@ -52,13 +54,37 @@ class ToolBox:
         self.written = []   # one list of new or changed files (relative paths) per file-changing tool run
         self.tools = {tool.name: tool for tool in (
             Tool('list_calculation_files',
-                 'List the VASP files in the open calculation folder (names and sizes).',
-                 _schema({}, ()), self.list_files),
+                 'List the files and subfolders of the calculation folder (or one of its subfolders): '
+                 'names, sizes, and which subfolders hold a VASP run (OUTCAR/OSZICAR). Call this first '
+                 'to see what there is, including job output logs (vasp.out, slurm-*.out).',
+                 _schema({'directory': {'type': 'string', 'description': 'subfolder; default the calculation folder'}}, ()),
+                 self.list_files),
             Tool('read_vasp_file',
-                 'Read a VASP text file from the calculation folder. Long files return their '
-                 'last part. POTCAR cannot be read.',
-                 _schema({'name': {'type': 'string', 'enum': list(READABLE)}}, ('name',)),
+                 'Read a text file of the calculation folder or its subfolders (INCAR, POSCAR, CONTCAR, '
+                 'KPOINTS, OSZICAR, OUTCAR, vasprun.xml, job logs, e.g. "01/OUTCAR"). Long files return '
+                 'their last part (part "tail", default) or first part ("head"); to find something in a '
+                 'long file use search_vasp_file. POTCAR and binary files cannot be read.',
+                 _schema({'name': {'type': 'string', 'description': 'file name or path relative to the folder'},
+                          'part': {'type': 'string', 'enum': ['tail', 'head']}}, ('name',)),
                  self.read_file),
+            Tool('search_vasp_file',
+                 'Find lines in a text file (OUTCAR, OSZICAR, vasprun.xml, a job log) that contain the text, '
+                 'with line numbers and optionally the lines after each match, e.g. "TOTAL-FORCE" with 40 '
+                 'lines after, "magnetization", "E-fermi", "WARNING", "free  energy   TOTEN". Case-insensitive. Read only.',
+                 _schema({'name': {'type': 'string', 'description': 'file name or path relative to the folder'},
+                          'text': {'type': 'string', 'description': 'text to find (plain text, not a regular expression)'},
+                          'after': {'type': 'integer', 'description': 'lines to show after each match, 0-60 (default 0)'},
+                          'last': {'type': 'boolean', 'description': 'true: return the last matches instead of the first'}},
+                         ('name', 'text')),
+                 self.search_file),
+            Tool('check_calculation',
+                 'Check a VASP run folder in one step: finished or stopped, ionic steps and NSW, electronic '
+                 'steps per ionic step and steps that hit NELM, last energies and energy change, largest force '
+                 'against EDIFFG, VASP error messages in OUTCAR and the job logs with a hint for each, and one '
+                 'line per image for an NEB folder. Use it first for "did it finish", "is it converged" or '
+                 '"why did it fail". Read only.',
+                 _schema({'directory': {'type': 'string', 'description': 'run folder; default the calculation folder'}}, ()),
+                 self.check_calculation),
             Tool('set_incar_tag',
                  'Set one INCAR tag to a value, or remove it with an empty value. The user '
                  'is asked to confirm before INCAR changes.',
@@ -278,19 +304,103 @@ class ToolBox:
             raise ToolError('Outside the calculation folder.')
         return path
 
-    def list_files(self):
-        rows = [{'name': p.name, 'bytes': p.stat().st_size}
-                for p in sorted(self.folder.iterdir()) if p.is_file() and p.name in READABLE]
-        return json.dumps({'folder': self.folder.name, 'files': rows})
-
-    def read_file(self, name):
-        path = self._path(name)
-        if not path.is_file():
+    def _inside(self, name, folder=False):
+        """A file (or folder) of the calculation folder or its subfolders; never POTCAR."""
+        name = str(name or '.').strip() or '.'
+        path = (self.folder/name).resolve()
+        if path != self.folder and self.folder not in path.parents:
+            raise ToolError('Outside the calculation folder.')
+        if path.name.upper().startswith('POTCAR'):
+            raise ToolError('POTCAR is never read (licensed pseudopotentials stay on this computer).')
+        if folder:
+            if not path.is_dir():
+                raise ToolError('%s is not a folder.' % name)
+        elif not path.is_file():
             raise ToolError('%s does not exist in this folder.' % name)
-        text = path.read_text(encoding='utf-8', errors='replace')
-        if len(text) > MAX_CHARS:
-            text = '[first %d characters omitted]\n' % (len(text)-MAX_CHARS) + text[-MAX_CHARS:]
-        return text
+        return path
+
+    def _text_file(self, name):
+        path = self._inside(name)
+        with path.open('rb') as handle:
+            if b'\0' in handle.read(8192):
+                raise ToolError('%s is a binary file; it cannot be read as text.' % name)
+        return path
+
+    def list_files(self, directory='.'):
+        base = self._inside(directory, folder=True)
+        files, folders, potcar = [], [], False
+        for p in sorted(base.iterdir()):
+            if p.name.startswith('.'):
+                continue
+            try:
+                if p.is_file():
+                    if p.name.upper().startswith('POTCAR'):
+                        potcar = True
+                        continue
+                    files.append({'name': p.name, 'bytes': p.stat().st_size})
+                elif p.is_dir():
+                    run = any((p/f).is_file() for f in ('OUTCAR', 'OSZICAR'))
+                    folders.append({'name': p.name, 'vasp_run': run})
+            except OSError:
+                pass
+        result = {'folder': os.path.relpath(base, self.folder).replace(os.sep, '/'),
+                  'files': files[:MAX_ENTRIES], 'subfolders': folders[:MAX_ENTRIES]}
+        if potcar:
+            result['POTCAR'] = 'present (never read)'
+        if len(files) > MAX_ENTRIES or len(folders) > MAX_ENTRIES:
+            result['note'] = 'only the first %d files and subfolders are listed' % MAX_ENTRIES
+        return json.dumps(result, ensure_ascii=False)
+
+    def read_file(self, name, part='tail'):
+        path = self._text_file(name)
+        size = path.stat().st_size
+        with path.open('rb') as handle:
+            if size <= MAX_CHARS:
+                return handle.read().decode('utf-8', errors='replace')
+            if part == 'head':
+                text = handle.read(MAX_CHARS).decode('utf-8', errors='replace')
+                return text + '\n[file continues: %d more bytes; use part "tail" or search_vasp_file]' % (size-MAX_CHARS)
+            handle.seek(size-MAX_CHARS)
+            text = handle.read().decode('utf-8', errors='replace')
+        return '[first %d bytes omitted; use part "head" or search_vasp_file]\n' % (size-MAX_CHARS) + text
+
+    def search_file(self, name, text, after=0, last=False):
+        path = self._text_file(name)
+        needle = str(text).lower()
+        if not needle.strip():
+            raise ToolError('Give the text to find.')
+        after = max(0, min(int(after or 0), 60))
+        matches, total, tail = [], 0, 0
+        with path.open(encoding='utf-8', errors='replace') as handle:
+            for number, line in enumerate(handle, 1):
+                if tail:  # lines after the previous match
+                    matches[-1].append('%d: %s' % (number, line.rstrip()))
+                    tail -= 1
+                    continue
+                if needle in line.lower():
+                    total += 1
+                    if last or len(matches) < MAX_MATCHES:
+                        matches.append(['%d: %s' % (number, line.rstrip())])
+                        tail = after
+                        if len(matches) > MAX_MATCHES:
+                            matches.pop(0)
+        lines = [row for match in matches for row in match]
+        out = '\n'.join(lines)
+        if len(out) > MAX_CHARS:
+            out = (out[-MAX_CHARS:] if last else out[:MAX_CHARS]) + '\n[cut to %d characters]' % MAX_CHARS
+        shown = len(matches)
+        head = '%d matching lines in %s' % (total, name)
+        if total > shown:
+            head += '; showing the %s %d' % ('last' if last else 'first', shown)
+        return head + ('\n' + out if out else '')
+
+    def check_calculation(self, directory='.'):
+        from p4vasp.ai import run_check
+        self._inside(directory, folder=True)
+        try:
+            return json.dumps(run_check.check(self.folder, directory), ensure_ascii=False)
+        except (ValueError, OSError) as error:
+            raise ToolError(str(error)) from None
 
     def set_incar_tag(self, tag, value, reason):
         tag = tag.strip().upper()

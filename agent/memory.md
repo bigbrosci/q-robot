@@ -1,6 +1,11 @@
 # p4vasp maintenance memory
 
-Last updated: 2026-12-15 (1.8.0: AI tools batch 3, p4v analyze + 7 analysis/plot tools; 1.7.1: Windows package runs the cloud AI assistant and EMT pre-relax through the model worker; 1.7.0: Windows package one-click update, package_update.py, GitHub only; 1.6.0: new-version check, update_check.py; 1.5.0: AI "generate input files" tools; 1.4.0: AI assistant tools batch 1, doc/ai-tools-zh.md; 1.3.1: install/install-ai.sh for the cloud AI assistant on Linux/macOS, see update_2026_12_15.md; 1.3.0: all remaining V2-only functions in 1.x; 1.2.0: work function and k-point band path from V2; 1.1.1: fix for crashes after reading several vasprun.xml files; 1.1.0: interface language; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+Last updated: 2026-12-16 (1.17.0: smarter AI assistant, ai/prompt.py system prompt with VASP know-how, ai/run_check.py, tools check_calculation and search_vasp_file, read any text file in subfolders; 1.9.0-1.16.12 see CHANGELOG and update_2026_12_15/16.md; 1.8.0: AI tools batch 3, p4v analyze + 7 analysis/plot tools; 1.7.1: Windows package runs the cloud AI assistant and EMT pre-relax through the model worker; 1.7.0: Windows package one-click update, package_update.py, GitHub only; 1.6.0: new-version check, update_check.py; 1.5.0: AI "generate input files" tools; 1.4.0: AI assistant tools batch 1, doc/ai-tools-zh.md; 1.3.1: install/install-ai.sh for the cloud AI assistant on Linux/macOS, see update_2026_12_15.md; 1.3.0: all remaining V2-only functions in 1.x; 1.2.0: work function and k-point band path from V2; 1.1.1: fix for crashes after reading several vasprun.xml files; 1.1.0: interface language; see update_2026_12_14.md). This is a repository navigation and handoff document. Verify the current source and Git state before acting; historical test results are not current guarantees.
+
+## 1.17.0（2026-12-16）：更聪明的 AI 助手
+
+- 用户嫌助手笨，选定改进系统提示和工具（不换模型，Claude 仍只有 Haiku）。系统提示在 `lib/p4vasp/ai/prompt.py`；运行检查 `ai/run_check.py`（`KNOWN_ERRORS` 报错表）；新工具 `check_calculation`、`search_vasp_file`，`read_vasp_file` 可读子文件夹任意文本文件。见 `doc/ai-tools-zh.md` 第 4 批、更新记录 12-16。
+- 未验证：真实 VASP 输出、真实模型对话、GTK 界面测试（本次云端无 PyGObject）。下一步等用户试用反馈。
 
 ## 1.8.0（2026-12-15）：AI 工具第 3 批：分析与出图
 
