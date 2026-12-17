@@ -25,26 +25,26 @@ Open your shell profile file in a text editor and add the following lines:
 # >>> q-robot settings >>>
 export QHOME="/path/to/installation"
 export ROBOT=$QHOME/qrob
-export PATH=$PATH:$ROBOT/actions:$ROBOT/friends/vtstscripts-1040
+export PATH=$PATH:$ROBOT/actions_py:$ROBOT/actions_bash:$ROBOT/friends/vtstscripts-1040
 export PYTHONPATH=$PYTHONPATH:$ROBOT/brain
 # <<< q-robot settings <<<
 ```
-Replace `/path/to/installation` with your actual installation path (e.g., `/home/username/Dropbox/bin` if you installed to `/home/username/Dropbox/bin/qrob`).
+Replace `/path/to/installation` with the folder that contains your `qrob` checkout (e.g., `$HOME/bin` if you cloned into `$HOME/bin/qrob`).
 
-**Example for `/home/qli/Dropbox/bin/qrob`:**
+**Example for `$HOME/bin/qrob`:**
 
 ```bash
 # >>> q-robot settings >>>
-export QHOME="/home/qli/Dropbox/bin"
+export QHOME="$HOME/bin"
 export ROBOT=$QHOME/qrob
-export PATH=$PATH:$ROBOT/actions:$ROBOT/friends/vtstscripts-1040
+export PATH=$PATH:$ROBOT/actions_py:$ROBOT/actions_bash:$ROBOT/friends/vtstscripts-1040
 export PYTHONPATH=$PYTHONPATH:$ROBOT/brain
 # <<< q-robot settings <<<
 ```
 
 ```bash
-cat /path/to/qrob/manual/bashrc >> ~/.bashrc  # for Linux Bash
-cat /path/to/qrob/manual/zshrc >> ~/.zshrc    # for macOS Zsh 
+cat /path/to/qrob/install/bashrc >> ~/.bashrc  # for Linux Bash
+cat /path/to/qrob/install/zshrc >> ~/.zshrc    # for macOS Zsh 
 ```
 
 
@@ -66,7 +66,7 @@ q-robot has a Python environment configuration file. You can create a conda or m
 The environment file should be located at:
 
 ```
-/path/to/qrob/manual/qrob_env.yml
+/path/to/qrob/install/qrob_env.yml
 ```
 
 ### Create the Environment
@@ -74,7 +74,7 @@ The environment file should be located at:
 **Using Conda:**
 
 ```bash
-conda env create -f ~/Dropbox/bin/qrob/manual/qrob_env.yml
+conda env create -f /path/to/qrob/install/qrob_env.yml
 ```
 
 This will create a conda environment named `qrob` with all required dependencies.

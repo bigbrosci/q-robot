@@ -1,5 +1,4 @@
 /brain/mkm.py
-/actions/hold 
 
 # Python cache and virtual environments
 __pycache__/
@@ -13,7 +12,6 @@ books/potpaw_PBE.*
 
 # If you keep a small index file, allow it explicitly (optional)
 # Uncomment to keep a lightweight index: data_potcars
-#!/bin/sh
 # keep data_potcars if needed
 # !books/potpaw_PBE.*/data_potcars
 
@@ -24,3 +22,6 @@ books/potpaw_PBE.*
 # macOS metadata and local job-record cache
 .DS_Store
 reports/
+
+# Local log from the nightly auto-update (git pull) job
+.update-log.txt
