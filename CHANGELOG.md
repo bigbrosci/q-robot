@@ -30,6 +30,12 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.18.2] - 2026-12-17
+
+### Fixed / 修复
+- AI assistant: with the p4vasp program folder as its folder it refused to build structures ("I can't write into it") and asked for an AI folder that cannot be chosen. It now builds as asked (new files go into `p4vasp_ai`); to look at an existing run, open one of its files with File › Open.
+  AI 助手：当前文件夹是 p4vasp 程序文件夹时，它会拒绝构建结构（“不能写入”），并要求选择一个并不存在的 AI 文件夹。现在照常构建（新文件放在 `p4vasp_ai`）；要查看已有计算，用 File › Open 打开该计算中的一个文件。
+
 ## [1.18.1] - 2026-12-17
 
 ### Fixed / 修复

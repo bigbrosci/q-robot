@@ -23,9 +23,10 @@ AI_FOLDER = 'p4vasp_ai'  # new files from the assistant go here (user request 20
 OWN_PATHS = {'analyze_structure': (('input',), ()), 'write_vasp_inputs': (('structure',), ('directory',))}
 READABLE = ('INCAR', 'KPOINTS', 'POSCAR', 'CONTCAR', 'OUTCAR', 'OSZICAR', 'vasprun.xml')
 MAX_CHARS = 20000
-PROGRAM_NOTE = ('This folder is the p4vasp program folder, not a calculation folder: its program files are '
-                'hidden, and only the p4vasp_ai subfolder is shown. To look at a VASP run, ask the user to choose '
-                'the run\'s folder as the AI folder.')
+PROGRAM_NOTE = ('This is the p4vasp program folder: its program files are hidden and only the p4vasp_ai '
+                'subfolder is shown. Building and writing still work here: new files go into p4vasp_ai, so do '
+                'what the user asked. Only to look at an existing VASP run, ask the user to open one of its files '
+                'with File > Open; the assistant then works in that run\'s folder.')
 REPEAT_SECONDS = 600  # a repeated read-only call within this time gets the earlier result back
 MAX_ENTRIES = 200   # files and subfolders listed at most
 MAX_MATCHES = 40    # search results shown at most
