@@ -30,6 +30,14 @@ Steps for each update / 每次更新的步骤:
 Several changes made together in one update share one version; use the highest bump among them.
 同一次更新包含多项改动时只升一次，按其中最高的级别。
 
+## [1.18.1] - 2026-12-17
+
+### Fixed / 修复
+- AI chat: opening a structure the assistant made (in `p4vasp_ai/`) or one from a direct subfolder (an NEB image) showed an empty chat, because each folder has its own conversations. The conversation in use now carries on; other folders still have their own.
+  AI chat：打开助手生成的结构（在 `p4vasp_ai/` 中）或直接子文件夹中的结构（如 NEB image）时，聊天变成空白，因为每个文件夹有自己的对话。现在继续当前对话；其他文件夹仍各有自己的对话。
+- File › Open (or dropping a file on the window) while the AI chat page is shown now shows the structure. The AI chat button brings the conversation back.
+  在 AI chat 页面时用 File › Open 打开文件（或把文件拖到窗口上），现在会切换到结构视图；点 AI chat 按钮即可回到原来的对话。
+
 ## [1.18.0] - 2026-12-16
 
 ### Added / 新增

@@ -157,6 +157,7 @@ class Bubble(Gtk.Box):
 
 
 STORE = {}                  # calculation folder -> FolderChats, kept while p4vasp runs
+LAST_FOLDER = [None]        # folder of the conversation shown last (1.18.1)
 PAGES = weakref.WeakSet()   # open assistant pages (a closed sidebar page is rebuilt on return)
 
 
@@ -455,7 +456,11 @@ class AssistantPage(Gtk.Box):
             folder = self.folder_source() if self.folder_source else None
         except Exception:
             folder = None
-        return folder if folder and os.path.isdir(folder) else None
+        from p4vasp.ai.chats import chat_folder
+        folder = chat_folder(folder if folder and os.path.isdir(folder) else None, LAST_FOLDER[0])
+        if folder:
+            LAST_FOLDER[0] = folder
+        return folder
 
     def refresh(self):
         """System or settings changed: show the folder's conversation and the state line."""

@@ -346,7 +346,7 @@ class Frame(SystemListListener):
             from p4vasp.gtk3 import Gdk
             reload_item.add_accelerator("activate",self.accel_group,Gdk.KEY_F5,0,gtk.AccelFlags.VISIBLE)
         from p4vasp.gtk3.file_drop import enable_file_drop
-        enable_file_drop(w,self.openDroppedPaths)
+        enable_file_drop(w,self.openDroppedPathsByUser)
 
 
 #    self.createAppletTree()
@@ -618,11 +618,28 @@ class Frame(SystemListListener):
         self.last_system_path=path
         try:
             systemlist().activate(getSystem(path))
+            self.showOpenedStructure()
         except Exception as error:
             traceback.print_exc()
             msg().error("Can not load selected system: %s"%error)
         finally:
             w.hide()
+
+    def openDroppedPathsByUser(self,paths):
+        """Files dropped on the window by the user: open them and show the structure."""
+        opened=self.openDroppedPaths(paths)
+        if opened:
+            self.showOpenedStructure()
+        return opened
+
+    def showOpenedStructure(self):
+        """After the user opens a file from the AI chat page, show the structure (1.18.1, user request).
+
+        The AI chat keeps its conversation; the AI chat button brings it back.
+        """
+        from p4vasp.applet.ChatContextApplet import ChatContextApplet
+        if isinstance(self.embedded_applet,ChatContextApplet):
+            self.openModelAction(None,'p4vasp.applet.StructureWindowApplet.StructureWindowApplet')
 
     def openDroppedPaths(self,paths):
         """Open files/folders dropped on the main window, like File > Open."""
