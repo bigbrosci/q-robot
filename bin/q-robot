@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Discover and run Q-Robot actions in a calculation directory."""
+"""Open structures, export PNGs or run Q-Robot actions."""
 
 import argparse
 import json
@@ -51,13 +51,17 @@ def visualize(command, args):
 
 
 def main():
-    parser = Parser(description=__doc__)
+    parser = Parser(
+        description=__doc__,
+        usage="%(prog)s [FILE_OR_DIRECTORY ...]\n"
+              "       %(prog)s FILE -o IMAGE.png [options]\n"
+              "       %(prog)s {list,show,run,view,render} ...",
+        epilog="With no arguments, open the desktop viewer. Use render --help for PNG options.",
+    )
     commands = parser.add_subparsers(dest="command", required=True)
     view = commands.add_parser("view", help="open crystals, molecules or calculation directories in GTK4")
     view.add_argument("paths", nargs="*", type=Path)
     commands.add_parser("render", help="export a structure to PNG without a display")
-    if sys.argv[1:2] == ["render"]:
-        return visualize("render", sys.argv[2:])
     listing = commands.add_parser("list", help="search action names and descriptions")
     filters = listing.add_mutually_exclusive_group()
     filters.add_argument("--all", action="store_true", help="include extensions and old names")
@@ -75,7 +79,16 @@ def main():
     run.add_argument("--confirm", action="store_true", help="allow a protected action")
     run.add_argument("--dry-run", action="store_true", help="preview only, no script execution")
     run.add_argument("args", nargs=argparse.REMAINDER)
-    opts = parser.parse_args()
+    args = sys.argv[1:]
+    if args and args[0] == "render":
+        return visualize("render", args[1:])
+    if not args or (args[0] not in commands.choices and args[0] not in ("-h", "--help")):
+        # Only infer export outside explicit subcommands. An action can own -o.
+        flags = args[:args.index("--")] if "--" in args else args
+        if any(arg == "--output" or arg.startswith(("-o", "--output=")) for arg in flags):
+            return visualize("render", args)
+        args = ["view", *args]
+    opts = parser.parse_args(args)
     if opts.command == "view":
         for path in opts.paths:
             if not path.exists():

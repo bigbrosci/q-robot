@@ -1,8 +1,7 @@
 # Running Q-Robot from an agent
 
-For headless previews use `q-robot render POSCAR -o preview.png --no-clobber`
-in the calculation directory. Check the exit code and PNG. The separate
-`view` command opens a desktop window. See [setup](visualization.md).
+For headless previews use `q-robot POSCAR -o preview.png --no-clobber`
+in the calculation directory. Check the exit code and PNG. Omitting `-o` opens a desktop window. See [setup](visualization.md).
 
 Use an argument list and an explicit calculation directory. The launcher does
 not require a shell or a running service. Activate the scientific environment

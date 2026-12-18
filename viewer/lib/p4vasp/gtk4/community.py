@@ -13,7 +13,7 @@ from p4vasp.i18n import punct, tr
 from p4vasp.welcome_art import draw_welcome
 from gi.repository import GdkPixbuf  # noqa: E402  (2.0, required by community_data)
 
-HINT = tr('Open a structure: click Open at the top left, drag files or folders into the window, or run q-robot view POSCAR').replace(' q-robot view POSCAR', '\nq-robot view POSCAR')
+HINT = tr('Open a structure: click Open at the top left, drag files or folders into the window, or run q-robot POSCAR').replace(' q-robot POSCAR', '\nq-robot POSCAR')
 
 
 def daily_quote():

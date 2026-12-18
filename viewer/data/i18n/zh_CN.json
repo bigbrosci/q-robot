@@ -1483,7 +1483,7 @@
   "Open a structure to measure.": "请打开要测量的结构。",
   "Open a structure to preview it here.": "打开结构后在此预览。",
   "Open a structure: File › Open, drag files here, or run p4v POSCAR": "打开结构：文件 › 打开，把文件拖到这里，或运行 p4v POSCAR",
-  "Open a structure: click Open at the top left, drag files or folders into the window, or run q-robot view POSCAR": "打开结构：点左上角“打开”、把文件或文件夹拖进窗口，或运行 q-robot view POSCAR",
+  "Open a structure: click Open at the top left, drag files or folders into the window, or run q-robot POSCAR": "打开结构：点左上角“打开”、把文件或文件夹拖进窗口，或运行 q-robot POSCAR",
   "Open a trajectory; play it with Control": "打开轨迹；用“控制”播放",
   "Open another volumetric file": "打开其他体数据文件",
   "Open bulk POSCAR / CIF": "打开体相 POSCAR / CIF",

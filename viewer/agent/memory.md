@@ -5,7 +5,7 @@ The robot SVG and PNG in data/icons replace the crystal artwork. Geometry
 imports for the GTK4 desktop and PNG renderer share ase_import.py. See the
 parent project's docs/visualization.md for the science interpreter and formats.
 
-This copy lives under Q-Robot's viewer/ directory. Launch with q-robot view.
+This copy lives under Q-Robot's viewer/ directory. Launch with q-robot or q-robot FILE. Add -o IMAGE.png for headless output.
 Use lib/p4vasp/branding.py for the desktop identity. The historical standalone
 branch and publishing instructions below predate the migration. The GTK4
 window and About dialog are checked by test/testV2Shell.py under Xvfb.

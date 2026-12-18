@@ -3,16 +3,20 @@
 From a calculation directory, run the following with Q-Robot's bin directory on PATH.
 
 ```sh
-q-robot view POSCAR crystal.cif
-q-robot render water.xyz --model ball-stick -o water.png --no-clobber
-q-robot view .
-q-robot render CONTCAR -o relaxed.png --no-clobber --model ball-stick --rotate=20x,15y
+q-robot
+q-robot POSCAR crystal.cif
+q-robot water.xyz --model ball-stick -o water.png --no-clobber
+q-robot .
+q-robot CONTCAR -o relaxed.png --no-clobber --model ball-stick --rotate=20x,15y
 q-robot render --help
 ```
 
-Use `view` for interactive structures, trajectories and plots. It needs a
-desktop display. With no paths it opens the application. Use `render` on
-servers or from agents. It reads structure files without GTK, prints
+Run `q-robot` alone to open the desktop viewer, or pass files and folders
+to open them together. Use `./list` for a path named like a command.
+Adding `-o` or `--output` exports a single structure without opening a window.
+Existing `q-robot view` and `q-robot render` commands still work.
+
+PNG export reads structure files without GTK, prints
 the saved path and returns a nonzero exit code on failure. Existing PNGs
 are replaced by default. Pass `--no-clobber` for automated runs. For a
 quick preview use `--renderer fast --size 800x600`.

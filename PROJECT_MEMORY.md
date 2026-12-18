@@ -1,4 +1,10 @@
 # Q-Robot Project Memory
+## Short viewer commands - 2026-12-18
+
+- bin/q-robot opens GTK with no arguments or with paths. Adding -o or
+  --output exports PNG. Explicit view, render, run, list and show remain.
+- Seven focused tests passed. Interactive Zsh produced an identical PNG
+  with the shorter syntax. Check GitHub Tests for no-argument Xvfb startup.
 ## Multi-format viewer and robot icon - 2026-12-18
 
 - New robot mark in viewer/data/icons (SVG and matching PNG), used on the

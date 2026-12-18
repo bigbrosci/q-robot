@@ -1472,7 +1472,7 @@
   "Open a structure to measure.": "Abra uma estrutura para medir.",
   "Open a structure to preview it here.": "Abra uma estrutura para pré-visualizá-la aqui.",
   "Open a structure: File › Open, drag files here, or run p4v POSCAR": "Abra uma estrutura: Arquivo › Abrir, arraste arquivos para cá ou execute p4v POSCAR",
-  "Open a structure: click Open at the top left, drag files or folders into the window, or run q-robot view POSCAR": "Abra uma estrutura: clique em Abrir no canto superior esquerdo, arraste arquivos ou pastas para a janela ou execute q-robot view POSCAR",
+  "Open a structure: click Open at the top left, drag files or folders into the window, or run q-robot POSCAR": "Abra uma estrutura: clique em Abrir no canto superior esquerdo, arraste arquivos ou pastas para a janela ou execute q-robot POSCAR",
   "Open a trajectory; play it with Control": "Abrir uma trajetória; reproduza com Controle",
   "Open another volumetric file": "Abrir outro arquivo volumétrico",
   "Open bulk POSCAR / CIF": "Abrir POSCAR / CIF de sólido",

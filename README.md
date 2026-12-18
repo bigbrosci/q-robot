@@ -2,8 +2,8 @@
 
 # Q-Robot
 
-Visualize crystals and molecules with `q-robot view crystal.cif` or
-export a PNG with `q-robot render molecule.xyz -o preview.png --no-clobber`.
+Run `q-robot` to open the viewer, `q-robot crystal.cif` to open a file, or
+`q-robot molecule.xyz -o preview.png` to export a PNG.
 The viewer also reads POSCAR, CONTCAR and other structure formats.
 See [viewer setup and GPL license](docs/visualization.md).
 

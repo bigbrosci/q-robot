@@ -30,11 +30,17 @@ def test_view_dispatch(tmp_path):
     probe.chmod(0o755)
     source = tmp_path / "my POSCAR"
     source.touch()
-    result = invoke(tmp_path, "view", source.name, python=str(probe))
-    assert result.returncode == 7
-    home = ROOT / "viewer"
-    assert result.stdout.splitlines() == list(map(str, [
-        home, home / "lib", home / "p4v.py", source.absolute()]))
+    for args, expected in [
+        ((), []),
+        ((source.name,), [source]),
+        ((source.name, "."), [source, tmp_path]),
+        (("view", source.name), [source]),
+    ]:
+        result = invoke(tmp_path, *args, python=str(probe))
+        assert result.returncode == 7
+        home = ROOT / "viewer"
+        assert result.stdout.splitlines() == list(map(str, [
+            home, home / "lib", home / "p4v.py", *expected]))
 
 
 def test_render_png(tmp_path):
@@ -48,8 +54,19 @@ def test_render_png(tmp_path):
     png = path.read_bytes()
     assert png.startswith(b"\x89PNG\r\n\x1a\n")
     assert struct.unpack(">II", png[16:24]) == (96, 64)
-    assert invoke(tmp_path, *args).returncode != 0
+    assert invoke(tmp_path, *args[1:]).returncode != 0
     assert path.read_bytes() == png
+    for output in (("-o", "short.png"), ("--output=short.png",), ("-oshort.png",)):
+        result = invoke(tmp_path, "POSCAR", *output, "--size", "96x64")
+        assert result.returncode == 0, result.stderr
+        assert (tmp_path / "short.png").read_bytes() == png
+    assert invoke(tmp_path, "POSCAR", "-o").returncode == 2
+    assert invoke(tmp_path, "missing.cif").returncode == 2
+
+
+def test_action_owns_output_flag(tmp_path):
+    result = invoke(tmp_path, "run", "--dry-run", "reformat", "-o", "out")
+    assert result.returncode == 0 and "-o out" in result.stdout
 
 
 @pytest.mark.parametrize("filename,contents", [
@@ -68,7 +85,7 @@ def test_structure_import(tmp_path, filename, contents, monkeypatch):
         monkeypatch.setenv("QROBOT_SCIENCE_PYTHON", sys.executable)
     source = tmp_path / filename
     source.write_text(contents)
-    args = ("render", filename, "--size", "120x96", "-o", "out.png")
+    args = (filename, "--size", "120x96", "-o", "out.png")
     result = invoke(tmp_path, *args)
     assert result.returncode == 0, result.stderr
     assert source.read_text() == contents

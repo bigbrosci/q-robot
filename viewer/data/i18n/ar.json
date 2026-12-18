@@ -1481,7 +1481,7 @@
   "Open a structure to measure.": "افتح بنية للقياس.",
   "Open a structure to preview it here.": "افتح بنية لمعاينتها هنا.",
   "Open a structure: File › Open, drag files here, or run p4v POSCAR": "افتح بنية: ملف › فتح، أو اسحب الملفات إلى هنا، أو شغّل p4v POSCAR",
-  "Open a structure: click Open at the top left, drag files or folders into the window, or run q-robot view POSCAR": "افتح بنية: انقر فتح أعلى اليسار، أو اسحب ملفات أو مجلدات إلى النافذة، أو شغّل q-robot view POSCAR",
+  "Open a structure: click Open at the top left, drag files or folders into the window, or run q-robot POSCAR": "افتح بنية: انقر فتح أعلى اليسار، أو اسحب ملفات أو مجلدات إلى النافذة، أو شغّل q-robot POSCAR",
   "Open a trajectory; play it with Control": "فتح مسار؛ وتشغيله من التحكم",
   "Open another volumetric file": "فتح ملف حجمي آخر",
   "Open bulk POSCAR / CIF": "فتح POSCAR / CIF لبلورة حجمية",

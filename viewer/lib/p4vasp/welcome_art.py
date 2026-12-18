@@ -63,7 +63,7 @@ def _qr_source(qr, size):
 
 
 def draw_welcome(widget, cr, quote_body='', quote_source='',
-                 hint='Open a structure: File › Open, drag files here, or run q-robot view POSCAR', qr_codes=(),
+                 hint='Open a structure: File › Open, drag files here, or run q-robot POSCAR', qr_codes=(),
                  subtitle_text='Crystal and molecular visualization', quote_mark=False):
     """Draw logo, subtitle, daily quote, QR codes and hint centred in the widget; returns the logo box.
 
