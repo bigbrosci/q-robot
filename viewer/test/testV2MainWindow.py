@@ -69,6 +69,7 @@ pump(.5)
 
 # Welcome is the first sidebar section. Only documents have tabs.
 assert window.tabs.get_n_pages() == 0
+sidebar_y = window.sections.translate_coordinates(window, 0, 0)[1]
 assert window.sections.get_selected_row() is window.section_rows['welcome']
 assert window.welcome.get_mapped() and not window.paned.get_mapped()
 assert not window.tab_bar.get_visible()
@@ -135,6 +136,7 @@ window.activate_action('win.close-tab', None); pump()
 assert window.tabs.get_selected_page() is page
 window.select_section('model'); pump(.3)
 assert window.current_view() is view and view.get_mapped() and not window.welcome.get_mapped()
+assert window.sections.translate_coordinates(window, 0, 0)[1] == sidebar_y
 shot(window, 'v2-model-loaded.png')
 window.select_section('welcome'); pump(.3)
 # Opening the same file again selects its tab instead of adding one.

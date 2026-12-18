@@ -63,6 +63,7 @@ jobs:
       run: |
         set -o pipefail
         timeout 120s xvfb-run -a -s "-screen 0 1440x1000x24" /usr/bin/python3 viewer/test/testV2MainWindow.py "$RUNNER_TEMP/screens" | grep -F 'V2 main window: OK'
+        timeout 120s xvfb-run -a /usr/bin/python3 viewer/test/testV2Language.py | grep -F 'V2 language: PASS'
         if command -v gtk4-broadwayd >/dev/null; then
           gtk4-broadwayd :7 &
           server=$!

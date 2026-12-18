@@ -1,7 +1,7 @@
 """V2 main window, laid out as in the mockup the user confirmed on 2026-12-13.
 
   header bar:  [打开 ▾ recent]   [搜索功能（Ctrl+K）]   [main menu]
-  tab bar:     Cu111_CO/POSCAR | ... (documents only)
+  document area: tab bar above open files and plots
   body:        sections (欢迎 结构 建模 输入文件 分析 AI 助手) | welcome or (view | section panel)
   bottom:      status line
 
@@ -103,7 +103,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.documents_area.add_named(self.tabs, 'tabs')
 
         # Sections and their panel.
-        self.sections = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE, width_request=150)
+        self.sections = Gtk.ListBox(selection_mode=Gtk.SelectionMode.BROWSE, width_request=150)
         self.sections.add_css_class('navigation-sidebar')
         self.section_rows = {}
         for name, label, icon in SECTIONS:
@@ -135,7 +135,11 @@ class MainWindow(Adw.ApplicationWindow):
         body = Gtk.Box()
         body.append(self.sections)
         body.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
-        self.paned = Gtk.Paned(start_child=self.documents_area, end_child=self.panel, hexpand=True,
+        # Keep the sidebar and tool panels stationary when document tabs appear.
+        documents_column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        documents_column.append(self.tab_bar)
+        documents_column.append(self.documents_area)
+        self.paned = Gtk.Paned(start_child=documents_column, end_child=self.panel, hexpand=True,
                                resize_start_child=True, resize_end_child=False, shrink_end_child=False)
         self.workspace = Gtk.Stack(hexpand=True, vexpand=True)
         self.workspace.add_named(self.welcome, 'welcome')
@@ -149,7 +153,6 @@ class MainWindow(Adw.ApplicationWindow):
         self.toasts = Adw.ToastOverlay(child=body)
         view = Adw.ToolbarView()
         view.add_top_bar(self.header)
-        view.add_top_bar(self.tab_bar)
         view.set_content(self.toasts)
         view.add_bottom_bar(self.status)
         self.set_content(view)

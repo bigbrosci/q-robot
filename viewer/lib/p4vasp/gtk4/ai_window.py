@@ -38,7 +38,7 @@ class CommandWindow:
 
     def _state(self):
         window = self.window
-        state = {'open_tabs': window.tabs.get_n_pages(), 'sidebar': window.panel.get_visible_child_name()}
+        state = {'open_tabs': window.tabs.get_n_pages(), 'sidebar': window.sections.get_selected_row().section}
         document = window.current_document()
         if document is None:
             state['current_tab'] = None
