@@ -22,9 +22,30 @@ class Parser(argparse.ArgumentParser):
         super().error(message)
 
 
+def visualize(command, args):
+    home = ROOT / "viewer"
+    local = home / ".venv-macos/bin/python3"
+    python = os.environ.get("QROBOT_VIEWER_PYTHON") or (
+        str(local) if local.is_file() else sys.executable)
+    env = dict(os.environ, P4VASP_HOME=str(home), PYTHONPATH=str(home / "lib"),
+               P4VASP_NO_UPDATE_CHECK="1")
+    # Never let incomplete render arguments fall through to GUI dispatch.
+    entry = home / ("p4v.py" if command == "view" else "lib/p4vasp/render_cli.py")
+    try:
+        os.execve(python, [python, str(entry), *args], env)
+    except OSError as exc:
+        print(f"Cannot launch viewer. Check QROBOT_VIEWER_PYTHON. {exc}", file=sys.stderr)
+        return 1
+
+
 def main():
     parser = Parser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    view = commands.add_parser("view", help="open files or directories in the GTK4 viewer")
+    view.add_argument("paths", nargs="*", type=Path)
+    commands.add_parser("render", help="export a structure to PNG without a display")
+    if sys.argv[1:2] == ["render"]:
+        return visualize("render", sys.argv[2:])
     listing = commands.add_parser("list", help="search action names and descriptions")
     filters = listing.add_mutually_exclusive_group()
     filters.add_argument("--all", action="store_true", help="include extensions and old names")
@@ -43,6 +64,11 @@ def main():
     run.add_argument("--dry-run", action="store_true", help="preview only, no script execution")
     run.add_argument("args", nargs=argparse.REMAINDER)
     opts = parser.parse_args()
+    if opts.command == "view":
+        for path in opts.paths:
+            if not path.exists():
+                view.error(f"No such file or directory: {path}")
+        return visualize("view", [str(path.absolute()) for path in opts.paths])
     records = catalog()
 
     def fail(message):

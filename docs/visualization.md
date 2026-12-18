@@ -1,0 +1,56 @@
+# Q-Robot visualization
+
+From a calculation directory, run the following with Q-Robot's bin directory on PATH.
+
+```sh
+q-robot view POSCAR
+q-robot view .
+q-robot render CONTCAR -o relaxed.png --no-clobber --model ball-stick --rotate=20x,15y
+q-robot render --help
+```
+
+Use `view` for interactive structures, trajectories and plots. It needs a
+desktop display. With no paths it opens the application. Use `render` on
+servers or from agents. It reads a POSCAR or CONTCAR without GTK, prints
+the saved path and returns a nonzero exit code on failure. Existing PNGs
+are replaced by default. Pass `--no-clobber` for automated runs. For a
+quick preview use `--renderer fast --size 800x600`.
+
+## Installation
+
+The launcher uses the absolute executable path in `QROBOT_VIEWER_PYTHON`,
+then `viewer/.venv-macos/bin/python3` if present, then the launcher's Python.
+The viewer runs in a separate process. Other commands need no viewer dependencies.
+
+For PNG only, install NumPy and Pycairo in that interpreter. On Ubuntu
+24.04 use `sudo apt install python3-numpy python3-cairo` and
+`export QROBOT_VIEWER_PYTHON=/usr/bin/python3`.
+
+For the desktop, run these commands from the Q-Robot root on Ubuntu 24.04.
+
+```sh
+sudo apt install g++ swig python3-dev python3-numpy python3-opengl python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1
+export QROBOT_VIEWER_PYTHON=/usr/bin/python3
+PYTHON="$QROBOT_VIEWER_PYTHON" bash viewer/install/build-ubuntu-py3.sh
+```
+
+On macOS with Homebrew and Xcode command line tools, use the Homebrew
+Python matching PyGObject.
+
+```sh
+brew install python gtk4 libadwaita pygobject3 py3cairo numpy swig
+"$(brew --prefix)/bin/python3" -m venv --system-site-packages viewer/.venv-macos
+viewer/.venv-macos/bin/python -m pip install PyOpenGL
+bash viewer/install/build-macos-py3.sh
+```
+
+Native builds can regenerate tracked SWIG wrappers. Review changes before
+committing. Update the viewer through Q-Robot. The old standalone branch,
+installer and release instructions in the imported documentation are historical.
+
+## Source and license
+
+The [viewer](../viewer/) comes from p4vasp's gtk4 branch at
+`8a0cf69088fddbc091a19faccdf691d1e43dac44`. Its [GPL license](../viewer/LICENSE),
+[credits](../viewer/AUTHORS.md) and individual third-party notices remain in
+place. The root MIT license does not replace those terms.

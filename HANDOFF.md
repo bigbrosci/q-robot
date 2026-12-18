@@ -1,5 +1,8 @@
 # Q-Robot Handoff
 
+For GTK4 and headless PNGs, use [the bundled viewer](docs/visualization.md).
+Install dependencies per machine and use QROBOT_VIEWER_PYTHON when needed.
+
 ## Start Here
 
 Open the actual Q-Robot checkout, then read [AGENTS.md](AGENTS.md) and the current

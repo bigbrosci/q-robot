@@ -28,3 +28,23 @@ jobs:
 
     - name: Run tests
       run: python -m pytest -q tests
+
+  viewer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Install viewer dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1 \
+          python3-numpy python3-opengl python3-pytest python3-dev swig xvfb xauth
+    - name: Check PNG rendering and GTK4 startup
+      env:
+        QROBOT_VIEWER_PYTHON: /usr/bin/python3
+        P4VASP_INSTALL_PREVIEW: "1"
+      run: |
+        /usr/bin/python3 -m pytest -q tests/test_visualization.py
+        PYTHON=/usr/bin/python3 bash viewer/install/build-ubuntu-py3.sh
+        timeout 60s xvfb-run -a bin/q-robot view | tee "$RUNNER_TEMP/gtk.log"
+        grep -F 'libadwaita' "$RUNNER_TEMP/gtk.log" | grep -F ': OK'

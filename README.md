@@ -1,5 +1,9 @@
 # Q-Robot
 
+Use `q-robot view POSCAR` for the GTK4 desktop or
+`q-robot render POSCAR -o preview.png --no-clobber` for a headless PNG.
+See [viewer setup and GPL license](docs/visualization.md).
+
 VASP tools for preparing structures and inputs, reading calculation outputs,
 and managing jobs. The launcher lists 72 core actions in six groups. Four
 research extensions and four compatibility names are available on request.

@@ -1,4 +1,14 @@
 # Q-Robot Project Memory
+## Visualization migration - 2026-12-18
+
+- Imported p4vasp gtk4 through 8a0cf69 with history under viewer/ in
+  4dc86ba. Keep its GPL notices and process boundary. Use bin/q-robot
+  view or render, docs/visualization.md and tests/test_visualization.py.
+- 136 Q-Robot tests and 29 viewer rendering tests passed locally. Verified
+  a synthetic water PNG and macOS GTK4, native and OpenGL imports. No
+  local desktop window was opened. Check the Tests workflow for Xvfb.
+- Use Q-Robot for viewer updates. The migration retires the standalone
+  gtk4 branch without changing p4vasp-py3. Preserve the external backup.
 
 ## Current Summary - 2026-12-18 (public integration)
 
