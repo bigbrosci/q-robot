@@ -118,7 +118,7 @@ window.activate_action('win.ai-summary', None); pump(.4)
 dialog = window.ai_summary_dialog
 assert isinstance(dialog, ChatContextDialog)
 text = dialog.text
-assert text.startswith('Please help me with this VASP/p4vasp model.'), text
+assert text.startswith('Please help me with this Q-Robot structure.'), text
 assert 'Structure source: Trajectory frame 3 (1-based) of md/XDATCAR' in text, text
 assert 'Atoms: 6' in text and 'Composition: Cu: 4, C: 1, O: 1' in text and 'POSCAR' not in text
 dialog.full.set_active(True)

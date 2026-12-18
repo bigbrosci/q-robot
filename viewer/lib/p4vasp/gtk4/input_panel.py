@@ -583,10 +583,10 @@ class KpointsPage(InputPage):
             if cell is None:
                 raise ValueError(tr('A k-point spacing needs a cell: open or create a structure tab first, or switch to entering the mesh.'))
             mesh = kpoints_mesh.mesh_from_spacing(cell, self.spacing.get_text(), self.slab.get_active())
-            comment = 'k-spacing %s 1/A (p4vasp)' % self.spacing.get_text().strip()
+            comment = 'k-spacing %s 1/A (Q-Robot)' % self.spacing.get_text().strip()
         else:
             mesh = kpoints_mesh.parse_mesh([entry.get_text() for entry in self.mesh], self.slab.get_active())
-            comment = 'Automatic mesh (p4vasp)'
+            comment = 'Automatic mesh (Q-Robot)'
         self.last_mesh = mesh
         info = tr('Mesh %d×%d×%d, %d k-points in total (before symmetry reduction)') % (*mesh, mesh[0]*mesh[1]*mesh[2])
         if cell is not None:

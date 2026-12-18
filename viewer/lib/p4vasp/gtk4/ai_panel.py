@@ -165,7 +165,7 @@ class AiPanel(Gtk.Box):
 
         chats = Gtk.Box(spacing=6)
         chats.append(Gtk.Label(label=tr('Conversation')))
-        self.chooser = Gtk.DropDown(hexpand=True, tooltip_text=tr('Earlier conversations of this calculation folder stay here while p4vasp runs'))
+        self.chooser = Gtk.DropDown(hexpand=True, tooltip_text=tr('Earlier conversations of this calculation folder stay here while Q-Robot runs'))
         self.chooser.connect('notify::selected', lambda *_: self.choose(self.chooser.get_selected()))
         self.new_button = Gtk.Button(icon_name='list-add-symbolic', tooltip_text=tr('New conversation; earlier ones stay in the list'))
         self.new_button.connect('clicked', lambda *_: self.new_conversation())
@@ -488,7 +488,7 @@ class AiPanel(Gtk.Box):
         arguments = pending['arguments']
         if pending['tool'].name != 'set_incar_tag':
             self.confirm_button.set_label(tr('Run'))
-            self.card_title.set_text(tr('Run a p4vasp function'))
+            self.card_title.set_text(tr('Run a Q-Robot function'))
             self.card_body.set_text('\n'.join((pending['command'], tr(
                 'New files go into the calculation folder; nothing is overwritten.'))))
             return

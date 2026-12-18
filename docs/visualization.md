@@ -1,5 +1,10 @@
 # Q-Robot visualization
 
+Open **Tutorial** from the main menu for copyable `qr` examples and links to
+the viewer, installation and agent guides. Press **F1** for keyboard and mouse
+shortcuts. **Q-Robot updates** links to recent changes and explains how to
+update a Git checkout manually.
+
 From a calculation directory, run the following with Q-Robot's bin directory on PATH.
 
 ```sh

@@ -8,7 +8,6 @@ import os
 from pathlib import Path
 import sys
 import tempfile
-from types import SimpleNamespace
 
 os.environ.setdefault('XDG_RUNTIME_DIR', os.environ.get('XDG_CACHE_HOME') or str(Path.home()/'.cache'))
 HOME = Path(tempfile.mkdtemp(prefix='p4v-v2-marks-home-')).resolve()
@@ -62,7 +61,7 @@ assert '岁月静好' in marks(panel.rows['dos'])[0].get_tooltip_text()
 
 # Update window: ⓘ after the heading.
 from p4vasp.gtk4.update_ui import UpdateDialog  # noqa: E402
-dialog = UpdateDialog(SimpleNamespace(check=lambda **k: None))
+dialog = UpdateDialog()
 found = marks(dialog.heading.get_parent())
 assert [m.get_name() for m in found] == ['suggestion-update_check'] and '龙龙龙' in found[0].get_tooltip_text(), found
 
@@ -80,7 +79,7 @@ general.marks_row.set_active(False); pump(.3)
 assert general_settings.load(refresh=True)['suggestion_marks'] is False and not suggestions.enabled()
 welcome.queue_draw(); pump(.5)
 assert welcome.welcome_mark_box is None
-off = UpdateDialog(SimpleNamespace(check=lambda **k: None))
+off = UpdateDialog()
 assert not marks(off.heading.get_parent())
 general.marks_row.set_active(True); pump(.3)
 assert suggestions.enabled()

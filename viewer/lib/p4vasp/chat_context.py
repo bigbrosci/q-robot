@@ -17,7 +17,7 @@ def capture_structure(system, viewer=None):
 
 
 def format_context(structure=None, source='Active system initial structure', include_poscar=False, incar=None):
-    lines = ['Please help me with this VASP/p4vasp model.', '', 'Structure source: ' + source]
+    lines = ['Please help me with this Q-Robot structure.', '', 'Structure source: ' + source]
     if structure is None:
         lines.append('No structure loaded.')
     else:

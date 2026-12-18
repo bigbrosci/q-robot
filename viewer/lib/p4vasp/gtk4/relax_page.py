@@ -31,7 +31,7 @@ class RelaxPage(WorkerPage):
         self._syncing = False
         self.views = []
         self.timer = None
-        self.box.append(caption(tr('Quickly pre-relax a structure on this computer with a machine-learning force field (MACE, Meta UMA) to get a starting structure for VASP (same as the p4v relax command). Force-field energies are not VASP energies; only the relaxed structure is used, and VASP has the final word.')))
+        self.box.append(caption(tr('Quickly pre-relax a structure on this computer with a machine-learning force field (MACE, Meta UMA) to get a starting structure for VASP. Force-field energies are not VASP energies; only the relaxed structure is used, and VASP has the final word.')))
 
         self.heading(tr('Structure'))
         self.source = Gtk.DropDown.new_from_strings([])

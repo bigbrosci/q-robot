@@ -38,7 +38,7 @@ class ChatContextDialog(Adw.Dialog):
         self.structure, self.source, self.incar = None, 'No structure loaded', None
         self.text = ''
         note = Gtk.Label(xalign=0, wrap=True,
-                         label=tr('Copies a summary of the structure shown in the current tab; paste it into ChatGPT, Claude or another chat and add your question. By default only composition and cell, no atom coordinates; a full POSCAR uses more tokens. p4vasp uploads nothing.'))
+                         label=tr('Copies a summary of the structure shown in the current tab; paste it into ChatGPT, Claude or another chat and add your question. By default only composition and cell, no atom coordinates; a full POSCAR uses more tokens. Q-Robot uploads nothing.'))
         note.add_css_class('dim-label')
         group = Adw.PreferencesGroup()
         self.full = Adw.SwitchRow(title=tr('Include full POSCAR'), subtitle=tr('All atom coordinates (without the periodic copies drawn for display)'))

@@ -376,7 +376,7 @@ class DbandPage(AnalysisPage):
     title = tr('d-band center')
     key = 'dband'
     plot_key = 'dos'
-    intro = (tr('Computes the band center, width, filling and upper edge of the projected DOS of the chosen atoms with pymatgen, as 1.x d-band analysis and the `p4v dos` command (run in a separate Python process). Results are marked on the DOS plot of “DOS and bands”.'))
+    intro = (tr('Calculate the center, width, filling and upper edge of the projected DOS for selected atoms with pymatgen.'))
 
     def __init__(self, window, panel):
         super().__init__(window, panel)
@@ -427,7 +427,7 @@ class DbandPage(AnalysisPage):
         self.copy_button.connect('clicked', lambda *_: self.copy())
         self.csv_button = Gtk.Button(label=tr('Export CSV…'))
         self.csv_button.connect('clicked', lambda *_: self.save_dialog('d-band-analysis.csv', self.save_csv))
-        self.script_button = Gtk.Button(label=tr('Export script…'), tooltip_text=tr('Python and Bash replay scripts (no p4vasp needed)'))
+        self.script_button = Gtk.Button(label=tr('Export script…'), tooltip_text=tr('Python and Bash replay scripts (no Q-Robot needed)'))
         self.script_button.connect('clicked', lambda *_: self.save_dialog('d-band-analysis.py', self.save_script))
         for button in (self.copy_button, self.csv_button, self.script_button):
             line.append(button)

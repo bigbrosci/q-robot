@@ -63,6 +63,8 @@ jobs:
       run: |
         set -o pipefail
         timeout 120s xvfb-run -a -s "-screen 0 1440x1000x24" /usr/bin/python3 viewer/test/testV2MainWindow.py "$RUNNER_TEMP/screens" | grep -F 'V2 main window: OK'
+        timeout 90s xvfb-run -a /usr/bin/python3 viewer/test/testV2Update.py
+        timeout 120s xvfb-run -a /usr/bin/python3 viewer/test/testV2Help.py "$RUNNER_TEMP/screens"
         timeout 120s xvfb-run -a /usr/bin/python3 viewer/test/testV2Language.py 2>&1 | tee "$RUNNER_TEMP/language.log"
         grep -F 'V2 language: PASS' "$RUNNER_TEMP/language.log"
         if command -v gtk4-broadwayd >/dev/null; then
@@ -83,3 +85,4 @@ jobs:
           ${{ runner.temp }}/screens/v2-model-loaded.png
           ${{ runner.temp }}/screens/v2-structure.png
           ${{ runner.temp }}/screens/v2-community.png
+          ${{ runner.temp }}/screens/v2-tutorial.png

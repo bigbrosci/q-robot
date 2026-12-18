@@ -1,7 +1,7 @@
 """V2 (GTK4) phase 2, 其他 group batch 2: 帮助与快捷键, 资源, 关于 with acknowledgments.
 
 帮助: F1 and the main menu open one window; every V2 accelerator is listed,
-every 1.x command-line tool and script is real, the copy buttons copy. 资源:
+Q-Robot commands are shown, the copy buttons copy. 资源:
 database cards from websites.json, tool and link cards equal to 1.x, a click
 opens the page (browser call replaced) and copies the URL; the list editor
 refuses bad JSON, saves with a backup, refreshes the cards and asks before
@@ -23,7 +23,6 @@ Adw, Gtk, Gdk = gtk4.Adw, gtk4.Gtk, gtk4.Gdk
 from p4vasp.gtk4 import app as app_module, community, documents, help_dialog  # noqa: E402
 from p4vasp.gtk4.app import P4vaspApp  # noqa: E402
 from p4vasp.resource_data import ResourceStore  # noqa: E402
-from p4vasp.vasp_tools_launcher import COMMANDS  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 ROOT = Path(__file__).resolve().parents[1]
@@ -85,15 +84,11 @@ for action, accels in app_module.ACCELS.items():
     ok, key, mods = Gtk.accelerator_parse(accels[0])
     label = Gtk.accelerator_get_label(key, mods)
     assert normal(label) in keys, (action, label, keys)
-tools = [c.split()[1] for c, _ in sections['命令行工具（不开窗口，同 1.x）'] if c.startswith('p4v ')]
-known = set(COMMANDS) | {'tools', 'pp', 'relax', 'bulk', 'DOSCAR', 'POSCAR'}
-assert set(tools) <= known and set(COMMANDS) <= set(tools), (set(tools) - known, set(COMMANDS) - set(tools))
-for script, _ in sections['p4vasp 文件夹中的脚本']:
-    assert (ROOT/script).is_file(), script
-for command in ('p4v.py', 'p4v.py --check'):
-    assert command in help_window.copy_buttons
-help_window.copy_buttons['p4v energy'].emit('clicked')
-assert clipboard_text(window) == 'p4v energy'
+assert all(cmd.split()[0] == 'qr' for cmd in help_window.copy_buttons)
+assert 'p4vasp' not in str(help_dialog.SECTIONS).lower()
+assert 'p4v.py' not in str(help_dialog.SECTIONS)
+help_window.copy_buttons['qr show get_abc'].emit('clicked')
+assert clipboard_text(window) == 'qr show get_abc'
 shot(window, 'v2_help.png')
 help_window.close()
 wait_closed(help_window, lambda: window.help_dialog is None)

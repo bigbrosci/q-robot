@@ -1,18 +1,32 @@
-"""V2 帮助与快捷键 (F1) and 资源 (databases, tools, links) windows.
-
-帮助 replaces the 1.x sidebar Help (gtk3/help_page.py), rewritten for the V2
-mouse, keyboard and panels; the command-line tools are the same as in 1.x.
-资源 replaces the 1.x Database menu (ResourceHubApplet): the database list is
-data/resources/websites.json, the tool and link cards the 1.x USEFUL_TOOLS /
-USEFUL_LINKS. A card opens the page in the browser and copies its URL.
-"""
+"""Q-Robot tutorials, keyboard shortcuts and scientific resources."""
+from p4vasp.branding import AGENT_GUIDE, INSTALL_GUIDE, NAME, VIEWER_GUIDE, WEBSITE
 from p4vasp.gtk4 import Adw, Gdk, GLib, Gtk
 from p4vasp.i18n import tr
 
-# (title, kind, rows): 'keys' = [(keys, action)], 'commands' = [(command, what it does)], 'text' = [paragraph]
+# Keep the copyable examples in Tutorials and F1 in sync.
+START = (tr('Start'), 'text', [
+    tr('Open a file with Ctrl+O or drop it here. Use Ctrl+K to find a tool.'),
+])
+EXAMPLES = (tr('Open files from a terminal'), 'commands', [
+    ('qr', tr('Open the main window')),
+    ('qr crystal.cif', tr('Open a file') + ' · CIF, XYZ, POSCAR, CONTCAR'),
+    ('qr vasprun.xml', tr('Open a calculation: structure, energy, DOS, bands…')),
+    ('qr molecule.xyz -o molecule.png --no-clobber', tr('Save a structure image without a window')),
+])
+TOOLS = (tr('Command-line tools (no window)'), 'commands', [
+    ('qr list', tr('List core actions')),
+    ('qr show get_abc', tr('Inspect an action before running it')),
+    ('qr run --read-only get_abc', tr('Read cell lengths, area and volume from CONTCAR or POSCAR')),
+    ('qr list --json', tr('AI assistant') + ' · JSON'),
+])
+GUIDES = (tr('More'), 'links', [
+    (tr('Viewer guide'), VIEWER_GUIDE),
+    (tr('Installation'), INSTALL_GUIDE),
+    (tr('Agent guide'), AGENT_GUIDE),
+])
 SECTIONS = [
-    (tr('Start'), 'text', [
-        tr('Open: “Open” at the top left (Ctrl+O), drag a file or folder into the window, or run p4v.py FILE-OR-FOLDER in a terminal. Each file gets a tab; the groups on the left (Structure, Modeling, Input files, Analysis) act on the current tab.'),
+    START,
+    (tr('Settings'), 'text', [
         tr('Find a function: type its name or an English keyword in the search box at the top (Ctrl+K). Settings (Main menu › Settings…, Ctrl+,): theme, accent color, default sphere size, POTCAR library, Materials Project key, element colors and radii. Main menu › Copy structure summary for AI…: copies the composition and cell of the current structure (optionally with POSCAR and INCAR) to paste into any AI chat.'),
     ]),
     (tr('Global shortcuts'), 'keys', [
@@ -49,45 +63,9 @@ SECTIONS = [
         (tr('Mouse over the plot'), tr('Shows the coordinates; 2D plots (STM) show the value at that point')),
         (tr('Export image… / Export CSV…'), tr('PNG (2× pixels), SVG and PDF use the current range; CSV has all the data')),
     ]),
-    (tr('Open files from a terminal'), 'commands', [
-        ('p4v.py', tr('Open the main window')),
-        ('p4v.py POSCAR', tr('Open a structure (CONTCAR and *.vasp work too)')),
-        ('p4v.py vasprun.xml', tr('Open a calculation: structure, energy, DOS, bands…')),
-        ('p4v.py .', tr('Open the current folder (finds vasprun.xml, OUTCAR, POSCAR… by the 1.x rules)')),
-        ('p4v.py --check', tr('Only check that GTK4 / libadwaita can open a window, then quit')),
-        ('p4v --version', tr('Print the p4vasp version')),
-    ]),
-    (tr('Command-line tools (no window, same as 1.x)'), 'commands', [
-        ('p4v tools', tr('List all tools; add --help to any tool to see its usage')),
-        ('p4v energy', tr('Energy / force table of every calculation in this folder (--csv e.csv)')),
-        ('p4v structure .', tr('Save the last ionic step as POSCAR_final (--step initial, --step 10, --xyz)')),
-        ('p4v minforce .', tr('Save the ionic step with the smallest maximum force as POSCAR_minforce')),
-        ('p4v extract .', tr('Rebuild POSCAR, INCAR and KPOINTS from vasprun.xml')),
-        ('p4v supercell CONTCAR 2 2 1', tr('Make a supercell, keeping element blocks and F flags')),
-        ('p4v unselect CONTCAR', tr('Remove selective dynamics')),
-        ('p4v sortz CONTCAR', tr('Sort by z within each element')),
-        ('p4v pp Cu O H', tr('Write POTCAR (without element names it follows the POSCAR and the saved defaults)')),
-        ('p4v DOSCAR 1-4 d both -6 0 out.csv', tr('d-band analysis without a window (p4v --dos-analysis --help)')),
-        ('p4v bulk Cu fcc cubic --a 3.615 -o POSCAR', tr('Build a bulk crystal (p4v bulk --help)')),
-        ('p4v relax POSCAR', tr('Pre-relax with a machine-learning force field (MACE; --model, --task)')),
-        ('p4v POSCAR -o top.png --view top', tr('Save a structure image without a window')),
-        ('p4v energy . --json', tr('Add --json to any tool to get one JSON object for scripts and AI')),
-        ('p4v.exe energy', tr('Windows exe: the command is p4v.exe (p4v works directly in cmd when the p4vasp folder is on PATH)')),
-    ]),
-    (tr('Scripts in the p4vasp folder'), 'commands', [
-        ('bin/p4v.sh', tr('Launcher for the p4v command on macOS and Linux')),
-        ('bin/p4v-windows.cmd', tr('Launcher on Windows')),
-        ('bin/vasp_tools.py', tr('p4v tool commands (energy, structure…), run with the scientific Python')),
-        ('bin/mlip_relax.py', tr('The p4v relax command, run in the force-field environment')),
-        ('install/install.sh', tr('Install or update p4vasp (see install/install.md)')),
-    ]),
-    (tr('More'), 'text', [
-        tr('About Q-Robot') + ' · https://github.com/bigbrosci/q-robot',
-    ]),
+    EXAMPLES, TOOLS, GUIDES,
 ]
 
-# Same cards as the 1.x Database menu (applet/ResourceHubApplet.py USEFUL_TOOLS / USEFUL_LINKS;
-# testV2Help checks they stay equal). The database list is the shared websites.json.
 USEFUL_TOOLS = [
     ('ASE', 'https://docs.ase-lib.org/'),
     ('Pymatgen', 'https://pymatgen.org/'),
@@ -96,7 +74,8 @@ USEFUL_TOOLS = [
 ]
 USEFUL_LINKS = [
     ('VASPwiki', 'https://vasp.at/wiki/Main_page'),
-    (tr('Bigbrosci website'), 'https://www.bigbrosci.com/zh-cn/latest/'),
+    (NAME, WEBSITE),
+    (tr('Viewer guide'), VIEWER_GUIDE),
 ]
 
 
@@ -116,19 +95,26 @@ def open_uri(window, url):
 class HelpDialog(Adw.Dialog):
     """帮助与快捷键: V2 mouse and keyboard, plots, command line; commands have a copy button."""
 
-    def __init__(self):
-        super().__init__(title=tr('Help and shortcuts'), content_width=820, content_height=680)
+    def __init__(self, *, tutorial=False):
+        title = tr('Q-Robot tutorials') if tutorial else tr('Help and shortcuts')
+        sections = [START, EXAMPLES, TOOLS, GUIDES] if tutorial else SECTIONS
+        super().__init__(title=title, content_width=720 if tutorial else 820, content_height=680)
         page = Adw.PreferencesPage()
         self.copy_buttons = {}
+        self.links = []
         self.toasts = Adw.ToastOverlay(child=page)
-        for heading, kind, rows in SECTIONS:
+        for heading, kind, rows in sections:
             group = Adw.PreferencesGroup(title=heading)
             if kind == 'text':
                 for paragraph in rows:
                     label = Gtk.Label(label=paragraph, xalign=0, wrap=True, margin_bottom=6)  # selectable would grab focus and select all
                     group.add(label)
             for left, right in (rows if kind != 'text' else ()):
-                if kind == 'commands':
+                if kind == 'links':
+                    row = Gtk.LinkButton.new_with_label(right, left)
+                    row.set_halign(Gtk.Align.START)
+                    self.links.append(row)
+                elif kind == 'commands':
                     row = Adw.ActionRow(title='<tt>%s</tt>' % markup(left), subtitle=markup(right))
                     button = Gtk.Button(icon_name='edit-copy-symbolic', tooltip_text=tr('Copy this command'), valign=Gtk.Align.CENTER)
                     button.add_css_class('flat')
@@ -285,7 +271,7 @@ class ListEditor(Adw.Dialog):
         self.path = Gtk.Label(label=str(store.path(key)), xalign=0, selectable=True, wrap=True)
         self.path.add_css_class('caption')
         self.status = Gtk.Label(xalign=0, wrap=True, selectable=True,
-                                label=tr('This edits a file shipped with p4vasp: the format is checked and a backup is kept in ~/.p4vasp/backups before saving; updating p4vasp (git pull) conflicts if this file also changed upstream.'))
+                                label=tr('This edits a file shipped with Q-Robot: the format is checked and a backup is kept in ~/.p4vasp/backups before saving; updating Q-Robot (git pull) conflicts if this file also changed upstream.'))
         self.status.add_css_class('dim-label')
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_start=12, margin_end=12,
                       margin_top=6, margin_bottom=12)

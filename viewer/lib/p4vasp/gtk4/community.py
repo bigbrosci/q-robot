@@ -83,21 +83,6 @@ def community_dialog():
     return dialog
 
 
-def tutorial_dialog():
-    """使用教程: links to the author's website (.com, and .cn for China)."""
-    dialog = Adw.AlertDialog(heading=tr('p4vasp tutorials'),
-                             body=tr("Tutorials and release notes are on the author's website; click the link to open it in your default browser."))
-    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-    dialog.links = []
-    for url, text in data.WEBSITES:
-        link = Gtk.LinkButton.new_with_label(url, text)
-        box.append(link)
-        dialog.links.append(link)
-    dialog.set_extra_child(box)
-    dialog.add_response('close', tr('Close'))
-    return dialog
-
-
 def acknowledgments():
     """Rows of data/acknowledgments.json (1.x About › Acknowledgment), oldest first, as text lines."""
     import json
@@ -123,7 +108,7 @@ def about_dialog():
                              copyright=GLib.markup_escape_text('%s\n%s' % (about.ORIGINAL_NOTICE, about.NEW_NOTICE)),  # shown as markup
                              license_type=Gtk.License.GPL_2_0, application_icon=APP_ID,
                              debug_info=tr('Q-Robot home: %s\nSource: %s') % (p4vasp.p4vasp_home, WEBSITE))
-    dialog.add_credit_section(tr('Original project (http://www.p4vasp.at)'), ['Orest Dubay'])
+    dialog.add_credit_section(tr('Original project'), ['Orest Dubay'])
     dialog.add_credit_section(tr('Python 3 port'), ['Bigbrosci', 'Whitehare2023'])
     try:
         dialog.acknowledgments = acknowledgments()

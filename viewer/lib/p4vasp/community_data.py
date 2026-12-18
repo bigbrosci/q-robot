@@ -1,4 +1,4 @@
-"""Community contact details, font support and tutorial links."""
+"""Community contact details and font support."""
 import ctypes
 import ctypes.util
 import sys
@@ -69,18 +69,8 @@ def load_chinese_font():
 
 # Display name, contact details and optional group number to copy.
 CONTACTS = (
-    ('QQ群', 'p4vasp', '1131610080'),
     ('QQ群 VI', '大师兄科研群-VI', '1140206432'),
     ('QQ群 I', '大师兄科研群-I', '217821116'),
     ('微信', 'BigBroSci', None),
     ('微信公众号', '大师兄科研网', None),
-)
-
-
-# 使用教程 right of 微信群 (user request 2026-12-12): the author's website with
-# p4vasp tutorials.  .com and .cn mirror each other; .cn for users in China.
-TUTORIAL_LABEL = '使用教程'
-WEBSITES = (
-    ('https://www.bigbrosci.com', 'www.bigbrosci.com'),
-    ('https://www.bigbrosci.cn', 'www.bigbrosci.cn（国内访问）'),
 )

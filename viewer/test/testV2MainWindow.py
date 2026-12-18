@@ -174,17 +174,26 @@ window.select_section('struct')
 
 # Community, tutorial and about dialogs.
 dialog = community.community_dialog()
-assert [c.get_title() for c in dialog.cards] == ['QQ群', 'QQ群 VI', 'QQ群 I', '微信', '微信公众号']
-assert sum(c.copy_button is not None for c in dialog.cards) == 3
+assert [c.get_title() for c in dialog.cards] == ['QQ群 VI', 'QQ群 I', '微信', '微信公众号']
+assert sum(c.copy_button is not None for c in dialog.cards) == 2
 dialog.present(window); pump(.3); shot(window, 'v2-community.png')
-dialog.cards[1].copy_button.emit('clicked'); pump(.2)
+dialog.cards[0].copy_button.emit('clicked'); pump(.2)
 clipboard = window.get_clipboard()
 copied = []
 clipboard.read_text_async(None, lambda cb, result: copied.append(cb.read_text_finish(result)))
 pump(.3)
 assert copied == ['1140206432'], copied
 dialog.close(); pump(.2)
-assert [l.get_uri() for l in community.tutorial_dialog().links] == ['https://www.bigbrosci.com', 'https://www.bigbrosci.cn']
+window.activate_action('win.tutorial', None); pump(.4)
+tutorial = window.tutorial_dialog
+assert tutorial.get_mapped() and tutorial.get_title() == 'Q-Robot 使用教程'
+base = 'https://github.com/bigbrosci/q-robot/blob/main/'
+assert [link.get_uri() for link in tutorial.links] == [
+    base + 'docs/visualization.md', base + 'install/INSTALL.md', base + 'docs/agents.md']
+assert 'qr crystal.cif' in tutorial.copy_buttons
+assert 'qr molecule.xyz -o molecule.png --no-clobber' in tutorial.copy_buttons
+shot(window, 'v2-tutorial.png')
+tutorial.close(); pump(.4)
 assert community.about_dialog().get_application_name() == 'Q-Robot'
 
 # Closing the last tab leaves the selected work section in place.

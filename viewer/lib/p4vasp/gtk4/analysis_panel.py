@@ -279,8 +279,6 @@ class AnalysisPanel(Gtk.Box):
                     row.add_css_class('dim-label')
                 group.append(row)
                 self.rows[key] = row
-        if any(batch for _, entries in ENTRIES for _, _, _, batch, _ in entries):
-            self.list_page.box.append(caption(tr('Analyses marked with a batch are not in V2 yet; use the 1.x interface (p4v.py) for now.')))
         self.stack.add_named(self.list_page, 'list')
         self.convergence_page = ConvergencePage(window, self)
         self.stack.add_named(self.convergence_page, 'convergence')

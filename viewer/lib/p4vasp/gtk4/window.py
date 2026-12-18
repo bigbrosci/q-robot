@@ -17,7 +17,7 @@ tabs (`plot_view.PlotTab`, attribute `source` instead of `document`).
 The other sections say which phase brings them.
 """
 import os
-from p4vasp.i18n import enumeration, punct, tr
+from p4vasp.i18n import punct, tr
 import threading
 
 from gi.repository import Pango
@@ -44,8 +44,6 @@ SECTIONS = (
     ('analysis', tr('Analysis'), 'x-office-spreadsheet-symbolic'),
     ('ai', tr('AI assistant'), 'chat-message-new-symbolic'),
 )
-# Not yet migrated: (title, tools as in the mockup, phase that brings them).
-PLANNED = {}
 VIEW_BUTTONS = (('top', tr('View from top')), ('side', tr('View from side')), ('front', tr('View from front')))
 
 
@@ -79,7 +77,7 @@ class MainWindow(Adw.ApplicationWindow):
         section.append(tr('Resources (databases, tools, links)'), 'win.resources')
         section.append(tr('Help and community'), 'win.community')
         section.append(tr('Tutorial'), 'win.tutorial')
-        section.append(tr('Check for updates…'), 'win.check-updates')
+        section.append(tr('Q-Robot updates'), 'win.check-updates')
         section.append(tr('About Q-Robot'), 'win.about')
         menu.append_section(None, section)
         section = Gio.Menu()
@@ -127,11 +125,6 @@ class MainWindow(Adw.ApplicationWindow):
         self.ai_panel = AiPanel(self)
         self.ai_summary_button = self.ai_panel.summary_button
         self.panel.add_named(self.ai_panel, 'ai')
-        for name, (title, tools, phase) in PLANNED.items():
-            page = Adw.StatusPage(title=title, description=tr('%s\n\nMoves to V2 in %s; for now use the 1.x interface (p4v.py).') % (tools, phase))
-            page.add_css_class('compact')
-            self.panel.add_named(page, name)
-
         body = Gtk.Box()
         body.append(self.sections)
         body.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
@@ -168,8 +161,6 @@ class MainWindow(Adw.ApplicationWindow):
         self.select_section('welcome')
         self.set_status(tr('Ready. Open POSCAR, CONTCAR, vasprun.xml, OUTCAR or XDATCAR, or drag a folder into the window.'))
         self.refresh_panel()
-        from p4vasp.gtk4.update_ui import install as install_updates
-        install_updates(self)  # red-dot Update button in the header bar, daily background check
 
     # ---- actions and commands -------------------------------------------------
     def _actions(self):
@@ -185,9 +176,9 @@ class MainWindow(Adw.ApplicationWindow):
         add('fit', self.fit_view)
         add('section', self.select_section, 's')
         add('community', lambda: community.community_dialog().present(self))
-        add('tutorial', lambda: community.tutorial_dialog().present(self))
+        add('tutorial', self.show_tutorial)
         add('about', lambda: community.about_dialog().present(self))
-        add('check-updates', lambda: self.update_notifier.check_now())
+        add('check-updates', self.show_updates)
         add('settings', lambda: self.show_settings())
         add('help', lambda: self.show_help())
         add('reload', lambda: self.reload_document())
@@ -234,10 +225,6 @@ class MainWindow(Adw.ApplicationWindow):
         self.model_panel.register(s)
         self.input_panel.register(s)
         self.analysis_panel.register(s)
-        for name, (title, tools, phase) in PLANNED.items():
-            for tool in tools.split(enumeration()):
-                if tool and '（' not in tool and '(' not in tool:
-                    s.add(punct('%s (%s)') % (tool, phase), title, lambda n=name: self.select_section(n), name)
         s.add(tr('Settings'), tr('Settings'), lambda: self.show_settings('general'), 'settings preferences 主题 强调色 球大小 potcar materials project key')
         s.add(tr('Element colors and radii'), tr('Settings'), lambda: self.show_settings('elements'), 'elements color radius 元素 颜色 半径 magmom potcar')
         s.add(tr('Reload current file'), tr('File'), lambda: self.reload_document(), 'reload refresh f5 刷新 重新读')
@@ -248,8 +235,8 @@ class MainWindow(Adw.ApplicationWindow):
         s.add(tr('Help and community'), tr('Help'), lambda: self.activate_action('win.community', None), 'qq 微信 公众号 community')
         s.add(tr('Tutorial'), tr('Help'), lambda: self.activate_action('win.tutorial', None), 'tutorial')
         s.add(tr('About Q-Robot'), tr('Help'), lambda: self.activate_action('win.about', None), 'about version')
-        s.add(tr('Check for updates…'), tr('Help'), lambda: self.update_notifier.check_now(),
-              'update upgrade new version github gitee 更新 升级 新版本')
+        s.add(tr('Q-Robot updates'), tr('Help'), self.show_updates,
+              'update upgrade new version github 更新 升级 新版本')
 
     # ---- structure panel --------------------------------------------------------
     def _structure_panel(self):
@@ -740,6 +727,14 @@ class MainWindow(Adw.ApplicationWindow):
         """帮助与快捷键 (F1)."""
         from p4vasp.gtk4.help_dialog import HelpDialog
         return self._single('help_dialog', HelpDialog)
+
+    def show_tutorial(self):
+        from p4vasp.gtk4.help_dialog import HelpDialog
+        return self._single('tutorial_dialog', lambda: HelpDialog(tutorial=True))
+
+    def show_updates(self):
+        from p4vasp.gtk4.update_ui import UpdateDialog
+        return self._single('update_dialog', UpdateDialog)
 
     def show_resources(self):
         """资源: databases, tools and links (1.x Database menu)."""
@@ -1315,7 +1310,7 @@ class MainWindow(Adw.ApplicationWindow):
         if document is None or not self.sequence_count(document):
             self.toast(tr('This file has no trajectory (ionic steps or XDATCAR) to export'))
             return
-        self._save_dialog(tr('Export trajectory as XDATCAR'), 'XDATCAR_p4vasp', self.export_to)
+        self._save_dialog(tr('Export trajectory as XDATCAR'), 'XDATCAR_Q-Robot', self.export_to)
 
     def export_to(self, path):
         document = self.current_document()

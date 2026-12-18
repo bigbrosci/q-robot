@@ -80,7 +80,7 @@ class GeneralPage(Adw.PreferencesPage):
         group.add(self.accent_row)
         from p4vasp.i18n import LANGUAGES
         self.language_row = Adw.ComboRow(title=tr('Language'),
-                                         subtitle=tr('Language of menus, panels and messages. Applies when p4vasp starts again.'),
+                                         subtitle=tr('Language of menus, panels and messages. Applies when Q-Robot starts again.'),
                                          model=Gtk.StringList.new([name for _, name in LANGUAGES]))
         self.language_row.connect('notify::selected', lambda *_: self.language_changed())
         from p4vasp.gtk4.suggestion_marks import badge
@@ -137,7 +137,7 @@ class GeneralPage(Adw.PreferencesPage):
         group.add(self.key_info)
         self.add(group)
 
-        group = Adw.PreferencesGroup(description=tr('Personal settings are kept in ~/.p4vasp/resources (the key in ~/.p4vasp/mp_api_key) and survive p4vasp updates. A backup of each file before saving is in ~/.p4vasp/backups.'))
+        group = Adw.PreferencesGroup(description=tr('Personal settings are kept in ~/.p4vasp/resources (the key in ~/.p4vasp/mp_api_key) and survive Q-Robot updates. A backup of each file before saving is in ~/.p4vasp/backups.'))
         self.add(group)
         self.load()
 
@@ -183,7 +183,7 @@ class GeneralPage(Adw.PreferencesPage):
             return
         from p4vasp.i18n import LANGUAGES
         if self.save(language=LANGUAGES[self.language_row.get_selected()][0]):
-            self.owner.toast(tr('Restart p4vasp to apply the language.'))
+            self.owner.toast(tr('Restart Q-Robot to apply the language.'))
 
     def marks_changed(self):
         if self._loading:
@@ -828,7 +828,7 @@ class AiPage(Adw.PreferencesPage):
         elif saved_api_key():
             lines.append(tr('Key: from %s.') % key_path())
         else:
-            lines.append(tr('Sign in once with `ant auth login` in a terminal (recommended), or set ANTHROPIC_API_KEY, or put the key in %s (readable only by you). p4vasp never shows the key.') % key_path())
+            lines.append(tr('Sign in once with `ant auth login` in a terminal (recommended), or set ANTHROPIC_API_KEY, or put the key in %s (readable only by you). Q-Robot never shows the key.') % key_path())
         self.key_info.set_text('\n'.join(lines))
         from p4vasp.ai.settings import key_env, keys_path, openai_key
         from p4vasp.gtk4.ai_panel import load_settings
