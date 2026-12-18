@@ -7,6 +7,8 @@ By default this module looks for POTCAR libraries under:
 """
 
 import ast
+from shutil import copyfileobj
+from tempfile import NamedTemporaryFile
 from pathlib import Path
 from typing import Dict, List, Tuple
 
@@ -64,19 +66,25 @@ def concatenate(ele_list: List[str], version: str = '64', out_path: str = 'POTCA
     """
     base = _resolve_potcar_library(version)
 
+    if not ele_list:
+        raise ValueError("No elements supplied for POTCAR")
     out_file = Path(out_path)
-    with out_file.open('w') as fout:
-        for ele in ele_list:
-            print(f'Add {ele} to {out_file.name}')
-            candidates = [base / ele / 'POTCAR', base / f'{ele}_sv' / 'POTCAR']
-            for p in candidates:
-                if p.exists():
-                    from shutil import copyfileobj
-                    with p.open() as source:
-                        copyfileobj(source, fout)
-                    break
-            else:
-                raise FileNotFoundError(f'POTCAR for element {ele} not found in {base}')
+    # Only replace the calculation input once every requested potential copied.
+    fout = NamedTemporaryFile(dir=out_file.parent, prefix=".POTCAR-", delete=False)
+    temporary = Path(fout.name)
+    try:
+        with fout:
+            for ele in ele_list:
+                candidates = [base / ele / 'POTCAR', base / f'{ele}_sv' / 'POTCAR']
+                source = next((p for p in candidates if p.is_file()), None)
+                if source is None or not source.stat().st_size:
+                    raise FileNotFoundError(f'Missing or empty POTCAR for {ele} in {base}')
+                print(f'Add {ele} to {out_file.name}')
+                with source.open('rb') as handle:
+                    copyfileobj(handle, fout)
+        temporary.replace(out_file)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def get_potcar_infor(potcar_file: str, titel_line_index: int) -> Dict[str, str]:

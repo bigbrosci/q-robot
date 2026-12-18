@@ -25,13 +25,14 @@ its MKM parameters, model states, and instructions are not Q-Robot defaults.
 | Area | Purpose |
 | --- | --- |
 | bin/q-robot | Terminal and agent launcher. See [README](README.md) for JSON and preview examples. |
-| legacy/ | Original q-robot utilities, excluded from discovery |
-| actions_py/ | Python command entrypoints; current examples in actions_py/USAGE.md |
+| actions/ | Primary Python and Bash scripts in six groups |
+| extensions/ | Research tools available through `list --group extensions` |
+| docs/ | [Migration guide](docs/migration.md) and archive location |
+| actions_py/ | Registry, older entrypoints and Python compatibility links; current examples in actions_py/USAGE.md |
 | brain/ | Shared parsers, parameter data, and helpers |
-| actions_bash/ | Shell utilities and Slurm automation |
+| actions_bash/ | Bash compatibility links and bundled Linux Bader binary |
 | tests/ | Parser and analysis regression checks (`tests/test_upgrade_2026_12.py` covers the 2026-12 fixes) |
 | reports/ | Local, git-ignored Slurm job-record cache (`$QROB_JOB_REPORT` overrides) |
-| deprecated/ | Archived scripts with missing legacy dependencies (`gpm`, `lignin_ga`) or PBS-only logic; not entry points |
 | install/ | Shell setup snippets and qrob_env.yml |
 | incar_gui/ | Separate Flask INCAR interface; see its INTRODUCTION.md |
 | manual/ | Broader and historical documentation; verify examples against code |
@@ -41,8 +42,8 @@ its MKM parameters, model states, and instructions are not Q-Robot defaults.
 
 The maintained environment recipe is [install/qrob_env.yml](install/qrob_env.yml)
 (Python 3.11), with shell snippets [install/bashrc](install/bashrc) and
-[install/zshrc](install/zshrc). Older installation examples reference an actions/
-directory and manual/qrob_env.yml; use the actual checkout layout instead.
+[install/zshrc](install/zshrc). Add bin/ to PATH for the launcher. Preserve relative
+links when copying the checkout. Older scripts can use the direct setup snippets.
 Review shell snippets for this machine before sourcing them. Do not assume
 another user's absolute paths, environment, private POTCAR library, or Slurm
 commands are available. No installation or shell-profile change is automatic.
@@ -52,7 +53,7 @@ commands are available. No installation or shell-profile change is automatic.
 From the checkout, set DIR to the intended calculation directory.
 
 ```bash
-bin/q-robot list --json
+bin/q-robot list --all --json
 bin/q-robot show --json reformat
 bin/q-robot run --dry-run --json --cwd "$DIR" reformat POSCAR d
 ```

@@ -66,34 +66,6 @@ def read_lines(path: Union[str, Path] = "OUTCAR") -> List[str]:
     return outcar.read_text(encoding="utf-8", errors="ignore").splitlines()
 
 
-def _get_dict_line(lines: List[str]) -> Dict[str, List[int]]:
-    lookups = [
-        LOOK_POT,
-        LOOK_INCAR_START,
-        LOOK_SEPARATE,
-        LOOK_VECTORS,
-        LOOK_KPOINTS,
-        LOOK_POSITION,
-        LOOK_ITERATION,
-        LOOK_ENERGY,
-        LOOK_TIME_ELE,
-        LOOK_TIME_ION,
-        LOOK_FERMI,
-        LOOK_VACUUM,
-        LOOK_FREQ,
-        LOOK_FREQ_I,
-        LOOK_CONVERGE,
-        LOOK_MAGNETIZATION,
-        LOOK_VDW,
-    ]
-    result = {lookup: [] for lookup in lookups}
-    for num, line in enumerate(lines):
-        for lookup in lookups:
-            if lookup in line:
-                result[lookup].append(num)
-    return result
-
-
 def iter_lines(path="OUTCAR"):
     """Stream decoded lines without retaining the file in memory."""
     with Path(path).open(encoding="utf-8", errors="ignore") as handle:

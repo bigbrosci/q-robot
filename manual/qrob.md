@@ -1,3 +1,5 @@
+> Historical QRob manual. Use the [current setup](../install/INSTALL.md) and [migration guide](../docs/migration.md) for this checkout.
+
 # QRob Manual
 
 This document keeps the QRob overview, setup notes, and pointers aligned with the repository layout rooted at `~/bin/q-rob`. Use it as the single place to learn how the toolkit is structured, how to activate it, and where to find the scripts, GUIs, and reference data now that the layout and naming have been refreshed.

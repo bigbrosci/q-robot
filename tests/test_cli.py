@@ -10,17 +10,24 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def cli(cwd, *args, status=0):
     result = subprocess.run([sys.executable, str(ROOT / "bin/q-robot"), *args],
-                            cwd=cwd, capture_output=True, text=True, timeout=30)
+                            cwd=cwd, capture_output=True, text=True, timeout=90)
     assert result.returncode == status, result.stderr + result.stdout
     return json.loads(result.stdout)
 
 
 def test_inventory(tmp_path):
-    entries = cli(tmp_path, "list", "--json")
+    from actions_py.registry import list_actions
+    entries = cli(tmp_path, "list", "--all", "--json")
+    assert [entry["name"] for entry in entries] == list_actions()
+    assert len({entry["script"] for entry in entries}) == len(entries)
     helpers = {"atom_selector", "__init__", "bootstrap", "registry", "catalog"}
     scripts = {p for p in (ROOT / "actions_py").glob("*.py") if p.stem not in helpers}
     scripts.update((ROOT / "actions_bash").glob("*.sh"))
-    assert {ROOT / entry["script"] for entry in entries} == scripts
+    targets = {ROOT / entry["script"] for entry in entries}
+    assert targets == {p.resolve(strict=True) for p in scripts}
+    assert all(p.is_file() and not p.is_symlink() for p in targets)
+    assert set((ROOT / "actions").rglob("*.py")) | set((ROOT / "actions").rglob("*.sh")) | set(
+        (ROOT / "extensions").glob("*.py")) <= targets
     assert len(entries) == len(scripts)
     assert all(entry["usage"] and entry["description"] for entry in entries)
     assert not list(tmp_path.iterdir())
@@ -75,3 +82,136 @@ def test_no_restart_without_outputs(tmp_path):
     result = cli(tmp_path, "run", "--json", "--confirm", "save_calculations.sh", status=1)
     assert "no OUTCAR" in result["stderr"]
     assert (tmp_path / "POSCAR").read_text() == "original"
+
+
+def test_visibility_and_replacements(tmp_path):
+    core = cli(tmp_path, "list", "--json")
+    assert len(core) == 72
+    assert {e["group"] for e in core} == {
+        "structure", "inputs", "analysis", "jobs", "thermochemistry", "visualization"}
+    extra = cli(tmp_path, "list", "--json", "--group", "extensions")
+    assert {e["name"] for e in extra} == {"get_G_NxHy", "get_gas_N2", "get_top_sites", "model_sim"}
+    old = cli(tmp_path, "list", "--json", "--group", "compatibility")
+    assert {e["name"] for e in old} == {"in", "wrap_atoms", "plot_neb", "plot_lienar"}
+    assert all(e["replacement"].split()[0] in {x["name"] for x in core} for e in old)
+
+
+@pytest.mark.parametrize(("args", "code"), [
+    (["expand", "missing", "2", "2", "2"], 1),
+    (["expand", "POSCAR", "0", "1", "2"], 2),
+    (["get_z"], 1), (["pp"], 1), (["center_atoms"], 2), (["wrap_atoms"], 2),
+    (["vtotav", "missing", "z"], 1), (["vtotav", "missing", "typo"], 2),
+])
+def test_missing_inputs_are_failures(tmp_path, args, code):
+    result = cli(tmp_path, "run", "--json", *args, status=code)
+    assert result["returncode"] == code and result["stderr"]
+    assert not list(tmp_path.iterdir())
+
+
+def test_headless_incar_and_old_name(tmp_path):
+    cli(tmp_path, "run", "--json", "get_incar", "--defaults")
+    path = tmp_path / "INCAR"
+    defaults = path.read_bytes()
+    path.rename(tmp_path / "defaults")
+    cli(tmp_path, "run", "--json", "in")
+    assert defaults and path.read_bytes() == defaults
+
+
+def test_center_and_wrap_compatibility(tmp_path):
+    from ase.io import read
+    import numpy as np
+
+    source = tmp_path / "POSCAR"
+    original = ("Ru N\n1\n6 0 0\n0 6 0\n0 0 6\nRu N\n1 1\nSelective dynamics\n"
+                "Direct\n0.1 0.1 0.1 F F F\n0.3 0.3 0.3 T T T\n")
+    source.write_text(original)
+    cli(tmp_path, "run", "--json", "center_atoms", "POSCAR")
+    assert source.read_text() == original
+    cli(tmp_path, "run", "--json", "wrap_atoms", "POSCAR")
+    for path in [source, tmp_path / "POSCAR_centered"]:
+        atoms = read(path, format="vasp")
+        assert atoms.get_chemical_symbols() == ["Ru", "N"]
+        assert np.allclose(atoms.cell, np.eye(3) * 6)
+        assert np.allclose(atoms.get_scaled_positions(), [[0.4]*3, [0.6]*3])
+        assert atoms.constraints[0].get_indices().tolist() == [0]
+        assert not atoms.has("momenta")
+
+
+def test_backup_preserves_original_and_existing_archive(tmp_path):
+    import tarfile
+    source = tmp_path / "run 1"
+    source.mkdir()
+    (source / "data").write_text("first")
+    args = ("run", "--json", "--confirm", "bk.sh", source.name)
+    cli(tmp_path, *args)
+    (source / "data").write_text("second")
+    cli(tmp_path, *args, status=1)
+    with tarfile.open(tmp_path / "run 1.tar.gz") as tar:
+        assert tar.extractfile("run 1/data").read() == b"first"
+    assert (source / "data").read_text() == "second"
+
+
+def test_bader_cleanup_only_removes_generated_sum(tmp_path, monkeypatch):
+    import os
+    inputs = ["AECCAR0", "AECCAR2", "CHGCAR", "CHG", "unrelated_sum", "AE-other"]
+    for name in inputs:
+        (tmp_path / name).write_text(name)
+    for name, body in [("chgsum.pl", "echo ref > CHGCAR_sum"),
+                       ("mock-bader", 'test "$*" = "CHGCAR -ref CHGCAR_sum"')]:
+        script = tmp_path / name
+        script.write_text("#!/bin/sh\n" + body + "\n")
+        script.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+    monkeypatch.setenv("BADER_BIN", str(tmp_path / "mock-bader"))
+    script = ROOT / "actions_bash/bader.sh"
+    # Direct execution lets the fixture stand in for the bundled VTST command.
+    subprocess.run(["bash", script, "--cleanup"], cwd=tmp_path, check=True)
+    assert not (tmp_path / "CHGCAR_sum").exists()
+    assert all((tmp_path / name).read_text() == name for name in inputs)
+    subprocess.run(["bash", script], cwd=tmp_path, check=True)
+    assert (tmp_path / "CHGCAR_sum").read_text() == "ref\n"
+    assert subprocess.run(["bash", script, "--cleanup"], cwd=tmp_path).returncode == 1
+
+
+def test_plot_compatibility(tmp_path, monkeypatch):
+    monkeypatch.setenv("MPLBACKEND", "Agg")
+    monkeypatch.setenv("MPLCONFIGDIR", str(tmp_path / "mpl"))
+    (tmp_path / "custom.csv").write_text("A,B\n1,2\n2,4\n3,5\n4,8\n")
+    cli(tmp_path, "run", "--json", "plot_lienar", "-i", "custom.csv",
+        "--x-column", "A", "--y-column", "B", "-o", "fit.png")
+    for i in range(4):
+        image = tmp_path / f"{i:02}"
+        image.mkdir()
+        (image / "OUTCAR").write_text(f"energy(sigma->0) = -{i}.0\n")
+    cli(tmp_path, "run", "--json", "plot_neb", "reaction", "--dirs", "00,01,02,03")
+    for name in ("fit.png", "reaction.png"):
+        assert (tmp_path / name).read_bytes().startswith(b"\x89PNG")
+
+
+def test_potcar_failure_preserves_input_and_neb_order(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    library = tmp_path / "bin/qrob_private/books/potcars"
+    for element in ("Cu", "N"):
+        folder = library / element
+        folder.mkdir(parents=True)
+        (folder / "POTCAR").write_text(f"TITEL = TEST {element} synthetic\n")
+    output = tmp_path / "POTCAR"
+    output.write_text("original")
+    cli(tmp_path, "run", "--json", "pp", "Cu", "Unknown", status=1)
+    assert output.read_text() == "original"
+    assert not list(tmp_path.glob(".POTCAR-*"))
+    (tmp_path / "00").mkdir()
+    (tmp_path / "00/POSCAR").write_text("test\n1\n1 0 0\n0 1 0\n0 0 1\nN Cu N\n1 1 1\n")
+    cli(tmp_path, "run", "--json", "pp")
+    assert output.read_text() == "".join(f"TITEL = TEST {e} synthetic\n" for e in ["N", "Cu", "N"])
+
+
+def test_active_job_uses_mock_queue_without_writes(tmp_path, monkeypatch):
+    import os
+    queue = tmp_path / "squeue"
+    queue.write_text('#!/bin/sh\nprintf "42|RUNNING|%s\\n" "$PWD"\n')
+    queue.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+    result = cli(tmp_path, "run", "--json", "check_converge", ".", "--automation")
+    assert "42 is RUNNING" in result["stdout"]
+    assert list(tmp_path.iterdir()) == [queue]

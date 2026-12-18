@@ -2,6 +2,23 @@
 
 ## Current Summary - 2026-12-18
 
+- Cleanup after merge f42fae3. The local tag archive/before-cleanup preserves
+  legacy/, deprecated/, friends/vtst/ and update.sh. See docs/migration.md.
+- Moved 72 main commands into six actions/ groups and four research tools
+  into extensions/. Retained old paths with relative links and four wrappers.
+  Updated bin/q-robot, actions_py/registry.py, handoff and usage instructions.
+- Removed eight unused helpers, shared input detection in brain/poscar.py,
+  corrected six false success cases and protected POTCAR assembly and backups.
+  Bader cleanup is opt-in. The scheduler status contract remains unchanged.
+- Local Python 3.14 checks passed 121 tests. Compared sample site JSON and CSV,
+  d-band and default INCAR results with the previous implementation. Tests
+  used mock queue and Bader commands and synthetic potentials. No live
+  scheduler, VASP, GUI, licensed potentials or remote publication tested.
+- Next, review `bin/q-robot list --all --json` and the migration guide before
+  publication. The sibling projects and GitHub repositories remain unchanged.
+
+## Previous Summary - 2026-12-18 (merge)
+
 - Integrated qrob c88104c and its three local executable-script fixes into
   q-robot 83ff36a. Active actions and brain come from qrob. Older utilities
   and manuals live in legacy/. Historical QRob notes below describe the source.

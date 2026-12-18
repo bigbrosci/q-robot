@@ -1,6 +1,12 @@
 # actions_py Usage Guide
 
-This file documents a few core scripts in `actions_py/`. Use it as a starting point for the maintained Python-side CLI tools.
+Use `q-robot list` for core actions and `q-robot list --all` to include
+extensions and compatibility names. The examples below use direct scripts.
+See the [migration guide](../docs/migration.md) for equivalent launcher calls.
+Use `get_incar --defaults` to write default inputs without opening the GUI.
+`center_atoms FILE` writes FILE_centered and `--in-place` overwrites FILE.
+`pp` assembles a temporary file before replacing POTCAR. Missing components
+cause a nonzero exit and leave the previous file intact.
 
 ## reformat.py
 
@@ -117,8 +123,7 @@ streams calculation elements, MD coordinate extraction streams frames,
 POTCAR concatenation copies data in chunks. APIs that return all configurations
 still retain those requested results in memory.
 
-The legacy Gaussian-log utility (using `gpm`) has moved to
-`deprecated/get_energy.py`; it is not a VASP energy command. There is no `get_energies.py` in this checkout. For a single
+The Gaussian-log utility is archived at `f42fae3:deprecated/get_energy.py`. There is no `get_energies.py` in this checkout. For a single
 VASP energy from Python, use `brain.outcar.get_energy("path/to/OUTCAR")`.
 
 Validation: run `python -m pytest -q`. ASE is needed for the geometry and ML_AB

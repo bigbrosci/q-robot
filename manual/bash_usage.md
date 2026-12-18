@@ -1,6 +1,6 @@
 # Bash helper scripts
 
-The `actions_bash/` folder collects quick shell wrappers for common VASP chores (convergence checks, log cleanup, and utility helpers) that complement the Python `actions_py/` scripts. Add `~/bin/qrob/actions_bash` to your `PATH` (see `manual/QRob.md`) so you can run these helpers from any job directory. Most of the scripts assume you are inside the job folder or have access to the standard VASP outputs (`OUTCAR`, `CONTCAR`, etc.).
+The `actions_bash/` folder collects quick shell wrappers for common VASP chores (convergence checks, log cleanup, and utility helpers) that complement the Python `actions_py/` scripts. Add `~/bin/q-robot/actions_bash` to your `PATH` (see `install/INSTALL.md`) so you can run these helpers from any job directory. Most of the scripts assume you are inside the job folder or have access to the standard VASP outputs (`OUTCAR`, `CONTCAR`, etc.).
 
 ## 中文说明
 `actions_bash/` 提供的脚本都是纯 Bash 实现，适合在含有 VASP 输出的工作目录里直接执行，主要用于清理、检查、备份、提取磁矩/能量等常见操作。只需把目录加入 `PATH` 后就能按名字调用。
@@ -14,11 +14,11 @@ The `actions_bash/` folder collects quick shell wrappers for common VASP chores 
 
 ### `bader.sh`
 - **Purpose:** Produce charge-summing input before running the VTST `bader` utility.
-- **Usage:** `bader.sh`
-- **Details:** Runs `chgsum.pl AECCAR0 AECCAR2` to generate `CHGCAR_sum`, then invokes `bader CHGCAR -ref CHGCAR_sum`.
+- **Usage:** `bader.sh [--cleanup]`
+- **Details:** Runs `chgsum.pl AECCAR0 AECCAR2` to generate `CHGCAR_sum`, then invokes `bader CHGCAR -ref CHGCAR_sum`. Set BADER_BIN for an external executable. An existing sum stops the command. --cleanup removes only the newly created sum after success.
 
 ### `bk.sh`
-- **Purpose:** Safely back up a file or directory by creating a gzipped `.tar.gz` archive and removing the original.
+- **Purpose:** Safely back up a file or directory by creating a gzipped `.tar.gz` archive and keeping the original. Existing archives are never overwritten.
 - **Usage:** `bk.sh <file-or-dir>`
 - **Details:** Checks for existence, archives the target, and reports the archive path.
 

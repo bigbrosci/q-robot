@@ -3,20 +3,10 @@ import sys
 from pathlib import Path
 
 repo_root = Path(__file__).resolve().parent.parent
-brain_root = repo_root / "brain"
-for candidate in (repo_root, brain_root):
-    if str(candidate) not in sys.path:
-        sys.path.insert(0, str(candidate))
-
-from actions_py.bootstrap import ensure_repo_root
-
-ensure_repo_root()
-
-"""Legacy wrapper for NEB plotting."""
+sys.path.insert(0, str(repo_root))
 
 import argparse
-
-from brain.data_analysis import plot_neb_profile
+from actions_py.plot_dft import main as plot
 
 
 def main() -> int:
@@ -26,13 +16,12 @@ def main() -> int:
     parser.add_argument("-o", "--output", help="Output figure name (default: <name>.png)")
     args = parser.parse_args()
 
-    dirs = None
+    argv = ["--type", "neb", "--name", args.name]
     if args.dirs:
-        dirs = [entry.strip() for entry in args.dirs.split(",") if entry.strip()]
-
-    out_name = plot_neb_profile(dirs=dirs, name=args.name, out=args.output)
-    print(f"Wrote {out_name}")
-    return 0
+        argv.extend(["--dirs", args.dirs])
+    if args.output:
+        argv.extend(["--out", args.output])
+    return plot(argv)
 
 
 if __name__ == "__main__":

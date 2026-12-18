@@ -19,6 +19,18 @@ except Exception:
     write = None
 
 
+def detect_input_file(path: str | None) -> str:
+    if path is not None:
+        if not os.path.exists(path):
+            raise FileNotFoundError(f"Input file not found: {path}")
+        return path
+
+    for candidate in ("POSCAR", "CONTCAR"):
+        if os.path.exists(candidate):
+            return candidate
+    raise FileNotFoundError("Could not find POSCAR or CONTCAR in the current directory.")
+
+
 def _read_poscar_symbols(poscar_path: str) -> List[str]:
     """Return list of chemical symbols (in order) for the structure in POSCAR.
 
