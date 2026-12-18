@@ -8,32 +8,34 @@ import numpy as np
 import math 
 import ase 
 from ase.io import read, write
+from io import StringIO
 
-#### Part-0 Dictionaries
-atomic_mass = dict(H=1.01, He=4.00, Li=6.94, Be=9.01, B=10.81, C=12.01,
-                   N=14.01, O=16.00, F=19.00, Ne=20.18, Na=22.99, Mg=24.31,
-                   Al=26.98, Si=28.09, P=30.97, S=32.07, Cl=35.45, Ar=39.95,
-                   K=39.10, Ca=40.08, Sc=44.96, Ti=47.87, V=50.94, Cr=52.00,
-                   Mn=54.94, Fe=55.85, Co=58.93, Ni=58.69, Cu=63.55, Zn=65.39,
-                   Ga=69.72, Ge=72.61, As=74.92, Se=78.96, Br=79.90, Kr=83.80,
-                   Rb=85.47, Sr=87.62, Y=88.91, Zr=91.22, Nb=92.91, Mo=95.94,
-                   Tc=98.00, Ru=101.07, Rh=102.91, Pd=106.42, Ag=107.87,
-                   Cd=112.41, In=114.82, Sn=118.71, Sb=121.76, Te=127.60,
-                   I=126.90, Xe=131.29, Cs=132.91, Ba=137.33, La=138.91,
-                   Ce=140.12, Pr=140.91, Nd=144.24, Pm=145.00, Sm=150.36,
-                   Eu=151.96, Gd=157.25, Tb=158.93, Dy=162.50, Ho=164.93,
-                   Er=167.26, Tm=168.93, Yb=173.04, Lu=174.97, Hf=178.49,
-                   Ta=180.95, W=183.84, Re=186.21, Os=190.23, Ir=192.22,
-                   Pt=195.08, Au=196.97, Hg=200.59, Tl=204.38, Pb=207.2,
-                   Bi=208.98, Po=209.00, At=210.00, Rn=222.00, Fr=223.00,
-                   Ra=226.00, Ac=227.00, Th=232.04, Pa=231.04, U=238.03,
-                   Np=237.00, Pu=244.00, Am=243.00, Cm=247.00, Bk=247.00,
-                   Cf=251.00, Es=252.00, Fm=257.00, Md=258.00, No=259.00,
-                   Lr=262.00, Rf=261.00, Db=262.00, Sg=266.00, Bh=264.00, 
-                   Hs=269.00, Mt=268.00)
+try:
+    from .data import atomic_mass, dict_element
+except ImportError:
+    from data import atomic_mass, dict_element
 
-dict_element = {'1':'H','2':'He','3':'Li','4':'Be','5':'B','6':'C','7':'N','8':'O','9':'F','10':'Ne','11':'Na','12':'Mg','13':'Al','14':'Si','15':'P','16':'S','17':'Cl','18':'Ar','19':'K','20':'Ca','21':'Sc','22':'Ti','23':'V','24':'Cr','25':'Mn','26':'Fe','27':'Co','28':'Ni','29':'Cu','30':'Zn','31':'Ga','32':'Ge','33':'As','34':'Se','35':'Br','36':'Kr','37':'Rb','38':'Sr','39':'Y','40':'Zr','41':'Nb','42':'Mo','43':'Tc','44':'Ru','45':'Rh','46':'Pd','47':'Ag','48':'Cd','49':'In','50':'Sn','51':'Sb','52':'Te','53':'I','54':'Xe','55':'Cs','56':'Ba','57':'La','58':'Ce','59':'Pr','60':'Nd','61':'Pm','62':'Sm','63':'Eu','64':'Gd','65':'Tb','66':'Dy','67':'Ho','68':'Er','69':'Tm','70':'Yb','71':'Lu','72':'Hf','73':'Ta','74':'W','75':'Re','76':'Os','77':'Ir','78':'Pt','79':'Au','80':'Hg','81':'Tl','82':'Pb','83':'Bi','84':'Po','85':'At','86':'Rn','87':'Fr','88':'Ra','89':'Ac','90':'Th','91':'Pa','92':'U','93':'Np','94':'Pu','95':'Am','96':'Cm','97':'Bk','98':'Cf','99':'Es','100':'Fm','101':'Md','102':'No','103':'Lr','104':'Rf','105':'Db','106':'Sg','107':'Bh','108':'Hs','109':'Mt',}
+#### Part-0 Dictionaries already imported from data.py
 dict_element_2 = {v: k for k, v in dict_element.items()}
+
+
+def _atoms_from_lines(lines):
+    """Build an ASE Atoms object from POSCAR/CONTCAR text lines."""
+    return read(StringIO("".join(lines)), format='vasp')
+
+
+def _unique_symbols_in_order(symbols):
+    ordered = []
+    for symbol in symbols:
+        if symbol not in ordered:
+            ordered.append(symbol)
+    return ordered
+
+
+def _coord_start_line(lines):
+    is_direct, is_select = is_direct_or_not(lines)
+    return 9 if is_select else 8
+
 
 def get_dicts(lines):
     '''Return a dictionary from POSCAR file '''
@@ -47,9 +49,9 @@ def get_dicts(lines):
         name = k + '-' + str(i+1)
         dict_car1.update({name:ele_num[i]})
         list_i = []
-        for num in range(1, ele_num[i]+1):
-            num_ele +=1 
+        for _ in range(ele_num[i]):
             list_i.append(num_ele)
+            num_ele +=1
         dict_car2.update({name:list_i})   
     return dict_car1, dict_car2
 
@@ -70,11 +72,11 @@ def read_car_ase(file_read):
     dict_2 = {}
     model = read(file_read, format='vasp')
     ele_list = model.get_chemical_symbols()
-    ele = list(set(ele_list))    
+    ele = _unique_symbols_in_order(ele_list)
     for num, i in enumerate(ele):
         key = i + '-' + str(num+1)
         num_i = ele_list.count(i)
-        list_i = [atom.index + 1 for atom in model if atom.symbol == i]
+        list_i = [atom.index for atom in model if atom.symbol == i]
         dict_1[key] = num_i 
         dict_2[key] = list_i
     return model, dict_1, dict_2    
@@ -99,11 +101,8 @@ def is_direct_or_not(lines):
 def get_vectors(lines):
     '''
     Get the lattice vectors to convert the direct to cartesian
-    '''   
-    la1 = np.array([ float(i) for i in lines[2].strip().split() ])
-    la2 = np.array([ float(i) for i in lines[3].strip().split() ])
-    la3 = np.array([ float(i) for i in lines[4].strip().split() ])
-    vector = np.transpose(np.array([la1, la2, la3]))
+    '''
+    vector = get_vectors_ase(_atoms_from_lines(lines))
     return vector
 
 def get_vectors_ase(model):
@@ -115,16 +114,7 @@ def get_abc(lines):
     '''
     Get the lattice information: length in x, y, and z directions, surface area and volume.
     '''
-    scale = float(lines[1].strip().split()[0]) 
-    la1 = np.array([ float(i) for i in lines[2].strip().split() ])
-    la2 = np.array([ float(i) for i in lines[3].strip().split() ])
-    la3 = np.array([ float(i) for i in lines[4].strip().split() ])
-    a_length = np.linalg.norm(la1) * scale 
-    b_length = np.linalg.norm(la2) * scale 
-    c_length = np.linalg.norm(la3) * scale
-    A = np.cross(la1, la2)[-1] # Surface area
-    V = np.dot(np.cross(la1, la2), la3) # Volume 
-    return a_length, b_length, c_length, A, V
+    return get_abc_ase(_atoms_from_lines(lines))
 
 def get_abc_ase(model):
     '''
@@ -132,7 +122,7 @@ def get_abc_ase(model):
     '''
     cell = np.array(model.get_cell())
     a,b,c = model.cell.cellpar()[:3]
-    A = np.cross(cell[0], cell[1])[-1]
+    A = np.linalg.norm(np.cross(cell[0], cell[1]))
     V = model.get_volume()
     return a, b, c, A, V
 
@@ -141,34 +131,36 @@ def get_coordinate(lines, ele_indice):
     '''
     Get the atom xyz coordinate from the POSCAR which must be in cartesian format.
     '''
-    ele_indice = int(ele_indice) + 8
-    coordinate =  np.array([float(i) for i in lines[ele_indice].strip().split()[0:3]])
-    return coordinate
+    model = _atoms_from_lines(lines)
+    return get_coordinate_ase(model, ele_indice)
 
 def get_coordinate_ase(model,ele_indice):
     '''
     Get the atom xyz coordinate from the POSCAR which must be in cartesian format.
     '''
-    ele_indice = int(ele_indice) - 1  # ASE counts the index from 0
-    coordinate = model.get_positions()[ele_indice]
+    coordinate = model.get_positions()[int(ele_indice)]
     return coordinate
 
 def determinelayers(lines,threshold=0.5):
+    model = _atoms_from_lines(lines)
+    z = model.get_positions()[:, 2].tolist()
+    if not z:
+        return {}
+
     layerscount = {}
-    line_total = sum([int(i) for i in lines[6].strip().split()]) + 8
-    z = [float(lines[i].split()[2]) for i in range(9, line_total+1)]
     seq = sorted(z)
-    min = seq[0]
-    sets = [min]
-    for j in range(len(seq)):
-        if abs(seq[j]-min) >= threshold:
-            min = seq[j]
-            sets.append(min)        
-    for i in range(1,len(sets)+1):
-        layerscount[i] = []            
-        for k in range(len(z)):   
-            if abs(z[k]-sets[i-1]) <= threshold:
-                layerscount[i].append(k+1)
+    current = seq[0]
+    sets = [current]
+    for value in seq[1:]:
+        if abs(value - current) >= threshold:
+            current = value
+            sets.append(current)
+
+    for i in range(1, len(sets) + 1):
+        layerscount[i] = []
+        for k, z_value in enumerate(z):
+            if abs(z_value - sets[i - 1]) <= threshold:
+                layerscount[i].append(k)
     return layerscount
 
 def get_angle(u,v):
@@ -185,56 +177,24 @@ def get_distance(lines, a, b):
     a and b are the cartesian coordinates of atom_A and atom_B
     This functions solves the periodic probelmes by default.
     '''
-    la1, la2 = get_vectors(lines)[1:]
-    l_x = abs(la1[0])
-    l_y = abs(la2[1])
-
-    dx, dy, dz = a - b 
-    if dy > l_y / 2:
-        a[1] = a[1] - l_y
-        a[0] = a[0] - la2[0]
-    if dy <= -l_y /2: 
-        a[1] = a[1] + l_y 
-        a[0] = a[0] + la2[0]
-    
-    dx1, dy1, dz = a - b 
-    if dx1 > l_x / 2:
-        a[0] = a[0] - l_x 
-    if dx1 <= - l_x / 2: 
-        a[0] = a[0] + l_x 
-    distance = np.linalg.norm(a - b)
-
-    return distance 
+    model = _atoms_from_lines(lines)
+    delta_frac = np.linalg.solve(model.cell.array.T, np.asarray(a, dtype=float) - np.asarray(b, dtype=float))
+    delta_frac -= np.round(delta_frac)
+    delta = np.dot(delta_frac, model.cell.array)
+    return np.linalg.norm(delta)
 
 
 def get_distance_ase(model, a, b):
-    ''' Get the distance between atom a and b.  a and b are counted starting from 1.'''
-    atom_A = a - 1
-    atom_B = b - 1
-    distance = model.get_distance(atom_A, atom_B, mic=True)
+    ''' Get the distance between atom a and b using 0-based atom indices.'''
+    distance = model.get_distance(int(a), int(b), mic=True)
     return distance
 
 def get_intact_one_atom(lines, A, B):
-    '''atom B is the anchoring point'''
-    la1, la2 = get_vectors(lines)[1:]
-    l_x = abs(la1[0])
-    l_y = abs(la2[1])
-    a = get_coordinate(lines, A)
-    b = get_coordinate(lines, B)
-    dx, dy, dz = a - b 
-    if dy > l_y / 2:
-        a[1] = a[1] - l_y
-        a[0] = a[0] - la2[0]
-    if dy <= -l_y /2: 
-        a[1] = a[1] + l_y 
-        a[0] = a[0] + la2[0]
-    
-    dx1, dy1, dz = a - b 
-    if dx1 > l_x / 2:
-        a[0] = a[0] - l_x 
-    if dx1 <= - l_x / 2: 
-        a[0] = a[0] + l_x 
-    return a
+    '''atom B is the anchoring point; A and B are 0-based indices.'''
+    model = _atoms_from_lines(lines)
+    coord_b = model.get_positions()[int(B)]
+    delta = model.get_distance(int(B), int(A), mic=True, vector=True)
+    return coord_b + delta
     
 def get_intact_molecule(lines, atom_list, atom_B):
     coord_list = []
@@ -251,8 +211,9 @@ def get_distance_direct(a,b):
 def get_rotate_infor(lines, raw_infor):   
     '''Along the axis(atom_A, atom_B), rotate atoms by theta angle (in degree).
 Generall Command: rotate.py atom_A atom_B atom_1 atom_2 ... Angle    
-For example: To rotate the C H O atoms 15 degree along the axis formed by No.2 and No.10 atoms.
-rotate.py 2 10 C H O 15  
+For example: To rotate the C H O atoms 15 degree along the axis formed by atoms 2 and 10.
+rotate.py 2 10 C H O 15
+All atom indices are 0-based.
 This function is used to analyze the arguments: 2 10 C H O 15  in the command above.
 And return the basic information for rotations in the next step.
 '''
@@ -313,9 +274,10 @@ def get_atoms_pbc_rot(lines, infor):
     for A in atom_list:
         coord_A   = get_intact_one_atom(lines, A, B)   # solve the PBC problem
         coord_rot = list(rotate_one_atom(infor, coord_A))  # rotate atom_A 
-        ft        = lines[A + 8].rstrip().split()[3:]
+        coord_line = A + _coord_start_line(lines)
+        ft        = lines[coord_line].rstrip().split()[3:]
         line_ele  = ' '.join([str(i) for i in coord_rot]) + '  ' + '  '.join(ft) + '\n'
-        lines_pbc_rot[A + 8] = line_ele
+        lines_pbc_rot[coord_line] = line_ele
     return lines_pbc_rot 
 
 #def get_axis(point_1, point_2):
@@ -361,7 +323,7 @@ def get_atom_list(lines, atom_s):
                     if infor[1].isdigit():
                         n_end = int(i.split('-')[1])
                     else: # for the case: 18-, from 18 to the end.
-                        n_end = total_atoms
+                        n_end = total_atoms - 1
                     for m in range(n_start, n_end + 1):
                         atom_list_append(m)
                 else:
@@ -461,7 +423,7 @@ def delete_one_atom(lines, atom_delete):
 
     # Delete the coordinate part.
     '''If you use this function to delete namy atoms such as : 1 2 3 4 5, so delete the 5 first, then, 4, 3, 2, 1 '''
-    del lines_deleted[atom_delete + 8]
+    del lines_deleted[atom_delete + _coord_start_line(lines_deleted)]
     
     return lines_deleted
 
@@ -498,10 +460,11 @@ def add_one_atom(lines, atom_add):
 
 def switch_atoms(lines, atom_1, atom_2):
     lines_s = lines[:]
-    line_a1 = lines[atom_1+8]
-    line_a2 = lines[atom_2+8]
-    lines_s[atom_1+8] = line_a2
-    lines_s[atom_2+8] = line_a1
+    coord_start = _coord_start_line(lines)
+    line_a1 = lines[atom_1 + coord_start]
+    line_a2 = lines[atom_2 + coord_start]
+    lines_s[atom_1 + coord_start] = line_a2
+    lines_s[atom_2 + coord_start] = line_a1
     return lines_s
 
 def get_vector_T(lines, A1, A2, A3, A4):
@@ -521,12 +484,13 @@ def move_one_atom(lines, atom, T):
     return new_coord
 
 def shift_atoms(lines, atom_list, T):
+    coord_start = _coord_start_line(lines)
     for i in atom_list:
         print('Translate Atom %s-%s.' %(get_ele_name(lines, i), i))
         coord = list(str(k) for k in move_one_atom(lines, i, T))
-        ft = lines[i+8].rstrip().split()[3:]
+        ft = lines[i + coord_start].rstrip().split()[3:]
         line_ele = coord + ft  
-        lines[i + 8] = ' '.join(line_ele) + '\n' 
+        lines[i + coord_start] = ' '.join(line_ele) + '\n' 
     return lines
 
 def rotate_vector(axis, theta, v):
@@ -582,18 +546,14 @@ print pairs
     return  list_pair  
 
 def bottom(file_in):
-    '''This function is used to pull the cetered atoms (by using ASE) back to the bottom. '''
-    lines = read_car(file_in)[0]
-    coord = [float(line.rstrip().split()[2]) for line in lines[9:]]
-    bottom = min(coord)
-    #out_put = open(file_in + '_bottomed', 'w')
-    out_put = open(file_in, 'w')
-    out_put.writelines(i for i in lines[0:9])
-    for line in lines[9:]:
-        infor = line.rstrip().split()
-        infor[2] = str(float(infor[2]) - bottom)
-        out_put.write('   '.join(infor) + '\n')
-    out_put.close()    
+    """Move the lowest atom of a VASP structure to z = 0, in place.
+
+    Uses ASE so files with or without selective dynamics are both handled
+    (the former line-based version assumed a "Selective dynamics" line).
+    """
+    atoms = read(file_in, format='vasp')
+    atoms.translate((0.0, 0.0, -atoms.positions[:, 2].min()))
+    write(file_in, atoms, format='vasp', direct=False, vasp5=True)
 
 
 def bm_fitting(file_in):
@@ -615,3 +575,45 @@ def bm_fitting(file_in):
     x1 = (math.sqrt(4*c2**2 - 12*c1*c3) - 2*c2)/(6*c3) 
     lp = 1/math.sqrt(x1)
     print('The final lattice parameter is: %s  ' %(lp) )
+
+
+def make_molecule_whole(atoms, bond_scale=1.3):
+    """Return a non-periodic copy of a gas molecule with PBC-split bonds rejoined.
+
+    VASP wraps atoms into the cell, so a molecule near a cell face can come
+    back split across the box.  IdealGasThermo then computes the moments of
+    inertia (rotational entropy) of a geometry many Å wide.  Atoms are joined
+    along bonds (ASE natural cutoffs x ``bond_scale``) starting from atom 0;
+    atoms not reached through bonds are placed at their minimum-image
+    position relative to atom 0.  Only meant for isolated molecules.
+    """
+    from ase.geometry import find_mic
+    from ase.neighborlist import NeighborList, natural_cutoffs
+
+    mol = atoms.copy()
+    if len(mol) > 1 and mol.cell.rank == 3:
+        mol.set_pbc(True)
+        cutoffs = [r * bond_scale for r in natural_cutoffs(mol)]
+        nl = NeighborList(cutoffs, self_interaction=False, bothways=True, skin=0.0)
+        nl.update(mol)
+        pos = mol.get_positions()
+        cell = np.array(mol.cell)
+        new = pos.copy()
+        seen = {0}
+        queue = [0]
+        while queue:
+            i = queue.pop()
+            neighbors, offsets = nl.get_neighbors(i)
+            for j, off in zip(neighbors, offsets):
+                if j in seen:
+                    continue
+                new[j] = new[i] + pos[j] + off @ cell - pos[i]
+                seen.add(j)
+                queue.append(j)
+        for j in range(len(mol)):
+            if j not in seen:
+                vec, _ = find_mic(pos[j] - pos[0], cell, pbc=True)
+                new[j] = new[0] + vec
+        mol.set_positions(new)
+    mol.set_pbc(False)
+    return mol

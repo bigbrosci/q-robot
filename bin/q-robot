@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Discover and run Q-Robot actions in a calculation directory."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from actions_py.catalog import catalog
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    listing = commands.add_parser("list", help="search action names and descriptions")
+    listing.add_argument("query", nargs="?", default="")
+    show = commands.add_parser("show", help="inspect usage without executing the script")
+    run = commands.add_parser("run", help="pass trailing arguments directly to an action")
+    for sub in (listing, show, run):
+        sub.add_argument("--json", action="store_true", help="emit machine-readable output")
+    for sub in (show, run):
+        sub.add_argument("action", help="Python name (optional .py) or Bash filename (.sh)")
+    run.add_argument("--cwd", type=Path, default=Path.cwd(), help="calculation directory")
+    run.add_argument("--confirm", action="store_true", help="allow a protected action")
+    run.add_argument("--dry-run", action="store_true", help="preview only, no script execution")
+    run.add_argument("args", nargs=argparse.REMAINDER)
+    opts = parser.parse_args()
+    records = catalog()
+
+    def fail(message):
+        if opts.json:
+            print(json.dumps({"error": message, "returncode": 2}))
+        else:
+            print(message, file=sys.stderr)
+        return 2
+
+    if opts.command == "list":
+        matches = [info for name, info in records.items()
+                   if opts.query.casefold() in (name + " " + info["description"]).casefold()]
+        if opts.json:
+            print(json.dumps(matches))
+        else:
+            for info in matches:
+                print(f'{info["name"]:22} {info["description"]}')
+        return 0
+
+    name = opts.action.removesuffix(".py")
+    info = records.get(name)
+    if not info:
+        return fail(f"Unknown action {opts.action!r}. Try q-robot list.")
+    if opts.command == "show":
+        if opts.json:
+            print(json.dumps(info))
+        else:
+            print(info["description"], info["usage"], sep="\n")
+            for key in ("required_inputs", "outputs", "dependencies", "notes", "script"):
+                value = info.get(key)
+                if value:
+                    print(key, ", ".join(value) if isinstance(value, list) else value, sep=": ")
+        return 0
+
+    if not opts.cwd.is_dir():
+        return fail(f"Invalid working directory: {opts.cwd}")
+    script = ROOT / info["script"]
+    argv = ["bash" if script.suffix == ".sh" else sys.executable, str(script), *opts.args]
+    if opts.dry_run:
+        import shlex
+        plan = {"cwd": str(opts.cwd.resolve()), "argv": argv, "requires_confirm": info["requires_confirm"]}
+        print(json.dumps(plan) if opts.json else f'{plan["cwd"]}\n{shlex.join(argv)}')
+        return 0
+    if info["requires_confirm"] and not opts.confirm:
+        return fail(f"Pass --confirm before {name} to proceed. {info['description']}")
+    if opts.json and name == "get_incar" and not opts.args:
+        return fail("Specify INCAR tasks or --list. The GUI is unavailable in JSON mode.")
+    if opts.json and name == "ej.sh":
+        return fail("ej.sh needs an interactive terminal. Use job_path for automation.")
+
+    env = dict(os.environ, ROBOT=str(ROOT))
+    for key, paths in (("PATH", ["actions_py", "actions_bash", "friends/vtstscripts-1040"]),
+                       ("PYTHONPATH", [".", "brain"])):
+        entries = [str(ROOT / path) for path in paths]
+        if env.get(key):
+            entries.append(env[key])
+        env[key] = os.pathsep.join(entries)
+    try:
+        result = subprocess.run(argv, cwd=opts.cwd, env=env, capture_output=opts.json,
+                                stdin=subprocess.DEVNULL if opts.json else None)
+    except OSError as exc:
+        return fail(str(exc))
+    code = result.returncode if result.returncode >= 0 else 128 - result.returncode
+    if opts.json:
+        print(json.dumps(dict(action=name, returncode=code, stdout=result.stdout.decode(errors="replace"),
+                              stderr=result.stderr.decode(errors="replace"))))
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

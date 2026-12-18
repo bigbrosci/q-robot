@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Q-robot INCAR Generator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="header-badge">Q-rob Workflow Tool</div>
+            <h1>Q-robot INCAR Generator</h1>
+            <p class="subtitle">Compose VASP INCAR files from presets, standard sections, and custom overrides.</p>
+            <div class="header-meta">
+                <span>Flask UI</span>
+                <span>POSCAR-aware helpers</span>
+                <span>Editable preview</span>
+            </div>
+        </header>
+
+        <div class="content-wrapper">
+            <!-- Left Panel: Task Selection and Parameters -->
+            <div class="panel panel-left">
+                <section class="section">
+                    <h2>📋 Select Calculation Task(s)</h2>
+                    <div class="task-categories" id="taskCategories">
+                        <!-- Task categories will be populated by JavaScript -->
+                    </div>
+                </section>
+
+                <section class="section">
+                    <h2>⚙️ Standard Parameters</h2>
+                    <div class="parameter-sections" id="standardSections">
+                        <!-- Standard parameter sections will be populated here -->
+                    </div>
+                </section>
+
+                <section class="section">
+                    <h2>🎯 Task Parameters</h2>
+                    <div id="taskParams" class="parameter-sections">
+                        <p class="info-text">Select a task to see its parameters</p>
+                    </div>
+                </section>
+
+                <section class="section">
+                    <h2>✏️ Custom Parameters</h2>
+                    <div class="custom-params">
+                        <div id="customParamsContainer">
+                            <div class="param-input-row">
+                                <input type="text" class="param-key" placeholder="Parameter name (e.g., ISPIN)">
+                                <input type="text" class="param-value" placeholder="Value (e.g., 2)">
+                                <button class="btn-remove" onclick="removeCustomParam(this)">✕</button>
+                            </div>
+                        </div>
+                        <button class="btn-secondary" onclick="addCustomParam()">+ Add Parameter</button>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right Panel: Preview and Actions -->
+            <div class="panel panel-right">
+                <section class="section">
+                    <h2>Overview</h2>
+                    <div class="overview-grid">
+                        <div class="overview-card">
+                            <span class="overview-label">Selected Buttons</span>
+                            <strong class="overview-value" id="selectedTaskCount">0</strong>
+                        </div>
+                        <div class="overview-card">
+                            <span class="overview-label">Standard Sections</span>
+                            <strong class="overview-value" id="selectedSectionCount">0</strong>
+                        </div>
+                        <div class="overview-card">
+                            <span class="overview-label">Custom Params</span>
+                            <strong class="overview-value" id="customParamCount">0</strong>
+                        </div>
+                        <div class="overview-card">
+                            <span class="overview-label">POSCAR Context</span>
+                            <strong class="overview-value" id="poscarSummary">Checking...</strong>
+                        </div>
+                    </div>
+                    <div class="selection-summary" id="selectionSummary">
+                        <p class="info-text">No task buttons selected yet.</p>
+                    </div>
+                    <div class="status-banner" id="statusBanner">Ready.</div>
+                </section>
+
+                <section class="section">
+                    <h2>INCAR Preview</h2>
+                    <textarea id="incarPreview" class="incar-preview" placeholder="# INCAR preview will appear here. You can edit it before saving!"></textarea>
+                    <div class="preview-stats" id="previewStats"></div>
+                </section>
+
+                <section class="section">
+                    <h2>Generate & Export</h2>
+                    <div class="action-buttons">
+                        <button class="btn-primary" onclick="generateINCAR()">Generate INCAR</button>
+                        <button class="btn-success" onclick="downloadINCAR()" id="downloadBtn" disabled>
+                            Download INCAR
+                        </button>
+                        <button class="btn-secondary" onclick="copyToClipboard()">
+                            Copy to Clipboard
+                        </button>
+                        <button class="btn-secondary" onclick="resetForm()">
+                            Reset Form
+                        </button>
+                    </div>
+                </section>
+
+                <section class="section">
+                    <h2>Information</h2>
+                    <div class="info-wrapper info-grid-4">
+                        <!-- 1. About this tool -->
+                        <div class="info-box">
+                            <p><strong>About this tool:</strong></p>
+                            <p>This interface helps you generate VASP INCAR files by combining standard parameters, task-specific settings, and custom options.</p>
+                        </div>
+                        
+                        <!-- 2. WeChat QR -->
+                        <div class="info-box info-box-horizontal">
+                            <div class="info-text">
+                                <p><strong>WeChat</strong></p>
+                                <p style="font-size: 0.85em; margin: 3px 0;">BigBroSci</p>
+                            </div>
+                            <img src="/figs/wechat_qr.jpg" alt="WeChat QR" class="qr-code-small">
+                        </div>
+                        
+                        <!-- 3. QQ Group QR -->
+                        <div class="info-box info-box-horizontal">
+                            <div class="info-text">
+                                <p><strong>QQ Group</strong></p>
+                                <p style="font-size: 0.85em; margin: 3px 0;">1012023869</p>
+                            </div>
+                            <img src="/figs/QQ.jpg" alt="QQ QR" class="qr-code-small">
+                        </div>
+                        
+                        <!-- 4. Donate -->
+                        <div class="info-box info-box-horizontal">
+                            <div class="info-text">
+                                <p><strong>Donate me a</strong></p>
+                                <p style="font-size: 0.85em; margin: 3px 0;">cup of coffee</p>
+                            </div>
+                            <img src="/figs/wechat_pay.jpg" alt="Donate QR" class="qr-code-donate">
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Pass tasks from Flask to JavaScript
+        const tasks = {{ tasks|tojson }};
+    </script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

@@ -1,5 +1,31 @@
-*.pyc
-*__pycache__
-*.swp*
+/brain/mkm.py
+/actions/hold 
+
+# Python cache and virtual environments
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+
+# Ignore local POTPAW libraries (do not commit large binary POTCAR files)
+# Matches directories like books/potpaw_PBE.64/ and books/potpaw_PBE.52/
+books/potpaw_PBE.*
+
+# If you keep a small index file, allow it explicitly (optional)
+# Uncomment to keep a lightweight index: data_potcars
+#!/bin/sh
+# keep data_potcars if needed
+# !books/potpaw_PBE.*/data_potcars
+
+# Ignore POTPAW contents and POTCAR-like files inside any versioned folder
+# Example matches: books/potpaw_PBE.64/<element>/POTCAR and similar
+/books/potpaw_PBE*/*/P*
+
+# macOS metadata and local job-record cache
+.DS_Store
+reports/
+
+# Local calculation files
 POTCAR
 PSCTR
+*.swp*

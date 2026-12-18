@@ -1,7 +1,12 @@
-#!/user/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-from lattice import *
-import os 
+try:
+    from .lattice import *
+except ImportError:
+    from lattice import *
+import os
+
+import numpy as np
 
 def print_thumb():
     print('''
@@ -19,16 +24,17 @@ should be:
     
 ''')
 
-is_poscar_here = True
-if os.path.isfile('POSCAR'):
-    lines_poscar = read_car('POSCAR')[0]
-    la, lb, lc = get_abc(lines_poscar)[0:3]
-else: 
-    is_poscar_here = False    
-    
-    
+def _lattice_lengths(poscar='POSCAR'):
+    """Return (a, b, c) of ./POSCAR, or None.  Read at call time, not import."""
+    if not os.path.isfile(poscar):
+        return None
+    return tuple(get_abc(read_car(poscar)[0])[0:3])
+
+
 def generate_kpoints(file_out = 'KPOINTS'):
-    if is_poscar_here: 
+    lengths = _lattice_lengths()
+    if lengths is not None:
+        la, lb, lc = lengths
         knum  = 40       
         k_a =  int(round(knum/la,0))
         k_b =  int(round(knum/lb,0))
@@ -46,9 +52,11 @@ def read_kpoints(file_read = 'KPOINTS'):
     lines = file_in.readlines()
     file_in.close()
     
-    k_a, k_b, k_c = [int(i) for i in lines[3].strip().split()]
+    k_a, k_b, k_c = [int(i) for i in lines[3].strip().split()[:3]]
     print('\n K:   \t %4s   %4s   %4s\n\n' %(k_a, k_b, k_c))
-    if is_poscar_here:
+    lengths = _lattice_lengths()
+    if lengths is not None:
+        la, lb, lc = lengths
         ka = [k_a * la, k_b * lb, k_c * lc]
         print('a:   \t %.3f  %.3f  %.3f\n' %(la, lb, lc))
         print('K*a: \t %.3f  %.3f  %.3f\n' %(ka[0], ka[1], ka[2]))
@@ -88,7 +96,7 @@ def read_kpoints_band(kfile='KPOINTS'):
         num_ele = lines_k[i].rstrip().split() 
         if len(num_ele) > 2: 
             k_list.append(i)
-    num_pairs = (max(k_list) -5 )/3 + 1 
+    num_pairs = (max(k_list) - 5) // 3 + 1
     return lines_k, num_pairs 
 
 def get_points(a, b, num_points):
@@ -128,7 +136,7 @@ def get_k_add_lines(lines_k, num_pairs):
     return lines_k_add      
 
 def read_ibzkpt(file_in = 'IBZKPT'):
-    f = open('IBZKPT', 'r')
+    f = open(file_in, 'r')
     lines_ib = f.readlines()
     f.close() 
     num_points_ib = int(lines_ib[1].split()[0])

@@ -1,0 +1,211 @@
+{
+  "Functional": {
+    "PBE": {
+      "params": {
+        "GGA": "PE"
+      }
+    },
+    "RPBE": {
+      "params": {
+        "GGA": "RP"
+      }
+    },
+    "R2SCAN": {
+      "params": {
+        "METAGGA": "R2SCAN",
+        "LASPH": "T"
+      }
+    },
+    "HSE06": {
+      "params": {
+        "LHFCALC": "T",
+        "AEXX": "0.25",
+        "GGA": "PE",
+        "HFSCREEN": "0.2"
+      }
+    }
+  },
+  "Correction": {
+    "D3-0": {
+      "params": {
+        "IVDW": "11"
+      }
+    },
+    "D3-BJ": {
+      "params": {
+        "IVDW": "12"
+      }
+    },
+    "D4": {
+      "params": {
+        "IVDW": "13"
+      }
+    },
+    "Vaspsol": {
+      "params": {
+        "LSOL": "T",
+        "ISOL": "2",
+        "C_MOLAR": "1.0",
+        "R_ION": "4.0",
+        "EFERMI_ref": "-4.57"
+      }
+    },
+    "DFT+U": {
+      "params": {
+        "LDAU": "T",
+        "LDAUTYPE": "2",
+        "LASPH": "T",
+        "LDAUPRINT": "0",
+        "LMAXMIX": "4"
+      }
+    }
+  },
+  "Model": {
+    "Gas": {
+      "params": {
+        "ISMEAR": "0",
+        "SIGMA": "0.01"
+      }
+    },
+    "Bulk": {
+      "params": {
+        "ISIF": "3",
+        "ENCUT": "700",
+        "LDIPOL": "F"
+      }
+    },
+    "Slab": {
+      "params": {
+        "IBRION": "2",
+        "POTIM": "0.1",
+        "ISIF": "2",
+        "NSW": "200",
+        "EDIFFG": "-0.05",
+        "EDIFF": "1E-5",
+        "IDIPOL": "3",
+        "DIPOL": "0.5 0.5 0.3",
+        "LDIPOL": "T"
+      }
+    }
+  },
+  "System": {
+    "Mixer": {
+      "params": {
+        "AMIX": "0.2",
+        "BMIX": "0.00001",
+        "AMIX_MAG": "0.8",
+        "BMIX_MAG": "0.00001"
+      }
+    },
+    "LAPACK": {
+      "params": {
+        "LSCALAPACK": "F"
+      }
+    },
+    "NCORE": {
+      "params": {
+        "NCORE": "8"
+      }
+    },
+    "WRITE": {
+      "params": {
+        "LWAVE": "F",
+        "LCHARG": "F",
+        "LVHAR": "F",
+        "LORBIT": "11",
+        "NWRITE": "0"
+      }
+    }
+  },
+  "Tasks": {
+    "Opt": {
+      "params": {
+        "IBRION": "2",
+        "NSW": "200",
+        "POTIM": "0.1",
+        "EDIFF": "1e-5",
+        "EDIFFG": "-0.05"
+      }
+    },
+    "ISPIN": {
+      "params": {
+        "ISPIN": "2"
+      }
+    },
+    "Dipole": {
+      "params": {
+        "LDIPOL": "T",
+        "IDIPOL": "3"
+      }
+    },
+    "Single": {
+      "params": {
+        "NSW": "0"
+      }
+    },
+    "TSopt": {
+      "params": {
+        "IBRION": "1",
+        "POTIM": "0.05",
+        "NSW": "500"
+      }
+    },
+    "Workfunction": {
+      "params": {
+        "LVHAR": "T",
+        "LDIPOL": "T",
+        "IDIPOL": "3"
+      }
+    },
+    "NEB": {
+      "params": {
+        "IBRION": "1",
+        "POTIM": "0.1",
+        "NSW": "500",
+        "SPRING": "-5"
+      }
+    },
+    "Dimer": {
+      "params": {
+        "IBRION": "44",
+        "POTIM": "0.10",
+        "NSW": "500",
+        "EDIFFG": "-0.03",
+        "FINDIFF": "2",
+        "DIMER_DIST": "0.01",
+        "MINROT": "0.0087266",
+        "STEP_SIZE": "0.01",
+        "STEP_MAX": "0.10"
+      }
+    },
+    "MD": {
+      "params": {
+        "IBRION": "0",
+        "MDALGO": "2",
+        "NBLOCK": "5",
+        "NSW": "50000",
+        "POTIM": "1",
+        "SMASS": "0",
+        "TEBEG": "273",
+        "TEEND": "273"
+      }
+    },
+    "Electronic": {
+      "params": {
+        "LAECHG": "T",
+        "LCHARG": "T",
+        "LELF": "T",
+        "LORBIT": "11",
+        "LWAVE": "T",
+        "NEDOS": "1000"
+      }
+    },
+    "Frequency": {
+      "params": {
+        "IBRION": "5",
+        "NFREE": "2",
+        "POTIM": "0.015"
+      }
+    }
+  }
+}

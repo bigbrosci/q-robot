@@ -3,10 +3,78 @@
 This is a cursed script. Spread it without BigBroSci's permission, it will automatically activate a curse, 
 leading to the death of your scientific career and the inability to publish papers.
 '''
-import sys, os
-from ase.io import read
-from ase.atoms import Atoms
+
+import os
+import re
+import sys
 from difflib import SequenceMatcher
+
+try:
+    from .data import j_value, mag_value, u_value
+except ImportError:
+    from data import j_value, mag_value, u_value
+
+# Database-derived initial moments; missing elements use the defaults in data.py.
+# BEGIN MAG_VALUE_DATABASE
+mag_value_database = {
+    'Ag': 0.0,
+    'Au': 0.0,
+    'Co': 1.4920536,
+    'Cr': 0.6811982758620689,
+    'Cu': 0.0012407407407407538,
+    'Fe': 2.525773972602741,
+    'Ga': 0.0,
+    'In': 0.0,
+    'Ir': 0.0,
+    'Mn': 2.82822510822511,
+    'Mo': -8.501118568232649e-05,
+    'Ni': 0.25791916167664664,
+    'O': 0.016657937806873968,
+    'Os': 0.005713740458015268,
+    'Pd': 0.0,
+    'Pt': 0.0,
+    'Re': -0.0009162895927601814,
+    'Rh': 0.015871794871794864,
+    'Ru': 0.06389696969696973,
+    'Sn': 0.0,
+    'W': 0.00011492281303602058,
+    'Zn': 0.0
+}
+
+
+# Sample counts for each database-derived moment.
+mag_value_database_counts = {
+    'Ag': {'atom_count': 1232, 'source_csv_count': 66},
+    'Au': {'atom_count': 1288, 'source_csv_count': 70},
+    'Co': {'atom_count': 1250, 'source_csv_count': 68},
+    'Cr': {'atom_count': 348, 'source_csv_count': 35},
+    'Cu': {'atom_count': 56430, 'source_csv_count': 1222},
+    'Fe': {'atom_count': 1314, 'source_csv_count': 73},
+    'Ga': {'atom_count': 842, 'source_csv_count': 53},
+    'In': {'atom_count': 266, 'source_csv_count': 28},
+    'Ir': {'atom_count': 1316, 'source_csv_count': 73},
+    'Mn': {'atom_count': 462, 'source_csv_count': 41},
+    'Mo': {'atom_count': 894, 'source_csv_count': 60},
+    'Ni': {'atom_count': 1002, 'source_csv_count': 54},
+    'O': {'atom_count': 1222, 'source_csv_count': 1222},
+    'Os': {'atom_count': 1310, 'source_csv_count': 73},
+    'Pd': {'atom_count': 1328, 'source_csv_count': 76},
+    'Pt': {'atom_count': 1300, 'source_csv_count': 76},
+    'Re': {'atom_count': 1326, 'source_csv_count': 75},
+    'Rh': {'atom_count': 1326, 'source_csv_count': 75},
+    'Ru': {'atom_count': 1320, 'source_csv_count': 74},
+    'Sn': {'atom_count': 168, 'source_csv_count': 22},
+    'W': {'atom_count': 1166, 'source_csv_count': 70},
+    'Zn': {'atom_count': 1120, 'source_csv_count': 60},
+}
+# END MAG_VALUE_DATABASE
+
+try:
+    from ase.io import read
+    ASE_AVAILABLE = True
+except ImportError:
+    read = None
+    ASE_AVAILABLE = False
 
 '''
 There are five parts in this module:
@@ -50,12 +118,12 @@ tasks_incar = {
 'd_cal_vdwD3zero'  : {'IVDW':'11' },
 'd_cal_vdwD3bj'    : {'IVDW':'12' },
 'd_cal_mltrain'    : {'ML_LMLFF':'T', 'ML_MODE':'train', 'ML_MB':'4000', 'ML_IERR' : '1', 'ML_OUTPUT_MODE': '1', 
-                      'ML_ICRITERI':'0', 'ML_CTIFOR': '0.02', 'ML_SCLC_CTIFOR': '0.5' },
+                      'ML_ICRITERIA':'0', 'ML_CTIFOR': '0.02', 'ML_SCLC_CTIFOR': '0.5' },
 'd_cal_mlselect'   : {'ML_LMLFF':'T', 'ML_MODE':'select', 'ML_MCONF_NEW':'10', 'ML_MB':'4000', 'ML_IERR':'1','ML_OUTPUT_MODE':'1', 'ML_ICRITERIA':'3', 'ML_CTIFOR':'0.002','ML_CDOUB':'4'},
 'd_cal_mlrefit'    : {'ML_LMLFF':'T', 'ML_MODE':'refit', 'ML_RCUT1':'10', 'ML_RCUT2':'6.0', 'ML_W1':'0.1', 'ML_MRB1':'15', 'ML_MRB2':'10', 
                       'ML_SION1':'0.5', 'ML_LMAX2':'3', 'ML_SIGW0':'1','ML_EPS_LO':'1E-11', 'ML_LSPARSDES': 'F' },
 'd_cal_mlmd'       : {'ML_MODE':'run', 'ML_OUTBLOCK':'50', 'ML_OUTPUT_MODE':'0', 'IBRION':'0', 'TEBEG':'300', 'TEEND':'800', 
-                      'MDALGO': '2', 'SMASS':'0', 'NBLOCK':'50', 'POTIM':'1', 'NSW ':'500000'}, 
+                      'MDALGO': '2', 'SMASS':'0', 'NBLOCK':'50', 'POTIM':'1', 'NSW':'500000'}, 
 #'d_cal_vdwoptB86b' : {'GGA':'MK','PARAM1':'0.1234','PARAM2':'1.0000','LUSE_VDW':'.TRUE.','AGGAC':'0.0000','LASPH':'.TRUE.'},
 #'d_cal_vdwoptB88'  : {'GGA':'BO','PARAM1':'0.1833333333','PARAM2':'0.2200000000','LUSE_VDW':'.TRUE.','AGGAC':'0.0000','LASPH':'.TRUE.'},
 #'d_cal_vdwoptPBE'  : {'GGA':'OR','LUSE_VDW':'.TRUE.','AGGAC':'0.0000','LASPH':'.TRUE.'},
@@ -78,31 +146,21 @@ tasks_incar = {
 
 tasks_recorded = [i.split('_')[2].lower() for i in tasks_incar.keys()]
 
-## Functions to modify the parameters in INCAR file according to the POSCAR
+
 def check_pos_car():
     poscar_paths = ['POSCAR', './01/POSCAR']
     ele_list = []
+    if not ASE_AVAILABLE:
+        print('ASE not installed. Skipping POSCAR-based checks.')
+        return False, []
     for path in poscar_paths:
         if os.path.isfile(path):
-            atoms = read(path, format='vasp')  # Using ASE to read POSCAR
-            ele_list = atoms.get_chemical_symbols()  # Get the list of element symbols
+            atoms = read(path, format='vasp')
+            ele_list = atoms.get_chemical_symbols()
             return True, ele_list
-    # Executes only if no POSCAR is found
     print('POSCAR Not Found. Be careful about the D2, DFT+U parameters.')
     return False, []
 
-### DFT + U 
-u_value = {
-    'Ag': 5.0, 'Cu': 5.0, 'Fe': 5.0, 'Ir': 5.0, 'Ni': 5.0, 'Pd': 5.0,
-    'Pt': 5.0, 'Rh': 5.0, 'Co': 5.0, 'Ru': 5.0, 'Os': 5.0, 'Au': 5.0,
-    'Ti': 5.1, 'Zn': 5.0, 'Sn': 5.0
-}
-
-j_value = {
-    'Ag': 1.0, 'Cu': 1.0, 'Fe': 1.0, 'Ir': 1.0, 'Ni': 1.0, 'Pd': 1.0,
-    'Pt': 1.0, 'Rh': 1.0, 'Co': 1.0, 'Ru': 1.0, 'Os': 1.0, 'Au': 1.0,
-    'Ti': 1.0, 'Zn': 1.0, 'Sn': 1.0
-}
 
 def dftu_update(dftu):
     """Update DFT+U parameters based on POSCAR elements."""
@@ -118,15 +176,14 @@ def dftu_update(dftu):
         if element not in unique_elements:
             unique_elements.append(element)
             if element in u_value:
-                ldaul.append(2)  # Apply DFT+U to this element
+                ldaul.append(2)
                 u.append(u_value[element])
                 j.append(j_value[element])
             else:
-                ldaul.append(-1)  # No DFT+U applied
+                ldaul.append(-1)
                 u.append(0)
                 j.append(0)
 
-    # Update DFT+U parameters in the INCAR dictionary
     dftu.update({
         'LDAUL': '  '.join(map(str, ldaul)),
         'LDAUU': '  '.join(map(str, u)),
@@ -141,209 +198,277 @@ def dftu_update(dftu):
 
 
 def neb_update(neb):
-    ''' Add the IMAGE numbers to NEB calculation'''
+    """Add NEB image count based on numbered folders in the current directory."""
     folders = [f for f in os.listdir('.') if os.path.isdir(f)]
-    images =  len([i  for i in folders if i.isdigit()]) - 2 
-    neb.update({'IMAGES':str(images)})
+    images = len([i for i in folders if i.isdigit()]) - 2
+    neb.update({'IMAGES': str(images)})
     return neb
 
+
 def freq_update(freq):
-    del standard_incar['d_ncore']
-    return standard_incar 
+    """Frequency jobs (IBRION=5-8) must not set NCORE; handled in generate_incar."""
+    return freq
 
 
-### SPIN & MAG
-mag_value = { 
-    'Ag': 0.0, 'Cu': 1.0, 'Fe': 3.0, 'Ir': 0.0, 'Ni': 1.0, 'Pd': 0.0,
-    'Pt': 0.0, 'Rh': 0.0, 'Co': 2.0, 'Ru': 0.0, 'Os': 0.0, 'Au': 0.0,
-    'Ti': 0.0, 'Zn': 0.0, 'Sn': 0.0, 'O': 0.0  # O  default magnetization 
-}
+def magmom_total(magmom_str):
+    """Return the total magnetic moment implied by a MAGMOM string."""
+    total = 0.0
+    for token in magmom_str.split():
+        token = token.strip()
+        if not token:
+            continue
+        if '*' in token:
+            count_str, value_str = token.split('*', 1)
+            try:
+                total += float(count_str) * float(value_str)
+            except ValueError:
+                continue
+        else:
+            try:
+                total += float(token)
+            except ValueError:
+                continue
+    return total
+
+
+MAGMOM_SCALE = 1.3
+
+
+def magmom_string(symbols):
+    """MAGMOM for symbols in POSCAR order: database moment (else data.py) x 1.3.
+
+    Consecutive runs are written as count*value so the order matches POSCAR
+    even when an element appears in more than one block.
+    """
+    groups = []
+    for symbol in symbols:
+        if groups and groups[-1][0] == symbol:
+            groups[-1][1] += 1
+        else:
+            groups.append([symbol, 1])
+    parts = []
+    for symbol, count in groups:
+        moment = MAGMOM_SCALE * float(mag_value_database.get(symbol, mag_value.get(symbol, 0.0)))
+        parts.append(f"{count}*{moment}")
+    return "  ".join(parts)
+
 
 def spin_update(ispin):
+    """Compute MAGMOM from POSCAR symbols.
+
+    If the total magnetic moment implied by the generated MAGMOM string is
+    smaller than 1.0, the task will later be written as an ISPIN=1 fallback.
+    """
+    if not ASE_AVAILABLE:
+        print("ASE not installed—MAGMOM auto-calculation skipped.")
+        return ispin
     try:
         atoms = read("POSCAR")
     except FileNotFoundError:
-        print("POSCAR cannot be found. Exiting.")
-        return
+        print("POSCAR cannot be found; MAGMOM not set.")
+        return ispin
 
-    symbols = atoms.get_chemical_symbols()  # Extract symbols in the order they appear
-    element_counts = {}  # Dictionary to store element counts
-
-    # Count occurrences of each element while preserving the order
-    for symbol in symbols:
-        if symbol in element_counts:
-            element_counts[symbol] += 1
-        else:
-            element_counts[symbol] = 1
-
-    magmom_list = []
-    for symbol, count in element_counts.items():
-        magmom_per_atom = mag_value.get(symbol, 0.0)
-        magmom_list.append(f"{count}*{magmom_per_atom}")
-
-    magmom_str = "  ".join(magmom_list)
-    ispin.update({'MAGMOM': magmom_str})
+    magmom_str = magmom_string(atoms.get_chemical_symbols())
+    total_magmom = magmom_total(magmom_str)
+    ispin.update({'MAGMOM': magmom_str, '_magmom_total': total_magmom, '_low_magmom': total_magmom < 1.0})
 
     print(f"MAGMOM line updated: {magmom_str}")
+    if total_magmom < 1.0:
+        print(f"Total magnetic moment {total_magmom} < 1.0, will fall back to ISPIN = 1.")
+    else:
+        print(f"Total magnetic moment {total_magmom} >= 1.0, keep ISPIN = 2.")
     return ispin
+
 
 def analyze_tasks(tasks):
     vdw_list = []
-    unsupported_tasks = []
-
-    for task in tasks:
-        task_lower = task.lower()
-
-        # Handle vdW and SCAN functional warnings
-        if 'vdw' in task_lower:
-            vdw_list.append(task)
-        if 'scan' in task_lower:
-            print("VASP 5.4.3 or higher is required for METAGGA = SCAN functional.")
-            print("See: https://cms.mpi.univie.ac.at/wiki/index.php/METAGGA")
-
-    # Check if multiple vdW types are set
-    if len(vdw_list) >= 2:
-        print("You cannot set more than one vdW type at the same time.")
-        print(f"Detected vdW types: {' '.join(vdw_list)}")
-        print("Please confirm your vdW type and rerun the command.")
-        exit()
-
     dict_tasks = {}
     dict_task_groups = {}
 
     for task in tasks:
-        if task in tasks_recorded:
-            for k_task, v_task in tasks_incar.items():
-                task_type = k_task.split('_')[2].lower()
-                if task == task_type:
-                    # Handle specific task updates
-                    if task == 'dftu':
-                        dftu_update(v_task)
-                    elif task == 'neb':
-                        neb_update(v_task)
-                    elif task in ['vdwoptb86b', 'vdwoptb88', 'vdwdf2', 'vdwdf', 'vdwoptpbe', 'vdwrevdf2']:
-                        print("Reminder: Copy vdw_kernel.bindat file to your job folder!\n" * 3)
-                    elif task == 'ispin':
-                        spin_update(v_task)
-                        standard_incar['d_elec']['ISPIN'] = '2'
-                    elif task == 'freq': 
-                        freq_update(v_task)
-                    # Update task dictionaries
-                    dict_tasks.update(v_task)
-                    dict_task_groups[k_task] = v_task
-        else:
-            unsupported_tasks.append(task)
+        if 'vdw' in task:
+            vdw_list.append(task)
+        if 'scan' in task:
+            print("VASP 5.4.3 or higher is required for METAGGA = SCAN functional.")
+            print("See: https://cms.mpi.univie.ac.at/wiki/index.php/METAGGA")
 
-    # Handle unsupported tasks
-    if unsupported_tasks:
-        print("The following tasks are not supported:\n")
-        for task in unsupported_tasks:
-            print(f"- {task}")
-        print("\nSupported tasks:\n")
-        print(" ".join(f"- {recorded_task}" for recorded_task in tasks_recorded))
-        print("\nPlease use one of the supported tasks above and rerun the command.")
-        exit()
+    if len(vdw_list) >= 2:
+        print("You cannot set more than one vdW type at the same time.")
+        print(f"Detected vdW types: {' '.join(vdw_list)}")
+        print("Please confirm your vdW type and rerun the command.")
+        sys.exit(1)
+
+    for task in tasks:
+        for k_task, v_task in tasks_incar.items():
+            task_type = k_task.split('_')[2].lower()
+            if task == task_type:
+                if task == 'dftu':
+                    dftu_update(v_task)
+                elif task == 'neb':
+                    neb_update(v_task)
+                elif task in ['vdwoptb86b', 'vdwoptb88', 'vdwdf2', 'vdwdf', 'vdwoptpbe', 'vdwrevdf2']:
+                    print("Reminder: Copy vdw_kernel.bindat file to your job folder!\n" * 3)
+                elif task == 'ispin':
+                    spin_update(v_task)
+                    standard_incar['d_elec']['ISPIN'] = '2'
+                elif task == 'freq':
+                    freq_update(v_task)
+                dict_tasks.update(v_task)
+                dict_task_groups[k_task] = v_task
 
     return dict_tasks, dict_task_groups
 
 
 def generate_incar(standard_incar, dict_tasks, dict_task_groups):
-    '''Creat INCAR file.''' 
-    incar_out = open('INCAR', 'w')
-    for k_std, v_std in standard_incar.items():
-        ''' Write the standard incar parameters ''' 
-        incar_out.write('%s\n' %(k_std.upper().replace('D_', '#')))
-        for k, v in v_std.items():
-            if k not in dict_tasks.keys():
-                '''Write the parameters are not affected by the user's task'''
-                incar_out.write('%s = %s \n' %(k, v))
-        incar_out.write('\n')
-    
-    for k_task, v_task in dict_task_groups.items():
-        ''' Write the specific parameters for the tasks'''
-        incar_out.write('\n%s \n' %(k_task.upper().replace('D_', '#')))
-        for k, v in v_task.items():
-            incar_out.write('%s = %s \n' %(k, v))
-    incar_out.close()        
+    """Create the INCAR file from the supplied parameter groups."""
+    skip_ncore = str(dict_tasks.get('IBRION', '')).strip() in ('5', '6', '7', '8')
+    with open('INCAR', 'w') as incar_out:
+        for k_std, v_std in standard_incar.items():
+            if skip_ncore and k_std == 'd_ncore':
+                continue
+            incar_out.write('%s\n' % (k_std.upper().replace('D_', '#')))
+            for k, v in v_std.items():
+                if k not in dict_tasks:
+                    incar_out.write('%s = %s \n' % (k, v))
+            incar_out.write('\n')
 
-def incar_alter(parameter, value):
-    '''Change the parameter values, if the parameter is not in the INCAR, then add it. '''
-    f = open('INCAR', 'r')
-    lines = f.readlines()
-    f.close()
-    is_or_not = False 
-    with open('INCAR') as myfile:
-        if parameter in myfile.read():
-            is_or_not = True
-    if is_or_not:   
-        f = open('INCAR', 'w')
-        for line in lines:
-            if parameter in line:
-                f.write('%s = %s\n' %(parameter, value))
-            else:
-                f.write(line)
-        f.close()    
-    else:
-        f = open('INCAR', 'a+')
-        f.write('%s = %s\n' %(parameter, value))
-        f.close()
-        
-def incar_delete(parameter):
-    '''Delete the parameter from INCAR file '''
-    f = open('INCAR', 'r')
-    lines = f.readlines()
-    f.close()
-    f = open('INCAR', 'w')
+        for k_task, v_task in dict_task_groups.items():
+            incar_out.write('\n%s \n' % (k_task.upper().replace('D_', '#')))
+            low_magmom = bool(v_task.get('_low_magmom'))
+            for k, v in v_task.items():
+                if k.startswith('_'):
+                    continue
+                if low_magmom and k in ['ISPIN', 'MAGMOM']:
+                    incar_out.write('# %s = %s \n' % (k, v))
+                else:
+                    incar_out.write('%s = %s \n' % (k, v))
+            if low_magmom:
+                incar_out.write('ISPIN = 1 \n')
+
+
+def _sets_parameter(line, parameter):
+    """True if an INCAR line assigns exactly ``parameter`` (case-insensitive)."""
+    code = re.split(r'[#!]', line, maxsplit=1)[0]
+    for statement in code.split(';'):
+        if '=' in statement and statement.split('=', 1)[0].strip().upper() == parameter.strip().upper():
+            return True
+    return False
+
+
+def incar_alter(parameter, value, path='INCAR'):
+    """Change or append a parameter in the INCAR file."""
+    with open(path) as infile:
+        lines = infile.readlines()
+    found = False
+    out = []
     for line in lines:
-        if parameter not in line:
-            f.write(line)
-    f.close()    
+        if _sets_parameter(line, parameter):
+            if not found:
+                out.append('%s = %s\n' % (parameter, value))
+                found = True
+        else:
+            out.append(line)
+    if not found:
+        if out and not out[-1].endswith('\n'):
+            out[-1] += '\n'
+        out.append('%s = %s\n' % (parameter, value))
+    with open(path, 'w') as outfile:
+        outfile.writelines(out)
+
+
+def incar_delete(parameter, path='INCAR'):
+    """Remove a parameter from the INCAR file."""
+    with open(path) as infile:
+        lines = infile.readlines()
+    with open(path, 'w') as outfile:
+        outfile.writelines(line for line in lines if not _sets_parameter(line, parameter))
+
 
 def set_ncore(ncore):
-    '''NCORE/paralization can not be used for frequency calculations '''
+    """Add NCORE unless a frequency-related IBRION is requested."""
     if not os.path.isfile('INCAR'):
         print('No INCAR found. Can not add the NCORE parameter to it.')
-    else:    
-        file_in = open('INCAR', 'r')
+        return
+
+    with open('INCAR') as file_in:
         lines = file_in.readlines()
-        file_in.close()
-        for line in lines:
-            if 'IBRION' in line:
-                value = line.rstrip().split('=')[1].strip()
-                if value not in ['5', '6', '7', '8']:
-                    incar_alter('NCORE', ncore)
-                else:
-                    incar_delete('NCORE')    
+
+    ibrion = None
+    for line in lines:
+        if _sets_parameter(line, 'IBRION'):
+            ibrion = re.split(r'[#!;]', line.split('=', 1)[1])[0].strip()
+    if ibrion in ('5', '6', '7', '8'):
+        incar_delete('NCORE')
+    else:
+        incar_alter('NCORE', ncore)
+
 
 def similar(a, b):
     return SequenceMatcher(None, a, b).ratio()
 
-tasks = [i.lower() for i in sys.argv[1:]]
-tasks_not_recorded = []
-for i in tasks:
-    if i not in tasks_recorded:
-        tasks_not_recorded.append(i)
 
-if len(tasks_not_recorded) >= 1:
+def ensure_supported_tasks(tasks):
+    """Raise if any submitted task names are not defined."""
+    tasks_not_recorded = [task for task in tasks if task not in tasks_recorded]
+    if not tasks_not_recorded:
+        return
+
     suggestions = []
-    for i in tasks_not_recorded:
-        for j in tasks_recorded:
-            if similar(i, j) >= 0.6:
-                suggestions.append(f"- {i} is not supported. Did you mean: {j}?")
+    for task in tasks_not_recorded:
+        for recorded_task in tasks_recorded:
+            if similar(task, recorded_task) >= 0.6:
+                suggestions.append(f"- {task} is not supported. Did you mean: {recorded_task}?")
 
-    if suggestions:
-        print("\nThe following tasks are not supported but have close matches:\n")
-        print("\n".join(suggestions))
-    else:
-        print("\nUnsupported tasks detected:\n")
-        for task in tasks_not_recorded:
-            print(f"- {task}")
-
-    print("\nSupported task keywords:\n")
-    print(" ".join(f"\n{task}" for task in tasks_recorded))
-    print("\nPlease use one of the supported tasks above and run the command again.")
-    exit()
+    raise UnsupportedTasksError(tasks_not_recorded, suggestions)
 
 
-#dict_tasks, dict_task_groups = analyze_tasks(tasks)
-#generate_incar(standard_incar, dict_tasks, dict_task_groups)
+class UnsupportedTasksError(Exception):
+    """Used when the user requests tasks that are not registered."""
+
+    def __init__(self, unsupported_tasks, suggestions):
+        self.unsupported_tasks = unsupported_tasks
+        self.suggestions = suggestions
+        super().__init__(self._build_message())
+
+    def _build_message(self):
+        lines = []
+        if self.suggestions:
+            lines.append("\nThe following tasks are not supported but have close matches:\n")
+            lines.append("\n".join(self.suggestions))
+        else:
+            lines.append("\nUnsupported tasks detected:\n")
+            lines.extend(f"- {task}" for task in self.unsupported_tasks)
+        lines.append("\nSupported task keywords:\n")
+        lines.append(" ".join(f"\n{task}" for task in tasks_recorded))
+        lines.append("\nPlease use one of the supported tasks above and run the command again.")
+        return "\n".join(lines)
+
+
+def parse_tasks(argv=None):
+    """Return a lower-case list of tasks provided via argv."""
+    if argv is None:
+        argv = sys.argv[1:]
+    return [item.lower() for item in argv]
+
+
+def build_incar(tasks):
+    """Analyze the requested tasks and write settings to INCAR."""
+    normalized_tasks = [task.lower() for task in tasks]
+    ensure_supported_tasks(normalized_tasks)
+    dict_tasks, dict_task_groups = analyze_tasks(normalized_tasks)
+    generate_incar(standard_incar, dict_tasks, dict_task_groups)
+    return dict_tasks, dict_task_groups
+
+
+def main(argv=None):
+    """Command-line entry point for INCAR generation."""
+    tasks = parse_tasks(argv)
+    try:
+        build_incar(tasks)
+    except UnsupportedTasksError as exc:
+        print(exc, file=sys.stderr)
+        sys.exit(1)
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,31 @@
+# Install Q-Robot
+
+Use Bash or Zsh. For a new checkout, run
+
+```bash
+mkdir -p "$HOME/bin"
+git clone https://github.com/bigbrosci/q-robot.git "$HOME/bin/q-robot"
+cd "$HOME/bin/q-robot"
+conda env create -n q-robot -f install/qrob_env.yml
+conda activate q-robot
+export PATH="$PWD/bin:$PATH"
+q-robot list
+q-robot run get_incar --list
+```
+
+For an existing checkout, start at the environment step from its root. Activate
+the environment in each new terminal. To make the command available permanently,
+add `export PATH="$HOME/bin/q-robot/bin:$PATH"` to ~/.bashrc or ~/.zshrc,
+adjusting the path for your checkout. Remove old q-robot/actions and obsolete
+brain paths from your profile to avoid mixing versions.
+
+For direct script access, source [bashrc](bashrc) or [zshrc](zshrc) instead
+after reviewing the checkout path. The launcher sets its own helper paths.
+
+The environment covers common scientific workflows. Some actions also need
+RDKit, Open Babel, external executables or cluster tools. The GUI has its own
+[requirements](../incar_gui/requirements.txt). POTCAR libraries are external.
+Check [the library lookup](../brain/potcar.py) before running pp. Keep licensed
+data outside the repository.
+
+Run `python -m pytest -q` from the repository root to check the installation.

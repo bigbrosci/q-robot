@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-import os, sys
-import csv 
+import ast
+import os
+import re
+from pathlib import Path
 
 ###### To get the abbriveation of the Journals ###############
 def rule_one(journal_name):
@@ -17,12 +19,16 @@ def rule_one(journal_name):
     return journal_name
 
 def load_ja():
-    '''my_ja_dict.txt is the dictionary contains the abbreviations for the common journals '''
-    dict_file = '/home/robot/bin/Q_robot/books/books_have_read/my_ja_dict.txt'
-    f = open(dict_file, 'r')
-    ja_dict = f.read()
-    f.close()
-    return eval(ja_dict)
+    '''Load journal abbreviations from a local dictionary file or fall back to built-ins.'''
+    repo = Path(__file__).resolve().parent.parent
+    candidates = [Path(p).expanduser() for p in [os.environ.get('QROB_JA_DICT')] if p] + [
+        repo / 'books' / 'books_have_read' / 'my_ja_dict.txt',
+        Path(__file__).resolve().parent / 'my_ja_dict.txt',
+    ]
+    for dict_file in candidates:
+        if dict_file.exists():
+            return ast.literal_eval(dict_file.read_text())
+    return ja
 
 def get_abb(journal):
     '''Get the abbreviation from the dictionary ja'''
@@ -105,19 +111,21 @@ def change_field(dict_bib, field, field_infor):
 
 def journal_analyzer(dict_bib):
     '''Check the Abbreviation of the Journal in the bib dictionary'''
+    ja = load_ja()
     journal = dict_bib.get('journal')
+    if not journal:
+        return dict_bib
     journal = journal.replace('&', 'and')
     journal = ' '.join(re.findall(r"[\w']+", journal)).lower()
         
     for key, value in ja.items():
         key = ' '.join(re.findall(r"[\w']+", key)).lower()
-        print(key)
         if journal == key: 
             dict_bib.update({'journal': value})
     return dict_bib    
 
 def format_one_bib(one_bib):
-   '''format the bib file in a good manner ''' 
+    '''format the bib file in a good manner '''
     dict_bib = readbib(one_bib)
     if dict_bib.get('entry') == 'article':      
         dict_bib = journal_analyzer(dict_bib)
@@ -155,6 +163,117 @@ def Author_analyzer():
     4) Abbreviations such as Qiang --> Q. 
     4) The sequence of Given and Family names. Q. Li or Li Q. 
      '''
+
+ja = {
+    'Accounts of Chemical Research': 'Acc. Chem. Res.',
+    'ACS Applied Materials and Interfaces': 'ACS Appl. Mater. Interfaces',
+    'Advances in Catalysis': 'Adv. Catal.',
+    'AIP Conference Proceedings': 'AIP Conf. Proc.',
+    'Angewandte Chemie International Edition': 'Angew. Chem. Int. Ed.',
+    'Annual Review of Plant Biology': 'Annu. Rev. Plant Biol.',
+    'Applied Surface Science': 'Appl. Surf. Sci.',
+    'Catalysis Communications': 'Catal. Commun.',
+    'Catalysis Letters': 'Catal. Lett.',
+    'Catalysis Today': 'Catal. Today',
+    'Chemical Communications': 'Chem. Commun.',
+    'Chemical Engineering and Technology': 'Chem. Eng. Technol.',
+    'Chemical Engineering Science': 'Chem. Eng. Sci.',
+    'Chemical Physics Letters': 'Chem. Phys. Lett.',
+    'Chemical Reviews': 'Chem. Rev.',
+    'Chemical Science': 'Chem. Sci.',
+    'Chemical Society Reviews': 'Chem. Soc. Rev.',
+    'ChemPhysChem': 'ChemPhysChem',
+    'ChemSusChem': 'ChemSusChem',
+    'Computational Materials Science': 'Comput. Mater. Sci.',
+    'Dalton Transactions': 'Dalton Trans.',
+    'Energy and Environmental Science': 'Energy Environ. Sci.',
+    'Energy and Fuels': 'Energy Fuels',
+    'Faraday Discussions': 'Faraday Discuss.',
+    'Green Chemistry': 'Green Chem.',
+    'Industrial and Engineering Chemistry Research': 'Ind. Eng. Chem. Res.',
+    'International Journal of Hydrogen Energy': 'Int. J. Hydrogen Energy',
+    'Journal of physics. Condensed matter : an Institute of Physics journal': 'J. Phys. Condens. Matter',
+    'Journal of Alloys and Compounds': 'J. Alloys Compd.',
+    'Journal of Applied Polymer Science': 'J. Appl. Polym. Sci.',
+    'Journal of Catalysis': 'J. Catal.',
+    'Journal of Chemical Information and Modeling': 'J. Chem. Inf. Model.',
+    'Journal of Chemical Physics': 'J. Chem. Phys.',
+    'Journal of Chemical Theory and Computation': 'J. Chem. Theory Comput.',
+    'Journal of Computational Chemistry': 'J. Comput. Chem.',
+    'Journal of electroanalytical chemistry and interfacial electrochemistry': 'J. Electroanal. Chem.',
+    'Journal of Electroanalytical Chemistry': 'J. Electroanal. Chem.',
+    'Journal of Molecular Catalysis A: Chemical': 'J. Mol. Catal. A: Chem.',
+    'Journal of Physical Chemistry A': 'J. Phys. Chem. A',
+    'Journal of Physical Chemistry B': 'J. Phys. Chem. B',
+    'Journal of Physical Chemistry C': 'J. Phys. Chem. C',
+    'Journal of Physical Chemistry': 'J. Phys. Chem.',
+    'The Journal of Physical Chemistry': 'J. Phys. Chem.',
+    'Journal of Physical Chemistry. A': 'J. Phys. Chem. A',
+    'Journal of Physical Chemistry. B': 'J. Phys. Chem. B',
+    'Journal of Physics and Chemistry of Solids': 'J. Phys. Chem. Solids',
+    'Journal of Power Sources': 'J. Power Sources',
+    'Journal of the American Chemical Society': 'J. Am. Chem. Soc.',
+    'Journal of Molecular Modeling': 'J. Mol. Model.',
+    'Langmuir': 'Langmuir',
+    'Nanotechnology': 'Nanotechnology',
+    'Nature Communications': 'Nat. Commun.',
+    'Nature Materials': 'Nat. Mater.',
+    'Nature': 'Nature',
+    'Nature Catalysis': 'Nat. Catal.',
+    'Organic and Biomolecular Chemistry': 'Org. Biomol. Chem.',
+    'Physical Chemistry Chemical Physics': 'Phys. Chem. Chem. Phys.',
+    'Physical Review B': 'Phys. Rev. B',
+    'Physical Review Letters': 'Phys. Rev. Lett.',
+    'RSC Advances': 'RSC Adv.',
+    'Science': 'Science',
+    'Surface Science Reports': 'Surf. Sci. Rep.',
+    'Surface Science': 'Surf. Sci.',
+    'Tetrahedron': 'Tetrahedron',
+    'The Journal of Chemical Physics': 'J. Chem. Phys.',
+    'The Journal of Physical Chemistry B': 'J. Phys. Chem. B',
+    'The Journal of Physical Chemistry C': 'J. Phys. Chem. C',
+    'THEOCHEM': 'THEOCHEM',
+    'Topics in Catalysis': 'Top. Catal.',
+    'Zeitschrift fuer Anorganische und Allgemeine Chemie': 'Z. Anorg. Allg. Chem.',
+    'Platinum Metals Review': 'Platin. Met. Rev.',
+    'Theochem': 'Theochem',
+    'ACS Central Science': 'ACS Cent. Sci.',
+    'Physical Review': 'Phys. Rev.',
+    'Applied catalysis B Environmental': 'Appl. Catal. B',
+    'Applied Catalysis A: General': 'Appl. Catal. A',
+    'Science Advances': 'Sci. Adv.',
+    'Sensors and Actuators B: Chemical': 'Sens. Actuator B-Chem.',
+    'Catalysis Science and Technology': 'Catal. Sci. Technol.',
+    'Zeitschrift für Physikalische Chemie': 'Z. Phys. Chem.-Stoch. Ve.',
+    'Journal of Industrial and Engineering Chemistry': 'J. Ind. Eng. Chem.',
+    'Renewable and Sustainable Energy Reviews': 'Renew. Sustain. Energy Rev.',
+    'Journal of Physics F: Metal Physics': 'J. Phys. F: Metal Phys.',
+    'Transactions of the Faraday Society': 'Trans. Faraday Soc.',
+    'The Chemical Educator': 'Chem. Educator',
+    'Biofuels, Bioproducts and Biorefining': 'Biofuel. Bioprod. Bioref.',
+    'ACS Catalysis': 'ACS Catal.',
+    'Proceedings of the Royal Society of London. Series A, Mathematical and physical sciences': 'Proc. R. Soc. Lond. Math. Phys. Sci.',
+    'Industrial crops and products': 'Ind. Crops Prod.',
+    'Catalysts': 'Catalysts',
+    'Nature Chemistry': 'Nat. Chem.',
+    'ChemCatChem': 'ChemCatChem',
+    'Applied catalysis. A General': 'Appl. Catal. A Gen.',
+    'Chemistry: A European Journal': 'Chem.: Eur. J.',
+}
+
+BibEntries = [
+    'article', 'book', 'booklet', 'inbook', 'incollection', 'inproceedings',
+    'manual', 'mastersthesis', 'misc', 'phdthesis', 'proceedings',
+    'techreport', 'unpublished',
+]
+
+BibFields = [
+    'address', 'annote', 'author', 'booktitle', 'chapter', 'crossref',
+    'edition', 'editor', 'howpublished', 'institution', 'journal', 'key',
+    'month', 'note', 'number', 'organization', 'pages', 'publisher',
+    'school', 'series', 'title', 'type', 'volume', 'year', 'doi',
+]
+
 
 ### Old_versions############
 #
