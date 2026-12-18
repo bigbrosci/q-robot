@@ -82,7 +82,7 @@ SECTIONS = [
         ('install/install.sh', tr('Install or update p4vasp (see install/install.md)')),
     ]),
     (tr('More'), 'text', [
-        tr('doc/usage_commands.md: all commands with examples. doc/interface-guide-zh.md: 1.x interface guide. Main menu › About p4vasp: version, authors and credits. Website https://p4vasp.github.io, source https://github.com/p4vasp/p4vasp'),
+        tr('About Q-Robot') + ' · https://github.com/bigbrosci/q-robot',
     ]),
 ]
 

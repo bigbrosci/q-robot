@@ -1,4 +1,4 @@
-"""Welcome screen drawing (1.x GTK3 startup view and V2 GTK4 welcome page): p4vasp-py3 logo, the daily quote
+"""Welcome screen drawing (1.x GTK3 startup view and V2 GTK4 welcome page): Q-Robot logo, the daily quote
 and, under it, the community QR codes (QQ群, 公众号, 大师兄科研群; user request 2026-12-13).
 
 Logo and text are drawn with Cairo and Pango, so they stay sharp at any HiDPI scale; the QR
@@ -9,7 +9,7 @@ import math
 import cairo
 from gi.repository import Pango, PangoCairo
 
-ACCENT = (.16, .45, .78)       # "py3" badge and cell frame
+ACCENT = (.16, .45, .78)       # Cell frame and information mark
 INK = (.16, .18, .22)
 MUTED = (.42, .45, .50)
 COPPER = (.80, .50, .25)
@@ -79,8 +79,8 @@ def _qr_source(qr, size):
 
 
 def draw_welcome(widget, cr, quote_body='', quote_source='',
-                 hint='Open a structure: File › Open, drag files here, or run p4v POSCAR', qr_codes=(),
-                 badge_text='py3', subtitle_text='VASP visualization and analysis · Python 3', quote_mark=False):
+                 hint='Open a structure: File › Open, drag files here, or run q-robot view POSCAR', qr_codes=(),
+                 subtitle_text='VASP visualization and analysis · Python 3', quote_mark=False):
     """Draw logo, subtitle, daily quote, QR codes and hint centred in the widget; returns the logo box.
 
     qr_codes: dicts with 'pixbuf' (square QR image) and 'label'.  Their on-screen boxes are kept
@@ -92,8 +92,8 @@ def draw_welcome(widget, cr, quote_body='', quote_source='',
     scale = max(.55, min(1.25, min(width/640., height/480.)))
     text_width = max(160., min(560.*scale, width-48.))
 
-    title = _layout(widget, 'p4vasp', 46*scale, bold=True, center=False)
-    badge = _layout(widget, badge_text, 20*scale, bold=True, center=False)
+    from p4vasp.branding import NAME
+    title = _layout(widget, NAME, 46*scale, bold=True, center=False)
     from p4vasp.i18n import tr  # drawn with Pango, so not covered by the widget hooks
     subtitle = _layout(widget, tr(subtitle_text), 13*scale, width=text_width)
     quote = _layout(widget, quote_body, 16*scale, italic=True, width=text_width) if quote_body else None
@@ -104,9 +104,8 @@ def draw_welcome(widget, cr, quote_body='', quote_source='',
     qr_label_height = max([_size(label)[1] for label in qr_labels] or [0])
 
     crystal = 96*scale
-    tw, th = _size(title); bw, bh = _size(badge)
-    pad_x, pad_y = 9*scale, 3*scale
-    mark_width = crystal + 18*scale + tw + 10*scale + bw + 2*pad_x
+    tw, th = _size(title)
+    mark_width = crystal + 18*scale + tw
     mark_height = max(crystal, th)
     blocks = [mark_height, 10*scale, _size(subtitle)[1]]
     if quote: blocks += [34*scale, _size(quote)[1]]
@@ -115,23 +114,13 @@ def draw_welcome(widget, cr, quote_body='', quote_source='',
     blocks += [30*scale, _size(tip)[1]]
     top = max(12., (height-sum(blocks))/2)
 
-    # Logo: crystal + wordmark + badge on one line.
+    # Logo: crystal + wordmark on one line.
     left = (width-mark_width)/2
     draw_crystal(cr, left+crystal/2, top+mark_height/2, crystal)
     x = left+crystal+18*scale
     cr.set_source_rgb(*INK)
     cr.move_to(x, top+(mark_height-th)/2)
     PangoCairo.show_layout(cr, title)
-    bx, by = x+tw+10*scale, top+(mark_height-th)/2+th*.62-bh/2-pad_y
-    w_badge, h_badge, r = bw+2*pad_x, bh+2*pad_y, (bh+2*pad_y)/2
-    cr.new_sub_path()
-    cr.arc(bx+w_badge-r, by+r, r, -math.pi/2, math.pi/2)
-    cr.arc(bx+r, by+r, r, math.pi/2, 3*math.pi/2)
-    cr.close_path()
-    cr.set_source_rgb(*ACCENT); cr.fill()
-    cr.set_source_rgb(1, 1, 1)
-    cr.move_to(bx+pad_x, by+pad_y)
-    PangoCairo.show_layout(cr, badge)
     logo = (left, top, mark_width, mark_height)
 
     y = top+mark_height+10*scale

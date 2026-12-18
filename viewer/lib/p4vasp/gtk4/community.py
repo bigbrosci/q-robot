@@ -13,7 +13,7 @@ from p4vasp.i18n import punct, tr
 from p4vasp.welcome_art import draw_welcome
 from gi.repository import GdkPixbuf  # noqa: E402  (2.0, required by community_data)
 
-HINT = tr('Open a structure: click Open at the top left, drag files or folders into the window, or run p4v POSCAR')
+HINT = tr('Open a structure: click Open at the top left, drag files or folders into the window, or run q-robot view POSCAR').replace(' q-robot view POSCAR', '\nq-robot view POSCAR')
 
 
 def daily_quote():
@@ -48,7 +48,7 @@ class WelcomeView(Gtk.DrawingArea):
 
     def _draw(self, area, cr, width, height):
         draw_welcome(self, cr, self.quote[0], self.quote[1], hint=HINT, qr_codes=self.qr_codes,
-                     badge_text='2', subtitle_text=tr('VASP visualization and analysis'),
+                     subtitle_text=tr('VASP visualization and analysis'),
                      quote_mark=suggestions.marked('english_quotes'))
 
     def mark_tooltip(self, x, y):
@@ -185,14 +185,14 @@ def acknowledgments():
 def about_dialog():
     """关于: version, authors and credits (p4vasp.about, as 1.x), GPL, and the 1.x Acknowledgment table."""
     from p4vasp import about
-    from p4vasp.version import VERSION as version
-    dialog = Adw.AboutDialog(application_name='p4vasp', version=version+tr(' (V2 development version)'),
-                             comments=tr('VASP visualization and analysis'), website=about.HOMEPAGE,
-                             issue_url='https://github.com/p4vasp/p4vasp/issues',
+    from p4vasp.branding import NAME, WEBSITE
+    dialog = Adw.AboutDialog(application_name=NAME,
+                             comments=tr('VASP visualization and analysis'), website=WEBSITE,
+                             issue_url=WEBSITE + '/issues',
                              developer_name='Bigbrosci', developers=['Bigbrosci', 'Whitehare2023'],
                              copyright=GLib.markup_escape_text('%s\n%s' % (about.ORIGINAL_NOTICE, about.NEW_NOTICE)),  # shown as markup
                              license_type=Gtk.License.GPL_2_0, application_icon='applications-science',
-                             debug_info=tr('p4vasp home: %s\nSource: %s') % (p4vasp.p4vasp_home, about.SOURCE))
+                             debug_info=tr('Q-Robot home: %s\nSource: %s') % (p4vasp.p4vasp_home, WEBSITE))
     dialog.add_credit_section(tr('Original project (http://www.p4vasp.at)'), ['Orest Dubay'])
     dialog.add_credit_section(tr('Python 3 port'), ['Bigbrosci', 'Whitehare2023'])
     try:

@@ -1,4 +1,4 @@
-"""p4vasp V2 application.
+"""Q-Robot viewer.
 
 Start with ``p4v.py [files or folders]``; ``p4v.py --check`` opens the
 window, reports the GTK/libadwaita versions and exits (used by tests and by
@@ -11,7 +11,7 @@ import sys
 from p4vasp.gtk4 import Adw, Gio, GLib, version_problem, versions
 from p4vasp.gtk4.window import TITLE, MainWindow  # noqa: F401  (TITLE re-exported)
 
-APP_ID = 'io.github.p4vasp.P4vasp'
+from p4vasp.branding import APP_ID
 ACCELS = {'app.quit': ['<Control>q'], 'win.open': ['<Control>o'], 'win.close-tab': ['<Control>w'],
           'win.search': ['<Control>k'], 'win.undo': ['<Control>z'], 'win.redo': ['<Control><Shift>z'],
           'win.save-as': ['<Control>s'], 'win.settings': ['<Control>comma'], 'win.help': ['F1'], 'win.reload': ['F5']}
@@ -144,7 +144,7 @@ def _check(app, delay=500):
         problems = [p for p in (version_problem(),) if p]
         if app.window is None or not app.window.get_mapped():
             problems.append('main window not shown')
-        print('p4vasp V2 check: GTK %d.%d.%d, libadwaita %d.%d.%d: %s'
+        print('Q-Robot check: GTK %d.%d.%d, libadwaita %d.%d.%d: %s'
               % (gtk + adw + ('; '.join(problems) or 'OK',)), flush=True)
         app.check_failed = bool(problems)
         app.quit()
@@ -153,6 +153,8 @@ def _check(app, delay=500):
 
 
 def main(argv=()):
+    GLib.set_prgname('q-robot')
+    GLib.set_application_name(TITLE)
     argv = list(argv)
     preview = os.environ.get('P4VASP_INSTALL_PREVIEW') == '1'
     check = '--check' in argv or preview

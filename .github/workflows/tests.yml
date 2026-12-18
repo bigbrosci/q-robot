@@ -47,4 +47,10 @@ jobs:
         /usr/bin/python3 -m pytest -q tests/test_visualization.py
         PYTHON=/usr/bin/python3 bash viewer/install/build-ubuntu-py3.sh
         timeout 60s xvfb-run -a bin/q-robot view | tee "$RUNNER_TEMP/gtk.log"
-        grep -F 'libadwaita' "$RUNNER_TEMP/gtk.log" | grep -F ': OK'
+        grep -F 'Q-Robot check: GTK' "$RUNNER_TEMP/gtk.log" | grep -F ': OK'
+    - name: Check viewer title, launch hint and About dialog
+      env:
+        P4VASP_NO_UPDATE_CHECK: "1"
+      run: |
+        set -o pipefail
+        timeout 90s xvfb-run -a /usr/bin/python3 viewer/test/testV2Shell.py | grep -F 'V2 shell: OK'

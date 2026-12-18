@@ -21,7 +21,7 @@ try:
     gi.require_version('Gdk', '4.0')
     gi.require_version('Adw', '1')
 except ValueError as error:  # missing typelib, or GTK3 already loaded
-    raise ImportError('p4vasp V2 needs GTK 4 and libadwaita 1 (GObject introspection). '
+    raise ImportError('Q-Robot needs GTK 4 and libadwaita 1 (GObject introspection). '
                       'Ubuntu/Debian: sudo apt-get install gir1.2-gtk-4.0 gir1.2-adw-1; '
                       'macOS Homebrew: brew install gtk4 libadwaita pygobject3. '
                       + str(error)) from error

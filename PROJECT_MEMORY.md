@@ -1,4 +1,12 @@
 # Q-Robot Project Memory
+## Desktop branding - 2026-12-18
+
+- Q-Robot now identifies its GTK4 window, application, welcome page and
+  About dialog through viewer/lib/p4vasp/branding.py. Preserve upstream
+  credits, licenses, Python module names and settings paths.
+- Verified the offscreen welcome drawing, ten translations, three launcher
+  tests and 29 rendering tests. See Tests on GitHub for Xvfb UI verification.
+  No visible macOS desktop session was started.
 ## Visualization migration - 2026-12-18
 
 - Imported p4vasp gtk4 through 8a0cf69 with history under viewer/ in

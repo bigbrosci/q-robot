@@ -44,13 +44,20 @@ assert collected and all(t is threading.main_thread() for t in collected), colle
 gc.callbacks.pop()
 window = app.window
 assert isinstance(window, Adw.ApplicationWindow) and window.get_mapped()
-assert window.get_title() == TITLE
+assert window.get_title() == TITLE == 'Q-Robot'
+assert app.get_application_id() == 'io.github.bigbrosci.QRobot'
+from p4vasp.gtk4.community import about_dialog, HINT
+assert 'q-robot view POSCAR' in HINT
+dialog = about_dialog()
+assert dialog.get_application_name() == TITLE
+assert dialog.get_website() == 'https://github.com/bigbrosci/q-robot'
+assert dialog.get_issue_url() == dialog.get_website() + '/issues'
 assert isinstance(window.header, Adw.HeaderBar)
 model = window.menu_button.get_menu_model()
 labels = [model.get_item_link(i, 'section').get_item_attribute_value(j, 'label').unpack()
           for i in range(model.get_n_items())
           for j in range(model.get_item_link(i, 'section').get_n_items())]
-assert labels == ['打开文件…', '另存为 POSCAR…', '重新读取', '导出图片…', '复制给 AI 的结构摘要…', '关闭标签', '设置…', '帮助与快捷键', '资源（数据库、工具、链接）', '帮助与社区', '使用教程', '检查更新…', '关于 p4vasp', '退出'], labels
+assert labels == ['打开文件…', '另存为 POSCAR…', '重新读取', '导出图片…', '复制给 AI 的结构摘要…', '关闭标签', '设置…', '帮助与快捷键', '资源（数据库、工具、链接）', '帮助与社区', '使用教程', '检查更新…', '关于 Q-Robot', '退出'], labels
 assert app.get_accels_for_action('app.quit') == ['<Control>q']
 assert app.get_accels_for_action('win.close-tab') == ['<Control>w']
 assert app.get_accels_for_action('win.open') == ['<Control>o']
@@ -69,7 +76,7 @@ for args in (['--check'], ['--v2', '--check']):
     run = subprocess.run([sys.executable, str(ROOT/'p4v.py')]+args, env=env,
                          capture_output=True, text=True, timeout=60)
     assert run.returncode == 0, (args, run.returncode, run.stdout, run.stderr[-2000:])
-    assert 'p4vasp V2 check: GTK 4.' in run.stdout and run.stdout.rstrip().endswith(': OK'), (args, run.stdout)
+    assert 'Q-Robot check: GTK 4.' in run.stdout and run.stdout.rstrip().endswith(': OK'), (args, run.stdout)
 # The installers' startup check (install/finish-install.sh): the window shows for about 2 s, then quits.
 run = subprocess.run([sys.executable, str(ROOT/'p4v.py')], env=dict(env, P4VASP_INSTALL_PREVIEW='1'),
                      capture_output=True, text=True, timeout=60)

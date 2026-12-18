@@ -34,7 +34,7 @@ from p4vasp.gtk4.tool_pages import MeasurePage, MovePage, RotatePage
 from p4vasp.gtk4.search import CommandSearch
 from p4vasp.gtk4.structure_view import StructureView
 
-TITLE = 'p4vasp 2'
+from p4vasp.branding import NAME as TITLE
 
 SECTIONS = (
     ('struct', tr('Structure'), 'view-grid-symbolic'),
@@ -79,7 +79,7 @@ class MainWindow(Adw.ApplicationWindow):
         section.append(tr('Help and community'), 'win.community')
         section.append(tr('Tutorial'), 'win.tutorial')
         section.append(tr('Check for updates…'), 'win.check-updates')
-        section.append(tr('About p4vasp'), 'win.about')
+        section.append(tr('About Q-Robot'), 'win.about')
         menu.append_section(None, section)
         section = Gio.Menu()
         section.append(tr('Exit'), 'app.quit')
@@ -237,7 +237,7 @@ class MainWindow(Adw.ApplicationWindow):
         s.add(tr('Resources: databases, tools, links'), tr('Help'), lambda: self.show_resources(), 'database tools links 数据库 网站 resources')
         s.add(tr('Help and community'), tr('Help'), lambda: self.activate_action('win.community', None), 'qq 微信 公众号 community')
         s.add(tr('Tutorial'), tr('Help'), lambda: self.activate_action('win.tutorial', None), 'tutorial')
-        s.add(tr('About p4vasp'), tr('Help'), lambda: self.activate_action('win.about', None), 'about version')
+        s.add(tr('About Q-Robot'), tr('Help'), lambda: self.activate_action('win.about', None), 'about version')
         s.add(tr('Check for updates…'), tr('Help'), lambda: self.update_notifier.check_now(),
               'update upgrade new version github gitee 更新 升级 新版本')
 

@@ -167,7 +167,7 @@ assert [c.title for c in dialog.cards] == ['QQ群', 'QQ群 VI', 'QQ群 I', '微�
 assert sum(c.copy_button is not None for c in dialog.cards) == 3
 dialog.present(window); pump(.3); shot(window, 'v2-community.png'); dialog.close(); pump()
 assert [l.get_uri() for l in community.tutorial_dialog().links] == ['https://www.bigbrosci.com', 'https://www.bigbrosci.cn']
-assert '1.' in community.about_dialog().get_version()
+assert community.about_dialog().get_application_name() == 'Q-Robot'
 
 # Closing a structure tab returns to the welcome page.
 window.activate_action('win.close-tab', None); pump()
