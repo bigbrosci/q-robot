@@ -1,4 +1,13 @@
 # Q-Robot Project Memory
+## Welcome sidebar and QR removal - 2026-12-18
+
+- Welcome is the first navigation row in viewer/lib/p4vasp/gtk4/window.py.
+  The tab strip belongs to the document column. Community contacts are
+  text only. Removed the image files, QR handlers and package references.
+- 142 local tests passed. Xvfb main-window tests and screenshots confirmed
+  sidebar placement, document retention, the QR-free start screen and copy
+  buttons. No visible Mac window opened. Check GitHub Tests for translations
+  and the final Linux run. Windows packaging was not built.
 ## Grouped action consolidation - 2026-12-18
 
 - All 70 Python and 10 Bash entry points now live in six functional

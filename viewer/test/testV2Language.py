@@ -4,7 +4,7 @@
 The other V2 tests run in Chinese (gtk4_harness default) and so check the
 zh_CN catalog.  This one starts the window in English and walks every widget
 (all sections, panels and their pages, also hidden ones): no visible text,
-tooltip or placeholder may still be Chinese, apart from the community names
+tooltip or placeholder may still be Chinese, apart from contributor names and submissions, community names
 and the daily quote, which are not translated by design.  Run with the
 argument ``ar`` it checks the Arabic window: right-to-left, labels translated.
 """
@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gtk4_harness import gtk4_or_skip, pump, screenshot, start_app  # noqa: E402
 
 gtk4_or_skip('V2 language')
-from p4vasp import i18n  # noqa: E402
+from p4vasp import i18n, suggestions  # noqa: E402
 from p4vasp.gtk4 import Adw, Gtk  # noqa: E402
 from p4vasp.gtk4 import documents  # noqa: E402
 from p4vasp.gtk4.app import P4vaspApp  # noqa: E402
@@ -49,6 +49,13 @@ def texts(widget):
         except TypeError:
             continue
         if isinstance(value, str) and value:
+            if name == 'tooltip' and widget.has_css_class('suggestion-mark'):
+                # The attribution template is translated. Names and quoted
+                # suggestions come verbatim from the acknowledgments.
+                feature = widget.get_name().removeprefix('suggestion-')
+                assert value == suggestions.tooltip(feature, i18n.tr)
+                for row in suggestions.for_feature(feature):
+                    value = value.replace(row['who'], '').replace(row['suggestion'], '')
             found.append(('%s %s' % (type(widget).__name__, name), value))
     child = widget.get_first_child()
     while child is not None:
