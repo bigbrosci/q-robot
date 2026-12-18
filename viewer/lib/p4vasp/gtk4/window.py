@@ -1011,6 +1011,8 @@ class MainWindow(Adw.ApplicationWindow):
         view = StructureView()
         view.show_bonds = False   # bonds hidden by default (user request 2026-12-16)
         view.document = document
+        if document.get('boxed'):
+            view.show_cell = False
         view.frame = ('initial', 0)
         view.on_selection = self.update_selection
         view.editable = True

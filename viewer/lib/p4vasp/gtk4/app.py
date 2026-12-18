@@ -11,7 +11,7 @@ import sys
 from p4vasp.gtk4 import Adw, Gio, GLib, version_problem, versions
 from p4vasp.gtk4.window import TITLE, MainWindow  # noqa: F401  (TITLE re-exported)
 
-from p4vasp.branding import APP_ID
+from p4vasp.branding import APP_ID, ICON_DIR
 ACCELS = {'app.quit': ['<Control>q'], 'win.open': ['<Control>o'], 'win.close-tab': ['<Control>w'],
           'win.search': ['<Control>k'], 'win.undo': ['<Control>z'], 'win.redo': ['<Control><Shift>z'],
           'win.save-as': ['<Control>s'], 'win.settings': ['<Control>comma'], 'win.help': ['F1'], 'win.reload': ['F5']}
@@ -124,6 +124,9 @@ class P4vaspApp(Adw.Application):
 
     def do_activate(self):
         if self.window is None:
+            from p4vasp.gtk4 import Gdk, Gtk
+            Gtk.IconTheme.get_for_display(Gdk.Display.get_default()).add_search_path(str(ICON_DIR))
+            Gtk.Window.set_default_icon_name(APP_ID)
             apply_appearance()
             apply_accent()
             # “跟随系统”: the accent and the structure-view palette follow light / dark changes

@@ -5,6 +5,8 @@ Logo and text are drawn with Cairo and Pango, so they stay sharp at any HiDPI sc
 codes are the user's images from figures/, scaled for the device pixels.
 """
 import math
+from functools import lru_cache
+from p4vasp.branding import APP_ID, ICON_DIR
 
 import cairo
 from gi.repository import Pango, PangoCairo
@@ -12,40 +14,22 @@ from gi.repository import Pango, PangoCairo
 ACCENT = (.16, .45, .78)       # Cell frame and information mark
 INK = (.16, .18, .22)
 MUTED = (.42, .45, .50)
-COPPER = (.80, .50, .25)
-BLUE = (.30, .55, .85)
 
 
-def _sphere(cr, x, y, r, color):
-    red, green, blue = color
-    gradient = cairo.RadialGradient(x-r*.3, y-r*.3, r*.05, x, y, r)
-    gradient.add_color_stop_rgb(0, min(1, red*.6+.4), min(1, green*.6+.4), min(1, blue*.6+.4))
-    gradient.add_color_stop_rgb(.65, red, green, blue)
-    gradient.add_color_stop_rgb(1, red*.45, green*.45, blue*.45)
-    cr.set_source(gradient)
-    cr.arc(x, y, r, 0, 2*math.pi)
-    cr.fill()
+@lru_cache(maxsize=1)
+def _robot():
+    return cairo.ImageSurface.create_from_png(str(ICON_DIR / (APP_ID + '.png')))
 
 
-def draw_crystal(cr, cx, cy, size):
-    """Body-centred cubic cell in an oblique projection, back atoms first."""
-    s, d = size*.62, size*.30  # front edge, depth offset
-    corner = lambda i, j, k: (cx-s/2+i*s+k*d-d/2, cy+s/2-j*s-k*d+d/2)
-    edges = [((0, 0, 0), (1, 0, 0)), ((0, 1, 0), (1, 1, 0)), ((0, 0, 1), (1, 0, 1)), ((0, 1, 1), (1, 1, 1)),
-             ((0, 0, 0), (0, 1, 0)), ((1, 0, 0), (1, 1, 0)), ((0, 0, 1), (0, 1, 1)), ((1, 0, 1), (1, 1, 1)),
-             ((0, 0, 0), (0, 0, 1)), ((1, 0, 0), (1, 0, 1)), ((0, 1, 0), (0, 1, 1)), ((1, 1, 0), (1, 1, 1))]
-    cr.set_source_rgb(*ACCENT)
-    cr.set_line_width(max(1., size*.018))
-    for a, b in edges:
-        cr.move_to(*corner(*a)); cr.line_to(*corner(*b))
-    cr.stroke()
-    radius = size*.085
-    for k in (1, 0):  # back face, then centre atom, then front face
-        for i in (0, 1):
-            for j in (0, 1):
-                _sphere(cr, *corner(i, j, k), radius, COPPER)
-        if k == 1:
-            _sphere(cr, *corner(.5, .5, .5), radius*1.25, BLUE)
+def draw_robot(cr, left, top, size):
+    icon = _robot()
+    cr.save()
+    cr.translate(left, top)
+    cr.scale(size / icon.get_width(), size / icon.get_height())
+    cr.set_source_surface(icon, 0, 0)
+    cr.get_source().set_filter(cairo.FILTER_BEST)
+    cr.paint()
+    cr.restore()
 
 
 def _layout(widget, text, size, *, bold=False, italic=False, width=None, center=True):
@@ -80,7 +64,7 @@ def _qr_source(qr, size):
 
 def draw_welcome(widget, cr, quote_body='', quote_source='',
                  hint='Open a structure: File › Open, drag files here, or run q-robot view POSCAR', qr_codes=(),
-                 subtitle_text='VASP visualization and analysis · Python 3', quote_mark=False):
+                 subtitle_text='Crystal and molecular visualization', quote_mark=False):
     """Draw logo, subtitle, daily quote, QR codes and hint centred in the widget; returns the logo box.
 
     qr_codes: dicts with 'pixbuf' (square QR image) and 'label'.  Their on-screen boxes are kept
@@ -103,10 +87,10 @@ def draw_welcome(widget, cr, quote_body='', quote_source='',
     qr_labels = [_layout(widget, qr['label'], 12*scale, width=qr_size+24*scale) for qr in qr_codes]
     qr_label_height = max([_size(label)[1] for label in qr_labels] or [0])
 
-    crystal = 96*scale
+    icon_size = 96*scale
     tw, th = _size(title)
-    mark_width = crystal + 18*scale + tw
-    mark_height = max(crystal, th)
+    mark_width = icon_size + 18*scale + tw
+    mark_height = max(icon_size, th)
     blocks = [mark_height, 10*scale, _size(subtitle)[1]]
     if quote: blocks += [34*scale, _size(quote)[1]]
     if source: blocks += [8*scale, _size(source)[1]]
@@ -114,10 +98,10 @@ def draw_welcome(widget, cr, quote_body='', quote_source='',
     blocks += [30*scale, _size(tip)[1]]
     top = max(12., (height-sum(blocks))/2)
 
-    # Logo: crystal + wordmark on one line.
+    # Logo: robot + wordmark on one line.
     left = (width-mark_width)/2
-    draw_crystal(cr, left+crystal/2, top+mark_height/2, crystal)
-    x = left+crystal+18*scale
+    draw_robot(cr, left, top+(mark_height-icon_size)/2, icon_size)
+    x = left+icon_size+18*scale
     cr.set_source_rgb(*INK)
     cr.move_to(x, top+(mark_height-th)/2)
     PangoCairo.show_layout(cr, title)

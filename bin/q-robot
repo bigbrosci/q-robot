@@ -29,6 +29,18 @@ def visualize(command, args):
         str(local) if local.is_file() else sys.executable)
     env = dict(os.environ, P4VASP_HOME=str(home), PYTHONPATH=str(home / "lib"),
                P4VASP_NO_UPDATE_CHECK="1")
+    # GTK and scientific libraries can live in different Python environments.
+    science = os.environ.get("QROBOT_SCIENCE_PYTHON")
+    if science:
+        env["P4VASP_SCIENCE_PYTHON"] = science
+    elif "P4VASP_SCIENCE_PYTHON" not in env:
+        from importlib.util import find_spec
+        if find_spec("ase") is not None:
+            env["P4VASP_SCIENCE_PYTHON"] = sys.executable
+        elif os.environ.get("CONDA_PREFIX"):
+            conda = Path(os.environ["CONDA_PREFIX"]) / "bin/python"
+            if conda.is_file() and any(conda.parent.parent.glob("lib/python*/site-packages/ase")):
+                env["P4VASP_SCIENCE_PYTHON"] = str(conda)
     # Never let incomplete render arguments fall through to GUI dispatch.
     entry = home / ("p4v.py" if command == "view" else "lib/p4vasp/render_cli.py")
     try:
@@ -41,7 +53,7 @@ def visualize(command, args):
 def main():
     parser = Parser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    view = commands.add_parser("view", help="open files or directories in the GTK4 viewer")
+    view = commands.add_parser("view", help="open crystals, molecules or calculation directories in GTK4")
     view.add_argument("paths", nargs="*", type=Path)
     commands.add_parser("render", help="export a structure to PNG without a display")
     if sys.argv[1:2] == ["render"]:

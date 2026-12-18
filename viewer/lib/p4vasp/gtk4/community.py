@@ -48,7 +48,7 @@ class WelcomeView(Gtk.DrawingArea):
 
     def _draw(self, area, cr, width, height):
         draw_welcome(self, cr, self.quote[0], self.quote[1], hint=HINT, qr_codes=self.qr_codes,
-                     subtitle_text=tr('VASP visualization and analysis'),
+                     subtitle_text=tr('Crystal and molecular visualization'),
                      quote_mark=suggestions.marked('english_quotes'))
 
     def mark_tooltip(self, x, y):
@@ -185,13 +185,13 @@ def acknowledgments():
 def about_dialog():
     """关于: version, authors and credits (p4vasp.about, as 1.x), GPL, and the 1.x Acknowledgment table."""
     from p4vasp import about
-    from p4vasp.branding import NAME, WEBSITE
+    from p4vasp.branding import APP_ID, NAME, WEBSITE
     dialog = Adw.AboutDialog(application_name=NAME,
-                             comments=tr('VASP visualization and analysis'), website=WEBSITE,
+                             comments=tr('Crystal and molecular visualization'), website=WEBSITE,
                              issue_url=WEBSITE + '/issues',
                              developer_name='Bigbrosci', developers=['Bigbrosci', 'Whitehare2023'],
                              copyright=GLib.markup_escape_text('%s\n%s' % (about.ORIGINAL_NOTICE, about.NEW_NOTICE)),  # shown as markup
-                             license_type=Gtk.License.GPL_2_0, application_icon='applications-science',
+                             license_type=Gtk.License.GPL_2_0, application_icon=APP_ID,
                              debug_info=tr('Q-Robot home: %s\nSource: %s') % (p4vasp.p4vasp_home, WEBSITE))
     dialog.add_credit_section(tr('Original project (http://www.p4vasp.at)'), ['Orest Dubay'])
     dialog.add_credit_section(tr('Python 3 port'), ['Bigbrosci', 'Whitehare2023'])

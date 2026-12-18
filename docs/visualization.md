@@ -3,7 +3,8 @@
 From a calculation directory, run the following with Q-Robot's bin directory on PATH.
 
 ```sh
-q-robot view POSCAR
+q-robot view POSCAR crystal.cif
+q-robot render water.xyz --model ball-stick -o water.png --no-clobber
 q-robot view .
 q-robot render CONTCAR -o relaxed.png --no-clobber --model ball-stick --rotate=20x,15y
 q-robot render --help
@@ -11,10 +12,30 @@ q-robot render --help
 
 Use `view` for interactive structures, trajectories and plots. It needs a
 desktop display. With no paths it opens the application. Use `render` on
-servers or from agents. It reads a POSCAR or CONTCAR without GTK, prints
+servers or from agents. It reads structure files without GTK, prints
 the saved path and returns a nonzero exit code on failure. Existing PNGs
 are replaced by default. Pass `--no-clobber` for automated runs. For a
 quick preview use `--renderer fast --size 800x600`.
+
+## Structures and molecules
+
+Both commands read POSCAR and CONTCAR directly. Additional readers run in
+a separate scientific Python process. Activate the [Q-Robot environment](../install/INSTALL.md)
+or set `export QROBOT_SCIENCE_PYTHON=/absolute/path/to/python` to select
+an interpreter with ASE and pymatgen. It can differ from the GTK interpreter.
+
+| Reader | Extensions |
+| --- | --- |
+| ASE | .xyz, .extxyz, .cif, .pdb, .mol, .sdf, .xsf, .traj, .gen, .gro, .cell, .res |
+| pymatgen with ASE | .cssr, .mcif |
+
+These imports show geometry only. The last frame is selected for multi-frame
+ASE input. Extra quantities such as magnetic moments, charges and calculation
+results are outside this import. Use ordered structures with identifiable
+elements. For cell-free molecules the importer translates the atoms into a
+temporary box with 10 Å padding per side. The box is hidden by default but
+is included when exporting to POSCAR. A supplied 3D cell is retained.
+The source files are left unchanged.
 
 ## Installation
 

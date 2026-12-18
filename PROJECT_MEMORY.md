@@ -1,4 +1,13 @@
 # Q-Robot Project Memory
+## Multi-format viewer and robot icon - 2026-12-18
+
+- New robot mark in viewer/data/icons (SVG and matching PNG), used on the
+  welcome page, in About and as the GTK window icon. See docs/visualization.md
+  for QROBOT_SCIENCE_PYTHON and supported extensions. Both entry points use
+  viewer/lib/p4vasp/ase_import.py. Additional imports are geometry only.
+- Local synthetic desktop loader and PNG checks covered XYZ, CIF, GEN, GRO,
+  CELL, RES, CSSR and MCIF. Six launcher and five ASE tests passed. Check
+  GitHub Tests for the virtual desktop and icon assertions.
 ## Desktop branding - 2026-12-18
 
 - Q-Robot now identifies its GTK4 window, application, welcome page and

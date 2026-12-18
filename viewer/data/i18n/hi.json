@@ -2419,7 +2419,7 @@
   "Using %s (%s) — paste a key to save your own": "%s उपयोग में (%s) — अपनी सहेजने के लिए कुंजी चिपकाएँ",
   "Using %s — %s, %d potentials.": "%s उपयोग में — %s, %d विभव।",
   "VASP transition-state tools for saddle points and reaction pathways\nhttps://henkelmangroup.github.io/vtsttools/": "सैडल बिंदुओं और अभिक्रिया पथों के लिए VASP संक्रमण-अवस्था टूल\nhttps://henkelmangroup.github.io/vtsttools/",
-  "VASP visualization and analysis": "VASP दृश्यांकन और विश्लेषण",
+  "Crystal and molecular visualization": "क्रिस्टल और अणुओं का दृश्यांकन",
   "VASP visualization and analysis · Python 3": "VASP दृश्यांकन और विश्लेषण · Python 3",
   "VASP's KSPACING default is 0.5 (fairly coarse); test convergence yourself": "VASP का डिफ़ॉल्ट KSPACING 0.5 है (काफ़ी मोटा); अभिसरण ख़ुद जाँचें",
   "Vacuum (each side, Å)": "निर्वात (हर ओर, Å)",

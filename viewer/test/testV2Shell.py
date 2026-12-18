@@ -50,6 +50,10 @@ from p4vasp.gtk4.community import about_dialog, HINT
 assert 'q-robot view POSCAR' in HINT
 dialog = about_dialog()
 assert dialog.get_application_name() == TITLE
+assert dialog.get_application_icon() == app.get_application_id()
+assert Gtk.IconTheme.get_for_display(window.get_display()).has_icon(app.get_application_id())
+assert Gtk.Window.get_default_icon_name() == app.get_application_id()
+assert window.welcome.welcome_qr_boxes  # drawing completed after painting the robot
 assert dialog.get_website() == 'https://github.com/bigbrosci/q-robot'
 assert dialog.get_issue_url() == dialog.get_website() + '/issues'
 assert isinstance(window.header, Adw.HeaderBar)

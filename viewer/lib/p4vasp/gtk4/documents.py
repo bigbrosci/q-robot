@@ -20,7 +20,7 @@ class OpenError(Exception):
 
 def load(path):
     """Read path; returns dict(path, title, system, structure, data). Runs in a worker thread."""
-    from p4vasp.SystemPM import getSystem
+    from p4vasp.SystemPM import ASESystemPM, getSystem
     from p4vasp.mode_render import structure_data
 
     path = os.path.abspath(os.fspath(path))
@@ -33,6 +33,7 @@ def load(path):
         raise OpenError(tr('Not a readable structure file: %s') % path)
     data = structure_data(structure)
     return dict(path=path, title=title_for(path), system=system, structure=structure,
+                boxed=isinstance(system, ASESystemPM) and system.ASE_IMPORT_INFO['boxed'],
                 data=data, frames=frames(system), cache={('initial', 0): data})
 
 

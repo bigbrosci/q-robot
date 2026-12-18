@@ -8,7 +8,28 @@ import sys
 
 FORMATS = {'.xyz': 'extxyz', '.extxyz': 'extxyz', '.cif': 'cif',
            '.pdb': 'proteindatabank', '.mol': 'mol', '.sdf': 'sdf',
-           '.xsf': 'xsf', '.traj': 'traj'}
+           '.xsf': 'xsf', '.traj': 'traj', '.gen': 'gen', '.gro': 'gromacs',
+           '.cell': 'castep-cell', '.res': 'res', '.cssr': 'cssr', '.mcif': 'mcif'}
+
+
+def _pymatgen_atoms(path, fmt):
+    from pymatgen.io.ase import AseAtomsAdaptor
+    if fmt == 'cssr':
+        from pymatgen.io.cssr import Cssr
+        structure = Cssr.from_file(str(path)).structure
+        # Cssr can silently skip malformed rows. Do not show a partial model.
+        with path.open() as source:
+            next(source)
+            next(source)
+            expected = int(next(source).split()[0])
+        if len(structure) != expected:
+            raise ValueError('CSSR atom count differs from its header.')
+    else:
+        from pymatgen.io.cif import CifParser
+        structure = CifParser(str(path)).parse_structures(primitive=False)[-1]
+    if not structure.is_ordered:
+        raise ValueError('Choose an ordered structure before importing partial occupancies.')
+    return AseAtomsAdaptor.get_atoms(structure)
 
 
 def read_structure(request):
@@ -16,13 +37,22 @@ def read_structure(request):
         import ase
         import numpy as np
         from ase.io import read, write
-    except ImportError as error:
-        raise RuntimeError('ASE is unavailable. Run bash install/install-science.sh in the p4vasp checkout.') from error
+    except ModuleNotFoundError as error:
+        raise RuntimeError('Set QROBOT_SCIENCE_PYTHON to a Python with ASE installed.') from error
     path = Path(request['path']).resolve()
     format = FORMATS.get(path.suffix.lower())
     if format is None:
         raise ValueError('Unsupported ASE import extension: '+path.suffix)
-    atoms = read(str(path), format=format, index=-1, do_not_split_by_at_sign=True)
+    if format in ('cssr', 'mcif'):
+        try:
+            atoms = _pymatgen_atoms(path, format)
+        except ModuleNotFoundError as error:
+            raise RuntimeError('Set QROBOT_SCIENCE_PYTHON to a Python with ASE and pymatgen installed.') from error
+    else:
+        atoms = read(str(path), format=format, index=-1, do_not_split_by_at_sign=True)
+        if format == 'cif' and any(len(site) != 1 or not math.isclose(sum(site.values()), 1.0)
+                                   for site in atoms.info.get('occupancy', {}).values()):
+            raise ValueError('Choose an ordered structure before importing partial occupancies.')
     if not len(atoms) or len(atoms) > 100000:
         raise ValueError('Import requires 1 to 100000 atoms.')
     if not np.isfinite(atoms.positions).all() or not np.isfinite(atoms.cell.array).all():
@@ -31,6 +61,8 @@ def read_structure(request):
         raise ValueError('Unknown or dummy elements cannot be imported.')
     original_pbc = atoms.pbc.tolist()
     boxed = bool(atoms.cell.rank == 0)
+    if boxed and any(original_pbc):
+        raise ValueError('Periodic structures require a unit cell.')
     if boxed:
         # Cartesian axis spans, with exactly 10 Angstrom on either side.
         lengths = np.ptp(atoms.positions, axis=0) + 20.0
@@ -73,6 +105,10 @@ def load_structure(path, timeout=60):
 
 
 if __name__ == '__main__':
+    # The legacy uuid.py next to this script shadows the standard library
+    # module used by pymatgen. The worker needs only installed dependencies.
+    if sys.path and Path(sys.path[0]).resolve() == Path(__file__).resolve().parent:
+        sys.path.pop(0)
     try:
         print(json.dumps({'ok': True, 'result': read_structure(json.load(sys.stdin))}))
     except Exception as error:

@@ -50,3 +50,32 @@ def test_render_png(tmp_path):
     assert struct.unpack(">II", png[16:24]) == (96, 64)
     assert invoke(tmp_path, *args).returncode != 0
     assert path.read_bytes() == png
+
+
+@pytest.mark.parametrize("filename,contents", [
+    ("water @1.XYZ", "3\nwater\nO 0 0 0\nH .76 .59 0\nH -.76 .59 0\n"),
+    ("iron.gen", "1 S\nFe\n1 1 1 1 1\n0 0 0\n5 0 0\n0 5 0\n0 0 5\n"),
+    ("crystal.cssr", "5 5 5\n90 90 90 SPGR = 1 P 1 OPT = 1\n2 0\n0 Fe1 O1\n"
+                     "1 Fe 0.0 0.0 0.0\n2 O 0.5 0.5 0.5\n"),
+])
+def test_structure_import(tmp_path, filename, contents, monkeypatch):
+    pytest.importorskip("cairo")
+    science = os.getenv("QROBOT_SCIENCE_PYTHON")
+    if not science:
+        pytest.importorskip("ase")
+        if filename.endswith(".cssr"):
+            pytest.importorskip("pymatgen")
+        monkeypatch.setenv("QROBOT_SCIENCE_PYTHON", sys.executable)
+    source = tmp_path / filename
+    source.write_text(contents)
+    args = ("render", filename, "--size", "120x96", "-o", "out.png")
+    result = invoke(tmp_path, *args)
+    assert result.returncode == 0, result.stderr
+    assert source.read_text() == contents
+    output = tmp_path / "out.png"
+    initial = output.read_bytes()
+    assert initial.startswith(b"\x89PNG")
+    result = invoke(tmp_path, *args, "--no-cell")
+    assert result.returncode == 0, result.stderr
+    assert (initial == output.read_bytes()) == filename.endswith(".XYZ")
+    assert set(tmp_path.iterdir()) == {source, output}

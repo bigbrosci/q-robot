@@ -1,6 +1,10 @@
 # p4vasp maintenance memory
 ## 2026-12-18 · Q-Robot viewer
 
+The robot SVG and PNG in data/icons replace the crystal artwork. Geometry
+imports for the GTK4 desktop and PNG renderer share ase_import.py. See the
+parent project's docs/visualization.md for the science interpreter and formats.
+
 This copy lives under Q-Robot's viewer/ directory. Launch with q-robot view.
 Use lib/p4vasp/branding.py for the desktop identity. The historical standalone
 branch and publishing instructions below predate the migration. The GTK4

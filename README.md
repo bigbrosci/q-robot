@@ -1,7 +1,10 @@
+<img align="right" src="viewer/data/icons/io.github.bigbrosci.QRobot.png" width="104" alt="Q-Robot">
+
 # Q-Robot
 
-Use `q-robot view POSCAR` for the GTK4 desktop or
-`q-robot render POSCAR -o preview.png --no-clobber` for a headless PNG.
+Visualize crystals and molecules with `q-robot view crystal.cif` or
+export a PNG with `q-robot render molecule.xyz -o preview.png --no-clobber`.
+The viewer also reads POSCAR, CONTCAR and other structure formats.
 See [viewer setup and GPL license](docs/visualization.md).
 
 VASP tools for preparing structures and inputs, reading calculation outputs,

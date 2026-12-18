@@ -51,9 +51,18 @@ def transform(point, turns):
     return x, y, z
 
 
-def load_structure(path):
+def load_structure(path, *, metadata=None):
     from p4vasp.Structure import Structure
-    structure = Structure(str(path))
+    from p4vasp.ase_import import FORMATS, load_structure as import_geometry
+    if Path(path).suffix.lower() in FORMATS:
+        from io import StringIO
+        result = import_geometry(path)
+        structure = Structure()
+        structure.read(StringIO(result['poscar']))
+        if metadata is not None:
+            metadata['boxed'] = result['boxed']
+    else:
+        structure = Structure(str(path))
     if not len(structure):
         raise ValueError('structure has no atoms')
     basis = [list(v) for v in structure.basis]
@@ -149,7 +158,13 @@ def render(source, output, *, view='top', turns=(), size=DEFAULT_SIZE,
     if output.suffix.lower() != '.png': raise ValueError('output must have a .png extension')
     if source == output.resolve(): raise ValueError('output must not replace the input structure')
     if output.exists() and not force: raise ValueError('output exists; use --force to replace it')
-    basis, positions, elements = load_structure(source) if scene is None else scene[:3]
+    if scene is None:
+        metadata = {}
+        basis, positions, elements = load_structure(source, metadata=metadata)
+        if metadata.get('boxed'):
+            cell = False
+    else:
+        basis, positions, elements = scene[:3]
     if not positions:
         raise ValueError("No visible atoms to export")
     project = (lambda p: camera_point(p, camera)) if camera else (lambda p: transform(p, turns))
@@ -293,8 +308,9 @@ def render(source, output, *, view='top', turns=(), size=DEFAULT_SIZE,
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(argument_default=argparse.SUPPRESS, description='Render POSCAR/CONTCAR to PNG without opening a GUI or requiring a display.')
-    parser.add_argument('structure', help='POSCAR or CONTCAR file')
+    parser = argparse.ArgumentParser(argument_default=argparse.SUPPRESS, description='Render a crystal or molecule to PNG without opening a GUI or requiring a display.')
+    from p4vasp.ase_import import FORMATS
+    parser.add_argument('structure', help='POSCAR, CONTCAR or ' + ', '.join(sorted(FORMATS)))
     parser.add_argument('-o', '--output', required=True, help='output PNG path')
     parser.add_argument('--preset', help='saved GUI camera/render preset JSON; explicit image options override it')
     parser.add_argument('--view', choices=('top', 'front', 'side'), help='top: look from +z; front: +y; side: +y (rotate -90 degrees about x, z up)')

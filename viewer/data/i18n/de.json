@@ -2373,7 +2373,7 @@
   "Using %s (%s) — paste a key to save your own": "Verwendet %s (%s) – Schlüssel einfügen, um einen eigenen zu speichern",
   "Using %s — %s, %d potentials.": "Verwende %s — %s, %d Potentiale.",
   "VASP transition-state tools for saddle points and reaction pathways\nhttps://henkelmangroup.github.io/vtsttools/": "VASP-Übergangszustandswerkzeuge für Sattelpunkte und Reaktionspfade\nhttps://henkelmangroup.github.io/vtsttools/",
-  "VASP visualization and analysis": "VASP-Visualisierung und -Analyse",
+  "Crystal and molecular visualization": "Visualisierung von Kristallen und Molekülen",
   "VASP visualization and analysis · Python 3": "VASP-Visualisierung und -Analyse · Python 3",
   "VASP's KSPACING default is 0.5 (fairly coarse); test convergence yourself": "VASP-KSPACING-Standard ist 0.5 (eher grob); Konvergenz bitte selbst testen",
   "Vacuum (each side, Å)": "Vakuum (je Seite, Å)",
