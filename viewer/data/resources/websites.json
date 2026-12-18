@@ -1,0 +1,122 @@
+[
+  {
+    "name": "Open Catalyst Project",
+    "url": "https://opencatalystproject.org/",
+    "description": "Catalysis · Meta / CMU datasets"
+  },
+  {
+    "name": "ioChem-BD",
+    "url": "https://www.iochem-bd.org/",
+    "description": "Computational chemistry repositories"
+  },
+  {
+    "name": "Materials Project",
+    "url": "https://materialsproject.org/",
+    "description": "Computed materials properties"
+  },
+  {
+    "name": "CRC Handbook",
+    "url": "https://hbcp.chemnetbase.com/",
+    "description": "Chemistry & physics reference · subscription"
+  },
+  {
+    "name": "NIST WebBook",
+    "url": "https://webbook.nist.gov/chemistry/",
+    "description": "Thermochemistry & spectra"
+  },
+  {
+    "name": "NOMAD",
+    "url": "https://nomad-lab.eu/",
+    "description": "Materials research data"
+  },
+  {
+    "name": "ChemSpider",
+    "url": "https://www.chemspider.com/",
+    "description": "Chemical structures & identifiers"
+  },
+  {
+    "name": "Catalysis-Hub",
+    "url": "https://www.catalysis-hub.org/",
+    "description": "Surface reactions & adsorption"
+  },
+  {
+    "name": "OQMD",
+    "url": "https://oqmd.org/",
+    "description": "Quantum materials & stability"
+  },
+  {
+    "name": "AFLOW",
+    "url": "https://aflow.org/",
+    "description": "High-throughput materials data"
+  },
+  {
+    "name": "Materials Cloud",
+    "url": "https://www.materialscloud.org/",
+    "description": "Materials data & provenance"
+  },
+  {
+    "name": "NIST JARVIS",
+    "url": "https://jarvis.nist.gov/",
+    "description": "Materials discovery & properties"
+  },
+  {
+    "name": "PubChem",
+    "url": "https://pubchem.ncbi.nlm.nih.gov/",
+    "description": "Molecules & chemical properties"
+  },
+  {
+    "name": "COD",
+    "url": "https://www.crystallography.net/cod/",
+    "description": "Open crystal structures"
+  },
+  {
+    "name": "ICSD",
+    "url": "https://icsd.products.fiz-karlsruhe.de/en",
+    "description": "Inorganic crystals · licensed services"
+  },
+  {
+    "name": "CCDC Access Structures",
+    "url": "https://www.ccdc.cam.ac.uk/structures/",
+    "description": "Crystal structures · advanced search licensed"
+  },
+  {
+    "name": "NIST-JANAF",
+    "url": "https://janaf.nist.gov/",
+    "description": "NIST-JANAF Thermochemical Tables · SRD 13"
+  },
+  {
+    "name": "The Cambridge Cluster Database",
+    "url": "http://www-wales.ch.cam.ac.uk/CCD.html",
+    "description": "Cluster structures · global optimization and energy landscapes"
+  },
+  {
+    "name": "CCCBDB",
+    "url": "https://cccbdb.nist.gov/",
+    "description": "NIST Computational Chemistry Comparison and Benchmark DataBase · SRD 101"
+  },
+  {
+    "name": "periodic table",
+    "url": "https://periodictable.com/",
+    "description": "Interactive periodic table and element properties"
+  },
+  {
+    "name": "VTST Tools",
+    "url": "https://henkelmangroup.github.io/vtsttools/",
+    "description": "VASP transition-state tools for saddle points and reaction pathways"
+  },
+  {
+    "name": "ASE",
+    "url": "https://docs.ase-lib.org/index.html#",
+    "description": "Atomic Simulation Environment documentation"
+  },
+  {
+    "name": "Pymatgen",
+    "url": "https://github.com/materialsproject/pymatgen",
+    "description": "Python materials analysis library · source repository"
+  },
+  {
+    "name": "RDKit",
+    "url": "https://www.rdkit.org",
+    "description": "Open-source cheminformatics toolkit"
+  }
+]

@@ -1,0 +1,250 @@
+"""建模 · 预优化: relax a tab's structure with a machine-learned force field (`p4v relax`).
+
+New in V2 (1.x has only the command line). The structure shown in the chosen tab is
+relaxed in the background by bin/mlip_relax.py with the model's own environment
+(`p4vasp.mlip_task`); the steps open as an unsaved trajectory tab (优化前 / 优化后 /
+优化步), and 保存到新文件夹 writes the relaxed POSCAR, the input and the relax record.
+Model energies are not VASP energies; the page says so.
+"""
+from io import StringIO
+from p4vasp.i18n import tr
+import re
+import time
+
+from p4vasp.gtk4 import GLib, Gtk
+from p4vasp import structure_ops
+from p4vasp.gtk4.crystal_pages import WorkerPage, dropdown, safe_name
+from p4vasp.gtk4.model_panel import InputFolderDialog, caption, short_error
+from p4vasp.mlip_task import DEVICES, MODELS, OPTIMIZERS, TASKS
+
+MISSING = re.compile(r'install-mlip|no (mace|fairchem) installation|environment', re.I)
+BACKENDS = {'mace': 'MACE', 'fairchem': 'FAIR Chemistry', 'emt': 'ASE'}
+
+
+class RelaxPage(WorkerPage):
+    """预优化: source tab, model, optimizer settings; 开始 runs p4v relax; trajectory tab; save folder."""
+    title = tr('AI pre-relax')
+    missing = MISSING
+
+    def __init__(self, window):
+        super().__init__(window)
+        self._syncing = False
+        self.views = []
+        self.timer = None
+        self.box.append(caption(tr('Quickly pre-relax a structure on this computer with a machine-learning force field (MACE, Meta UMA) to get a starting structure for VASP (same as the p4v relax command). Force-field energies are not VASP energies; only the relaxed structure is used, and VASP has the final word.')))
+
+        self.heading(tr('Structure'))
+        self.source = Gtk.DropDown.new_from_strings([])
+        self.source.connect('notify::selected', lambda *_: self._syncing or self.changed())
+        self.box.append(self.source)
+        self.box.append(caption(tr('Uses the frame currently shown in this tab; atoms fixed in the POSCAR (F F F) stay in place.')))
+
+        self.heading(tr('Force field'))
+        group = self.boxed()
+        self.model = dropdown([label for _, label in MODELS])
+        self.model.connect('notify::selected', lambda *_: self.model_changed())
+        self.row(group, tr('Model'), self.model, subtitle=tr('The model is downloaded automatically on first use'))
+        self.task_choice = dropdown([label for _, label in TASKS])
+        self.task_choice.connect('notify::selected', lambda *_: self.changed())
+        self.task_row = self.row(group, tr('Task'), self.task_choice, subtitle=tr('Required for UMA: oc20 for surfaces + adsorbates, omat for bulk'))
+        self.device = dropdown([tr('Auto'), 'CPU', tr('CUDA (NVIDIA GPU)')])
+        self.device.connect('notify::selected', lambda *_: self.changed())
+        self.row(group, tr('Device'), self.device)
+
+        self.heading(tr('Optimization'))
+        group = self.boxed()
+        self.fmax = self.entry('0.05', 6)
+        self.row(group, 'fmax (eV/Å)', self.fmax, subtitle=tr('Only movable atoms are counted'))
+        self.steps = self.entry('500', 6)
+        self.row(group, tr('Maximum steps'), self.steps)
+        self.optimizer = dropdown(OPTIMIZERS)
+        self.row(group, tr('Optimizer'), self.optimizer)
+        self.cell = Gtk.Switch()
+        self.row(group, tr('Also relax the cell'), self.cell, subtitle=tr('For bulk only (FrechetCellFilter)'))
+        self.single = Gtk.Switch()
+        self.row(group, tr('Single point only'), self.single, subtitle=tr('Gives only the energy and maximum force; no optimization, no new tab'))
+        for widget in (self.fmax, self.steps):
+            widget.connect('changed', lambda *_: self.changed())
+        for widget in (self.cell, self.single):
+            widget.connect('notify::active', lambda *_: self.changed())
+        self.optimizer.connect('notify::selected', lambda *_: self.changed())
+
+        line = Gtk.Box(spacing=6, homogeneous=True)
+        self.build_button = Gtk.Button(label=tr('Start pre-relax'))
+        self.build_button.add_css_class('suggested-action')
+        self.build_button.connect('clicked', lambda *_: self.build())
+        self.cancel_button = Gtk.Button(label=tr('Cancel'), sensitive=False)
+        self.cancel_button.connect('clicked', lambda *_: self.cancel())
+        line.append(self.build_button)
+        line.append(self.cancel_button)
+        self.box.append(line)
+        self.result_section(tr('Creates a folder with the relaxed POSCAR, the original POSCAR_initial, the trajectory relax_mlip.traj and the record relax_mlip.json'),
+                            note=tr('Saves the force-field-relaxed structure; any frame seen in the trajectory tab can also be saved on its own with “Save as POSCAR…” (Ctrl+S).'))
+        self.open_button.set_label(tr('Open the trajectory tab again'))
+        window.tabs.connect('notify::n-pages', lambda *_: self.refresh_tabs())
+        self.connect('map', lambda *_: self.refresh_tabs())
+        self.model_changed()
+        self.set_busy(False)
+
+    # ---- inputs ------------------------------------------------------------------------
+    def refresh_tabs(self):
+        """Offer the open structure tabs; the current tab is chosen when nothing is."""
+        from p4vasp.gtk4.structure_view import StructureView
+        current = self.chosen_view()
+        views, titles = [], []
+        tabs = self.window.tabs
+        for index in range(tabs.get_n_pages()):
+            page = tabs.get_nth_page(index)
+            child = page.get_child()
+            if isinstance(child, StructureView):
+                views.append(child)
+                titles.append(page.get_title())
+        if current not in views:
+            current = self.window.current_view()
+        self._syncing = True
+        try:
+            self.views = views
+            self.source.set_model(Gtk.StringList.new(titles))
+            self.source.set_selected(views.index(current) if current in views else Gtk.INVALID_LIST_POSITION)
+        finally:
+            self._syncing = False
+
+    def chosen_view(self):
+        index = self.source.get_selected()
+        return self.views[index] if index < len(self.views) else None
+
+    def model_changed(self):
+        from p4vasp.mlip_launcher import backend_of
+        self.task_row.set_visible(backend_of(MODELS[self.model.get_selected()][0]) == 'fairchem')
+        self.changed()
+
+    def changed(self):
+        if hasattr(self, 'summary'):
+            self.clear_result(tr('Please pre-relax again.'))
+
+    def request(self):
+        from p4vasp.mlip_task import options
+        view = self.chosen_view()
+        if view is None:
+            raise ValueError(tr('Open or create a structure tab first, then choose it.'))
+        request = options(MODELS[self.model.get_selected()][0], TASKS[self.task_choice.get_selected()][0],
+                          self.fmax.get_text(), self.steps.get_text(), OPTIMIZERS[self.optimizer.get_selected()],
+                          self.cell.get_active(), self.single.get_active(), DEVICES[self.device.get_selected()])
+        stream = StringIO()
+        self.window.frame_structure(view).write(stream, newformat=1)
+        return request, stream.getvalue(), view
+
+    # ---- worker ------------------------------------------------------------------------
+    def set_busy(self, busy):
+        self.build_button.set_sensitive(not busy)
+        self.cancel_button.set_sensitive(busy)
+        has_tab = self.result is not None and not self.result.get('mode', '').startswith('single')
+        for button in (self.open_button, self.save_button):
+            button.set_sensitive(not busy and has_tab)
+
+    def build(self):
+        from p4vasp.mlip_task import RelaxTask, install_target
+        if self.task is not None:
+            return None
+        try:
+            request, poscar, view = self.request()
+        except ValueError as error:
+            self.set_status(str(error), error=True)
+            return None
+        self.dependency = BACKENDS[request['backend']]
+        self.install_script, self.install_args = 'install-mlip.sh', '%s --cpu' % install_target(request['backend'])
+        self.source_title = view.document['title']
+        self.source_folder = self.window._folder(view.document) if view.document['path'] else None
+        if self.result is not None:
+            self.discard()
+            self.result = None
+            self.summary.set_text(tr('No result yet.'))
+        self.started = time.monotonic()
+        text = tr('Running %s: %s (%s)…') % (request['model'], tr('Single point') if request['single'] else tr('Pre-relax'), self.source_title)
+        task = self.run(RelaxTask(poscar, request, self.callback(self.built)), text)
+        self.timer = GLib.timeout_add_seconds(1, self.tick, text)
+        return task
+
+    def tick(self, text):
+        if self.task is None:
+            self.timer = None
+            return GLib.SOURCE_REMOVE
+        self.set_status(tr('%s %d s elapsed; the first run downloads the model first.') % (text, time.monotonic()-self.started))
+        return GLib.SOURCE_CONTINUE
+
+    def built(self, result):
+        lines = [tr('%s · %d atoms (%d fixed) · %s (%s %s, %s) · %.1f s') % (
+            result['formula'], result['natoms'], result['fixed_atoms'], result['model'], result['backend'],
+            result.get('backend_version') or '', result['device'], result['seconds'])]
+        if result['mode'] == 'single point':
+            lines.append(tr('Single point: E = %.6f eV, max force %.4f eV/Å') % (result['e_eV'], result['fmax_eV_per_A']))
+            self.result = result
+            self.summary.set_text('\n'.join(lines+[tr('Force-field energies are not VASP energies.')]))
+            self.set_busy(False)
+            self.set_status(tr('Single point done (no files written, no tab opened).'))
+            return
+        state = tr('Converged') if result['converged'] else tr('Not converged')
+        lines.append(tr('%s: %d steps, E %.6f → %.6f eV, max force %.4f → %.4f eV/Å (target %g)') % (
+            state, result['steps'], result['e_initial_eV'], result['e_final_eV'], result['fmax_initial_eV_per_A'],
+            result['fmax_final_eV_per_A'], result['fmax_target_eV_per_A']))
+        if result.get('cell_relaxed') and result.get('volume_A3'):
+            lines.append(tr('The cell was relaxed too; volume %.2f Å³') % result['volume_A3'])
+        if len(result['frames']) < result['steps']+1:
+            lines.append(tr('The trajectory is long, so the tab holds %d evenly spaced frames (first and last included).') % len(result['frames']))
+        lines.append(tr('Force-field energies are not VASP energies; use only the relaxed structure.'))
+        view = self.show_result(result, '\n'.join(lines), tr('%s pre-relaxed (%s)') % (self.source_title, result['model']))
+        if view is not None:
+            self.set_status(tr('%s. The trajectory is open in a new tab; use “Save to a new folder…” to write the relaxed POSCAR.') % (
+                tr('Converged') if result['converged'] else tr('Did not converge within %d steps; the structure was written anyway') % result['steps']),
+                error=not result['converged'])
+
+    def open_result(self):
+        if self.result is None or 'frames' not in self.result:
+            return None
+        try:
+            structures = [structure_ops.parse_poscar(text) for text in self.result['frames']]
+        except Exception as error:
+            self.set_status(tr('Cannot read the relaxation trajectory: %s') % short_error(error), error=True)
+            return None
+        self.result_view = self.window.open_trajectory(
+            structures, self.result_title, tr('MLIP relaxation steps (%d frames)') % len(structures), self.source_folder,
+            (tr('Before relaxation'), tr('After relaxation')))
+        return self.result_view
+
+    def discard(self):
+        """Remove the scratch folder of the previous result."""
+        import shutil
+        if self.result and self.result.get('folder'):
+            shutil.rmtree(self.result['folder'], ignore_errors=True)
+
+    def clear_result(self, text):
+        if self.result is not None:
+            self.discard()
+        super().clear_result(text)
+
+    def shutdown(self):
+        super().shutdown()
+        self.discard()
+
+    # ---- output ------------------------------------------------------------------------
+    def save(self):
+        from p4vasp.ase_neb import write_folders
+        from p4vasp.mlip_task import save_contents
+        if self.result is None or 'frames' not in self.result:
+            return None
+        try:
+            contents = save_contents(self.result)
+        except OSError as error:
+            self.set_status(tr('The temporary result is gone: %s Please pre-relax again.') % short_error(error), error=True)
+            return None
+        name = '%s_mlip' % safe_name(self.source_title.split('/')[0] or 'structure')
+
+        def done(target):
+            self.directory = target.parent
+            self.set_status(tr('Wrote POSCAR (relaxed), POSCAR_initial, relax_mlip.traj and relax_mlip.json in %s. Add INCAR, KPOINTS and POTCAR, then continue relaxing with VASP.') % target)
+            self.window.toast(tr('Saved the pre-relax result to %s') % target, tr('Open POSCAR'), 'win.open-recent', str(target/'POSCAR'))
+        self.dialog = InputFolderDialog(self.window, tr('Save pre-relax result'), name, self.directory or self.source_folder or GLib.get_home_dir(),
+                                        tr('Creates a folder with the relaxed POSCAR, the original POSCAR_initial, the trajectory and the record (%s).') % self.result['model'],
+                                        lambda parent, folder: write_folders(contents, parent, folder), done)
+        self.dialog.present(self.window)
+        return self.dialog

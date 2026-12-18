@@ -1,0 +1,156 @@
+[
+  {
+    "who": "wikidog",
+    "qq": "65387222",
+    "donate": "",
+    "suggestion": "生成 Windows 版本",
+    "date": "2026-10-26",
+    "features": [
+      "windows_package"
+    ]
+  },
+  {
+    "who": "ai-vasp",
+    "qq": "1106151494",
+    "donate": "20元",
+    "suggestion": "",
+    "date": "2026-10-31"
+  },
+  {
+    "who": "岁月静好",
+    "qq": "1020948036",
+    "donate": "",
+    "suggestion": "修复 DOS 图 Y 轴显示问题",
+    "date": "2026-11-05",
+    "features": [
+      "dos_plot"
+    ]
+  },
+  {
+    "who": "wikidog",
+    "qq": "65387222",
+    "donate": "",
+    "suggestion": "名言警句加入英文",
+    "date": "2026-11-10",
+    "features": [
+      "english_quotes"
+    ]
+  },
+  {
+    "who": "龙龙龙",
+    "qq": "",
+    "donate": "",
+    "suggestion": "自动检查新版本并提示更新",
+    "date": "2026-12-15",
+    "features": [
+      "update_check"
+    ]
+  },
+  {
+    "who": "钢琴的独奏",
+    "qq": "",
+    "donate": "",
+    "suggestion": "保留原来的左侧按钮图标（如眼睛）",
+    "date": "2026-12-15",
+    "features": [
+      "classic_icons"
+    ]
+  },
+  {
+    "who": "万里云-激发态",
+    "qq": "",
+    "donate": "",
+    "suggestion": "修复 Windows 中文字体（1.16.6、1.16.8）和 AI 助手中文输入",
+    "date": "2026-12-16",
+    "features": [
+      "windows_chinese"
+    ]
+  },
+  {
+    "who": "张朝民",
+    "qq": "",
+    "donate": "5元",
+    "suggestion": "",
+    "date": "2026-05-19"
+  },
+  {
+    "who": "liupf",
+    "qq": "",
+    "donate": "10元",
+    "suggestion": "",
+    "date": "2026-05-19"
+  },
+  {
+    "who": "东之杨",
+    "qq": "",
+    "donate": "5元",
+    "suggestion": "",
+    "date": "2026-05-19"
+  },
+  {
+    "who": "杨坤",
+    "qq": "",
+    "donate": "5元",
+    "suggestion": "",
+    "date": "2026-09-07"
+  },
+  {
+    "who": "twj",
+    "qq": "",
+    "donate": "5元",
+    "suggestion": "",
+    "date": "2026-09-07"
+  },
+  {
+    "who": "scholarblueLotus",
+    "qq": "",
+    "donate": "5元",
+    "suggestion": "",
+    "date": "2026-09-07"
+  },
+  {
+    "who": "、一座城池",
+    "qq": "",
+    "donate": "20元",
+    "suggestion": "",
+    "date": "2026-11-01"
+  },
+  {
+    "who": "dome",
+    "qq": "",
+    "donate": "100元",
+    "suggestion": "",
+    "date": "2026-11-12"
+  },
+  {
+    "who": "豁豁的喔喔",
+    "qq": "",
+    "donate": "5元",
+    "suggestion": "",
+    "date": "2026-12-15"
+  },
+  {
+    "who": "我是骄傲的摩羯",
+    "qq": "",
+    "donate": "5元",
+    "suggestion": "",
+    "date": "2026-12-15"
+  },
+  {
+    "who": "岁月静好",
+    "qq": "1020948036",
+    "donate": "",
+    "suggestion": "添加语言选择",
+    "date": "2026-11-03",
+    "features": [
+      "language"
+    ]
+  },
+  {
+    "who": "陈昌磊",
+    "qq": "",
+    "donate": "50元",
+    "suggestion": "",
+    "date": "2026-05-24"
+  }
+]

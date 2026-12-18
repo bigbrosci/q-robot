@@ -1,0 +1,137 @@
+/* p4vasp-py3 modern look: layered on GTK's built-in Adwaita theme.
+   Only colors, spacing and corners change; no widget is moved or hidden.
+   @p4v_* colors are defined by p4vasp.gtk3.theme for light and dark mode. */
+
+/* Main window: left launcher bar */
+toolbar.p4v-sidebar {
+  background-color: @p4v_sidebar;
+  border-right: 1px solid @p4v_border;
+  padding: 6px 4px;
+}
+toolbar.p4v-sidebar toolbutton > button {
+  border-radius: 10px;
+  padding: 4px 2px;
+  margin: 1px 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+/* The app tiles animate themselves on hover/press (p4vasp.gtk3.icons), like the macOS Dock. */
+toolbar.p4v-sidebar toolbutton > button:hover,
+toolbar.p4v-sidebar toolbutton > button:active {
+  background: none;
+  box-shadow: none;
+}
+toolbar.p4v-sidebar toolbutton > button:checked {
+  background-color: @p4v_accent_soft;
+}
+toolbar.p4v-sidebar toolbutton > button:hover label {
+  color: @p4v_text;
+}
+toolbar.p4v-sidebar toolbutton > button label {
+  font-size: 0.86em;
+  color: @p4v_text_soft;
+}
+
+/* Menu bar: flatter, slightly roomier */
+menubar.p4v-menubar {
+  background-color: @p4v_chrome;
+  border-bottom: 1px solid @p4v_border;
+  padding: 0 4px;
+}
+menubar.p4v-menubar > menuitem {
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+menubar.p4v-menubar > menuitem:hover {
+  background-color: @p4v_hover;
+  box-shadow: none;
+  color: @p4v_text;
+}
+
+/* Rounded inputs and buttons across the app */
+entry,
+spinbutton,
+combobox button,
+button.combo {
+  border-radius: 8px;
+}
+button {
+  border-radius: 8px;
+  transition: background-color 150ms ease-out, box-shadow 150ms ease-out, color 150ms ease-out;
+}
+button.flat,
+toolbutton > button {
+  border-radius: 8px;
+}
+entry, spinbutton {
+  transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+}
+entry:focus,
+spinbutton:focus {
+  border-color: @p4v_accent;
+  box-shadow: inset 0 0 0 1px @p4v_accent;
+}
+button.suggested-action {
+  background-image: none;
+  background-color: @p4v_accent;
+  border-color: @p4v_accent;
+  color: #ffffff;
+}
+
+/* Notebook tabs: underline style */
+notebook > header {
+  background-color: transparent;
+  border-color: @p4v_border;
+}
+notebook > header > tabs > tab {
+  padding: 6px 14px;
+  border-radius: 0;
+}
+notebook > header.top > tabs > tab:checked {
+  box-shadow: inset 0 -3px @p4v_accent;
+}
+
+/* Status line and daily quote */
+.p4v-statusbar {
+  color: @p4v_text_soft;
+}
+
+/* Frames: softer borders, rounded */
+frame > border {
+  border-radius: 8px;
+  border-color: @p4v_border;
+}
+
+/* Scrollbars: slimmer */
+scrollbar slider {
+  min-width: 7px;
+  min-height: 7px;
+  border-radius: 7px;
+}
+
+tooltip {
+  border-radius: 8px;
+}
+
+/* Analysis page (sidebar Analysis): grouped tool cards */
+button.analysis-card {
+  border: 1px solid @p4v_border;
+  border-radius: 12px;
+  padding: 10px 12px;
+  background-color: @p4v_chrome;
+}
+button.analysis-card:hover {
+  background-color: @p4v_hover;
+  border-color: @p4v_accent;
+}
+label.analysis-heading {
+  margin-top: 10px;
+  color: @p4v_text_soft;
+}
+label.analysis-status { font-size: 0.86em; }
+label.analysis-status.found { color: #1f9d55; }
+label.analysis-status.missing { color: @p4v_text_soft; }
+
+/* Help page (sidebar Help) */
+grid.help-table button { padding: 0 6px; min-height: 0; }
