@@ -83,12 +83,12 @@ See the [migration guide](docs/migration.md) for old command names, changed
 file handling and recovery of historical scripts. The old actions/ PATH entry
 should be replaced with bin/. See [installation](install/INSTALL.md).
 
-- [Actions by group](actions/), [research extensions](extensions/) and [shared code](brain/)
-- [Command registry](actions_py/registry.py) and [agent guidance](AGENTS.md)
-- [Python examples](actions_py/USAGE.md) and [Bash helpers](manual/bash_usage.md)
+- [Actions by function](actions/README.md) and [shared code](brain/)
+- [Command registry](actions/registry.py) and [agent guidance](AGENTS.md)
+- [Python examples](actions/USAGE.md) and [Bash helpers](manual/bash_usage.md)
 
 For a new action, add the executable under its group, register its description,
-usage, inputs, outputs, dependencies, effects and group in actions_py/registry.py, and provide a relative link in the
+usage, inputs, outputs, dependencies, effects and group in actions/registry.py, and provide a relative link in the
 appropriate compatibility directory. Add tests and run `python -m pytest -q`.
 Tests use local fixtures. Verify scheduler behavior separately on the target
 cluster before relying on automation.

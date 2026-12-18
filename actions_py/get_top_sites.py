@@ -1,1 +1,1 @@
-../extensions/get_top_sites.py
+../actions/analysis/get_top_sites.py

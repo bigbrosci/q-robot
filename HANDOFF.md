@@ -29,12 +29,12 @@ its MKM parameters, model states, and instructions are not Q-Robot defaults.
 | Area | Purpose |
 | --- | --- |
 | bin/q-robot | Terminal and agent launcher. See [README](README.md) for JSON and preview examples. |
-| actions/ | Primary Python and Bash scripts in six groups |
-| extensions/ | Research tools available through `list --group extensions` |
+| actions/ | [All commands by function](actions/README.md), registry and launcher helpers |
+| extensions/ | Links to research tools available through `list --group extensions` |
 | docs/ | [Migration guide](docs/migration.md) and archive location |
-| actions_py/ | Registry, older entrypoints and Python compatibility links; current examples in actions_py/USAGE.md |
+| actions_py/ | Python compatibility links. See actions/USAGE.md |
 | brain/ | Shared parsers, parameter data, and helpers |
-| actions_bash/ | Bash compatibility links and bundled Linux Bader binary |
+| actions_bash/ | Bash compatibility links. The Linux Bader binary lives in actions/analysis/ |
 | tests/ | Parser and analysis regression checks (`tests/test_upgrade_2026_12.py` covers the 2026-12 fixes) |
 | reports/ | Local, git-ignored Slurm job-record cache (`$QROB_JOB_REPORT` overrides) |
 | install/ | Shell setup snippets and qrob_env.yml |
@@ -63,7 +63,7 @@ bin/q-robot show --json reformat
 bin/q-robot run --dry-run --json --cwd "$DIR" reformat POSCAR d
 ```
 
-See the [agent guide](docs/agents.md) for execution modes. The preview does not write files. See [usage](actions_py/USAGE.md) for
+See the [agent guide](docs/agents.md) for execution modes. The preview does not write files. See [usage](actions/USAGE.md) for
 conversion details. The separate get_potcars.py is external to this repository.
 
 For code changes, use the relevant existing tests from the checkout:

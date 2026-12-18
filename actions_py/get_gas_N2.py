@@ -1,1 +1,1 @@
-../extensions/get_gas_N2.py
+../actions/structure/get_gas_N2.py

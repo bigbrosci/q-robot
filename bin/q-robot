@@ -10,8 +10,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from actions_py.catalog import catalog
-from actions_py.registry import GROUPS
+from actions.catalog import catalog
+from actions.registry import FUNCTIONS, GROUPS
 
 
 class Parser(argparse.ArgumentParser):
@@ -164,7 +164,8 @@ def main():
     env = dict(os.environ, ROBOT=str(ROOT))
     if opts.json:
         env["MPLBACKEND"] = "Agg"
-    for key, paths in (("PATH", ["actions_py", "actions_bash", "friends/vtstscripts-1040"]),
+    folders = [f"actions/{group}" for group in FUNCTIONS]
+    for key, paths in (("PATH", [*folders, "friends/vtstscripts-1040"]),
                        ("PYTHONPATH", [".", "brain"])):
         entries = [str(ROOT / path) for path in paths]
         if env.get(key):

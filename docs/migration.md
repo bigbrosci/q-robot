@@ -19,8 +19,10 @@ the repository and runs it in the specified calculation directory. Add only
 | `q-robot list --group compatibility` | Four older names |
 | `q-robot list --all --json` | All 80 names, with group and relative script path |
 
-Python and Bash entry points live under [actions](../actions/). Relative links
-preserve the old actions_py and actions_bash paths on symlink-capable checkouts.
+All Python and Bash entry points live in six [functional folders](../actions/README.md).
+The old `actions_py/`, `actions_bash/` and `extensions/` contain relative links.
+For instance, `qr show in` points to `actions/inputs/in.py` and `qr show get_G_NxHy`
+points to `actions/thermochemistry/get_G_NxHy.py`.
 Keep symlinks enabled when cloning or copying the tree. The launcher accepts an
 explicit name from any group. Use `q-robot show --json NAME` to inspect it.
 The replacement field provides the preferred command for an older name.

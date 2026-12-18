@@ -1,4 +1,15 @@
 # Q-Robot Project Memory
+## Grouped action consolidation - 2026-12-18
+
+- All 70 Python and 10 Bash entry points now live in six functional
+  folders under actions/. See actions/README.md and actions/registry.py.
+  actions_py/, actions_bash/ and extensions/ retain relative links only.
+  The launcher and shell setup now use the functional directories.
+- All 142 local tests passed. Compared all 80 catalog entries with the
+  earlier checkout. Only eight paths changed. Verified script syntax and
+  dry runs without legacy directories and a synthetic Cu structure round
+  trip. Both shells resolved the new paths. Live Slurm jobs and the Linux
+  Bader binary were not run. See GitHub Tests for Linux verification.
 ## qr launcher - 2026-12-18
 
 - bin/qr links to q-robot. Both accept the same commands. Updated docs,

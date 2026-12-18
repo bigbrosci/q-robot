@@ -1,1 +1,1 @@
-../extensions/get_G_NxHy.py
+../actions/thermochemistry/get_G_NxHy.py

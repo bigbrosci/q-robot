@@ -16,7 +16,7 @@ for candidate in (repo_root, brain_root):
     if str(candidate) not in sys.path:
         sys.path.insert(0, str(candidate))
 
-from actions_py.bootstrap import ensure_repo_root
+from actions.bootstrap import ensure_repo_root
 
 ensure_repo_root()
 

@@ -1,4 +1,4 @@
 # Adjust the checkout path if necessary before sourcing this file.
 export ROBOT="$HOME/bin/q-robot"
-export PATH="$ROBOT/bin:$ROBOT/actions_py:$ROBOT/actions_bash:$ROBOT/friends/vtstscripts-1040:$PATH"
+export PATH="$ROBOT/bin:$ROBOT/actions/structure:$ROBOT/actions/inputs:$ROBOT/actions/analysis:$ROBOT/actions/thermochemistry:$ROBOT/actions/visualization:$ROBOT/actions/jobs:$ROBOT/friends/vtstscripts-1040:$PATH"
 export PYTHONPATH="$ROBOT:$ROBOT/brain${PYTHONPATH:+:$PYTHONPATH}"

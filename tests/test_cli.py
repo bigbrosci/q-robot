@@ -16,21 +16,35 @@ def cli(cwd, *args, status=0):
 
 
 def test_inventory(tmp_path):
-    from actions_py.registry import list_actions
+    from actions.registry import FUNCTIONS, list_actions
     entries = cli(tmp_path, "list", "--all", "--json")
     assert [entry["name"] for entry in entries] == list_actions()
-    assert len({entry["script"] for entry in entries}) == len(entries)
-    helpers = {"atom_selector", "__init__", "bootstrap", "registry", "catalog"}
-    scripts = {p for p in (ROOT / "actions_py").glob("*.py") if p.stem not in helpers}
-    scripts.update((ROOT / "actions_bash").glob("*.sh"))
     targets = {ROOT / entry["script"] for entry in entries}
-    assert targets == {p.resolve(strict=True) for p in scripts}
+    assert len(targets) == len(entries) == sum(map(len, FUNCTIONS.values()))
     assert all(p.is_file() and not p.is_symlink() for p in targets)
-    assert set((ROOT / "actions").rglob("*.py")) | set((ROOT / "actions").rglob("*.sh")) | set(
-        (ROOT / "extensions").glob("*.py")) <= targets
-    assert len(entries) == len(scripts)
+    scripts = {p for p in (ROOT / "actions").glob("*/*")
+               if p.suffix in (".py", ".sh") and p.name != "atom_selector.py"}
+    assert scripts == targets
+    for group, names in FUNCTIONS.items():
+        assert {p.name if p.suffix == ".sh" else p.stem for p in targets
+                if p.parent == ROOT / "actions" / group} == set(names)
     assert all(entry["usage"] and entry["description"] for entry in entries)
     assert not list(tmp_path.iterdir())
+
+
+def test_legacy_action_links():
+    from actions.registry import ACTION_REGISTRY, EXTENSIONS
+    for name, record in ACTION_REGISTRY.items():
+        script = record["script"]
+        old = "actions_bash" if name.endswith(".sh") else "actions_py"
+        assert (ROOT / old / script.name).resolve(strict=True) == script
+        if name in EXTENSIONS:
+            assert (ROOT / "extensions" / script.name).resolve(strict=True) == script
+    for folder in ("actions_py", "actions_bash", "extensions"):
+        for path in (ROOT / folder).iterdir():
+            if path.name in {"__pycache__", ".DS_Store"}:
+                continue
+            assert path.is_symlink() and path.resolve(strict=True).is_relative_to(ROOT / "actions")
 
 
 def test_discovery(tmp_path):

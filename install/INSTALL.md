@@ -22,7 +22,8 @@ adjusting the path for your checkout. Remove old q-robot/actions and obsolete
 brain paths from your profile to avoid mixing versions.
 
 For direct script access, source [bashrc](bashrc) or [zshrc](zshrc) instead
-after reviewing the checkout path. The launcher sets its own helper paths.
+after reviewing the checkout path. Both snippets put the six functional
+folders under `actions/` on PATH for Python and Bash scripts. The launcher sets its own helper paths.
 
 The environment covers common scientific workflows. Some actions also need
 RDKit, Open Babel, external executables or cluster tools. The GUI has its own

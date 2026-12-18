@@ -8,7 +8,7 @@ if [[ -x "$SCRIPT_DIR/check_converge.py" ]]; then
     readonly CHECK_CONVERGE="$SCRIPT_DIR/check_converge.py"
 else
     # Invocation via the actions_bash compatibility path.
-    readonly CHECK_CONVERGE="$SCRIPT_DIR/../actions_py/check_converge.py"
+    readonly CHECK_CONVERGE="$SCRIPT_DIR/../actions/jobs/check_converge.py"
 fi
 readonly SAVE_CALCULATIONS="$SCRIPT_DIR/save_calculations.sh"
 
