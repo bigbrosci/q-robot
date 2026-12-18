@@ -13,7 +13,11 @@
 - Local Python 3.14 validation in a fresh environment passed 133 tests, all
   80 help and preview checks and a macOS bundle self-test. No live VASP,
   Slurm, licensed POTCAR or real Bader run. No sibling repository changes.
-- Next, verify GitHub main and the hosted workflows for the publication commit.
+- Published 1fbded6 to public q-robot main. GitHub Tests passed, and the
+  Ubuntu and macOS packaged GUI checks passed. Updated both workflows to
+  pinned Node 24 actions after GitHub flagged the previous runtime.
+- For a release check, verify Tests and Build Executables for the current
+  main commit. Sibling repository archiving and renaming remain separate.
 
 ## Previous Summary - 2026-12-18 (cleanup)
 
