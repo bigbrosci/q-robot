@@ -53,7 +53,7 @@ assert dialog.get_application_name() == TITLE
 assert dialog.get_application_icon() == app.get_application_id()
 assert Gtk.IconTheme.get_for_display(window.get_display()).has_icon(app.get_application_id())
 assert Gtk.Window.get_default_icon_name() == app.get_application_id()
-assert window.welcome.welcome_qr_boxes  # drawing completed after painting the robot
+assert window.welcome.logo_box and window.welcome.get_mapped()
 assert dialog.get_website() == 'https://github.com/bigbrosci/q-robot'
 assert dialog.get_issue_url() == dialog.get_website() + '/issues'
 assert isinstance(window.header, Adw.HeaderBar)

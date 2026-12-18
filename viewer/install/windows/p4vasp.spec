@@ -9,7 +9,7 @@ hidden += ['p4vasp.release_check', 'numpy', 'cairo', 'OpenGL.GL',
            'p4vasp.render_studio', 'p4vasp.render_recipe']
 a = Analysis(
     [str(root / 'p4v.py')], pathex=[str(root / 'lib')],
-    binaries=[], datas=[(str(root / 'data'), 'data'), (str(root / 'figures'), 'figures'), (str(root / 'LICENSE'), '.'),
+    binaries=[], datas=[(str(root / 'data'), 'data'), (str(root / 'LICENSE'), '.'),
                        (str(root / 'lib/p4vasp/ase_bulk.py'), 'p4vasp'),
                        (str(root / 'lib/p4vasp/bulk_geometry.py'), 'p4vasp'),
                        (str(root / 'lib/p4vasp/surface_geometry.py'), 'p4vasp'),

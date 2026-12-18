@@ -3,7 +3,8 @@
 
 Welcome is a separate sidebar section in gtk4/window.py. The tab view
 contains only documents, starting at index zero. testV2MainWindow.py checks
-navigation, mapped widgets, QR interaction and tab preservation under Xvfb.
+navigation, mapped widgets, text contact copying and tab preservation under Xvfb.
+The welcome screen and contact dialogs no longer use QR images.
 ## 2026-12-18 · Q-Robot viewer
 
 The robot SVG and PNG in data/icons replace the crystal artwork. Geometry

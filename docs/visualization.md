@@ -13,7 +13,7 @@ qr render --help
 
 Run `qr` alone to open the desktop viewer, or pass files and folders
 to open them together. **Welcome** is the first sidebar item and contains
-the robot, daily quote and QR codes. Select another section to return to
+the robot, daily quote and opening instructions. Select another section to return to
 your documents. Opening a file from Welcome selects **Structure**.
 Use `./list` for a path named like a command.
 Adding `-o` or `--output` exports a single structure without opening a window.

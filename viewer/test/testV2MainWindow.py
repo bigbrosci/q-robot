@@ -1,4 +1,4 @@
-"""V2 (GTK4) phase 1: main window as in the mockup — Welcome section with QR codes, open
+"""V2 (GTK4) phase 1: main window as in the mockup — Welcome sidebar section, open
 files and folders (dialog, drop, recent list), structure tabs with the Cairo view,
 view buttons, cell/bond switches, structure information, Ctrl+K search, community
 dialogs; GTK3 is never loaded.
@@ -74,13 +74,7 @@ assert window.sections.get_selected_row() is window.section_rows['welcome']
 assert window.welcome.get_mapped() and not window.paned.get_mapped()
 assert not window.tab_bar.get_visible()
 assert not window.lookup_action('close-tab').get_enabled()
-assert [qr['title'] for qr in window.welcome.qr_codes] == ['QQ群', '微信公众号', 'QQ群 VI']
-assert window.welcome.qr_codes[1]['label'] == '公众号\n大师兄科研网', window.welcome.qr_codes[1]
-boxes = window.welcome.welcome_qr_boxes
-assert len(boxes) == 3 and len({round(b[1]) for b in boxes}) == 1, boxes
-x, y, w, h, _ = boxes[2]
-assert window.welcome.contact_at(x+w/2, y+h/2) == 'QQ群 VI'
-assert window.welcome.contact_at(5, 5) is None
+assert window.welcome.logo_box and not hasattr(window.welcome, 'qr_codes')
 assert window.welcome.quote[0], 'daily quote missing'
 shot(window, 'v2-welcome.png')
 
@@ -98,19 +92,10 @@ window.select_section('struct')
 assert window.info.get_row_at_index(0).get_title() == '未打开结构'
 assert not window.view_buttons['top'].get_sensitive()
 
-# Reach Welcome from Ctrl+K, then open a QR code.
+# Reach Welcome from Ctrl+K.
 window.search.search('欢迎')[0].run()
 pump(.3)
 assert window.welcome.get_mapped() and not window.paned.get_mapped()
-dialog = window.open_contact('QQ群 VI'); pump(.3)
-dialog.card.copy_button.emit('clicked'); pump(.2)
-clipboard = window.get_clipboard()
-copied = []
-clipboard.read_text_async(None, lambda cb, result: copied.append(cb.read_text_finish(result)))
-pump(.3)
-assert copied == ['1140206432'], copied
-dialog.close(); pump(.2)
-
 # Open a calculation folder (POSCAR folder opens as the folder, like 1.x): new tab, information filled.
 window.open_paths([str(calc)])
 wait_loaded(window)
@@ -189,9 +174,16 @@ window.select_section('struct')
 
 # Community, tutorial and about dialogs.
 dialog = community.community_dialog()
-assert [c.title for c in dialog.cards] == ['QQ群', 'QQ群 VI', 'QQ群 I', '微信', '微信公众号']
+assert [c.get_title() for c in dialog.cards] == ['QQ群', 'QQ群 VI', 'QQ群 I', '微信', '微信公众号']
 assert sum(c.copy_button is not None for c in dialog.cards) == 3
-dialog.present(window); pump(.3); shot(window, 'v2-community.png'); dialog.close(); pump()
+dialog.present(window); pump(.3); shot(window, 'v2-community.png')
+dialog.cards[1].copy_button.emit('clicked'); pump(.2)
+clipboard = window.get_clipboard()
+copied = []
+clipboard.read_text_async(None, lambda cb, result: copied.append(cb.read_text_finish(result)))
+pump(.3)
+assert copied == ['1140206432'], copied
+dialog.close(); pump(.2)
 assert [l.get_uri() for l in community.tutorial_dialog().links] == ['https://www.bigbrosci.com', 'https://www.bigbrosci.cn']
 assert community.about_dialog().get_application_name() == 'Q-Robot'
 

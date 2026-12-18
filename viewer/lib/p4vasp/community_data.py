@@ -1,16 +1,10 @@
-"""Community contacts and QR images, without GTK (shared by 1.x GTK3 and V2 GTK4).
-
-Moved out of gtk3/community.py on 2026-12-13; the user's original images in
-figures/ are never rewritten.
-"""
+"""Community contact details, font support and tutorial links."""
 import ctypes
 import ctypes.util
 import sys
 from pathlib import Path
 
 import gi
-gi.require_version('GdkPixbuf', '2.0')
-from gi.repository import GdkPixbuf
 
 import p4vasp
 
@@ -73,48 +67,14 @@ def load_chinese_font():
         pass  # Existing system font fallback remains available.
 
 
+# Display name, contact details and optional group number to copy.
 CONTACTS = (
-    ('QQ群', 'p4vasp · 群号 1131610080', 'QQ.jpg', (215, 850, 855, 855)),
-    ('QQ群 VI', '大师兄科研群-VI · 群号 1140206432', 'QQgroup_VI.jpg', (125, 565, 605, 605)),
-    ('QQ群 I', '大师兄科研群-I · 群号 217821116', 'QQgroup_I.jpg', (215, 850, 855, 855)),
-    ('微信', 'BigBroSci · 扫码添加微信', 'WeChat.jpg', (120, 360, 870, 870)),
-    ('微信公众号', '扫码关注公众号', 'public-account.jpg', None),
+    ('QQ群', 'p4vasp', '1131610080'),
+    ('QQ群 VI', '大师兄科研群-VI', '1140206432'),
+    ('QQ群 I', '大师兄科研群-I', '217821116'),
+    ('微信', 'BigBroSci', None),
+    ('微信公众号', '大师兄科研网', None),
 )
-
-
-# Group numbers for the 复制群号 buttons, by image file.
-QQ_NUMBERS = {'QQ.jpg': '1131610080', 'QQgroup_VI.jpg': '1140206432',
-              'QQgroup_I.jpg': '217821116'}
-
-
-def qr_image(original, crop):
-    return original.new_subpixbuf(*crop) if crop else original
-
-
-# Menu bar shortcuts right of About (user request 2026-12-12): one click
-# opens the QR code(s).  label -> CONTACTS titles; QQ群 shows the QQ groups, newest
-# 大师兄科研群 (VI, 2026-12-13) before V.
-MENU_SHORTCUTS = (('公众号', ('微信公众号',)), ('QQ群', ('QQ群', 'QQ群 VI', 'QQ群 I')), ('微信群', ('微信',)))
-
-
-# Startup screen, under the daily quote (user request 2026-12-13): CONTACTS title -> caption.
-WELCOME_CONTACTS = (('QQ群', 'QQ群\n1131610080'), ('微信公众号', '公众号\n大师兄科研网'),
-                    ('QQ群 VI', '大师兄科研群\n1140206432'))
-
-
-def welcome_qr_codes():
-    """Cropped QR pixbufs for the startup screen; an unreadable image is left out."""
-    load_chinese_font()
-    codes = []
-    for title, caption in WELCOME_CONTACTS:
-        for name, detail, filename, crop in CONTACTS:
-            if name != title: continue
-            try:
-                original = GdkPixbuf.Pixbuf.new_from_file(str(Path(p4vasp.p4vasp_home)/'figures'/filename))
-            except Exception:
-                continue
-            codes.append({'title': title, 'label': caption, 'pixbuf': qr_image(original, crop)})
-    return codes
 
 
 # 使用教程 right of 微信群 (user request 2026-12-12): the author's website with

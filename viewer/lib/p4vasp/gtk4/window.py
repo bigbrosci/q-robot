@@ -93,7 +93,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.tabs = Adw.TabView(vexpand=True, hexpand=True)
         self.tabs.connect('close-page', self._close_page)
         self.tab_bar = Adw.TabBar(view=self.tabs, autohide=False)
-        self.welcome = community.WelcomeView(self.open_contact)
+        self.welcome = community.WelcomeView()
         self.documents_area = Gtk.Stack(hexpand=True, vexpand=True)
         self.empty = Adw.StatusPage(title=tr('No structure open'),
                                     description=tr('Click “Open” or drag a file into the window'),
@@ -968,11 +968,6 @@ class MainWindow(Adw.ApplicationWindow):
         view = self.current_view()
         if view:
             view.fit_view()
-
-    def open_contact(self, title):
-        dialog = community.contact_dialog(title)
-        dialog.present(self)
-        return dialog
 
     # ---- opening files ------------------------------------------------------------
     def choose_files(self):
