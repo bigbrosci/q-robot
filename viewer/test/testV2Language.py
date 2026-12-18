@@ -71,7 +71,7 @@ for _ in range(100):
     if window.loading == 0 and window.current_view() is not None:
         break
 assert window.current_view() is not None
-for section in ('struct', 'model', 'input', 'analysis', 'ai'):
+for section in ('welcome', 'struct', 'model', 'input', 'analysis', 'ai'):
     window.select_section(section)
     pump(.2)
 window.select_section('struct')

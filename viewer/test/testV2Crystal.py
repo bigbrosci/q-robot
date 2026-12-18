@@ -183,7 +183,7 @@ assert fixed and len(document['data'].get('constrained') or []) == fixed, 'fixed
 assert '%d 个原子固定' % fixed in surface.summary.get_text()
 
 # Current tab as the bulk source: the tab's structure goes to the worker as POSCAR text.
-window.tabs.set_selected_page(window.tabs.get_nth_page(1)); pump(.2)
+window.tabs.set_selected_page(window.tabs.get_nth_page(0)); pump(.2)
 title = window.current_document()['title']
 surface.source_buttons['poscar'].emit('clicked'); pump(.1)
 assert surface.source == 'poscar' and title in surface.source_label.get_text()

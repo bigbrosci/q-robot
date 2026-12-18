@@ -154,7 +154,7 @@ assert md.frame[0] == 'sequence' and window.play_source is not None
 pump(1.2)
 assert md.frame == ('sequence', 3) and window.play_source is None
 window.toggle_play(); pump(.1)
-window.tabs.set_selected_page(window.tabs.get_nth_page(1)); pump(.3)
+window.tabs.set_selected_page(window.tabs.get_nth_page(0)); pump(.3)
 assert window.play_source is None and window.current_view() is view
 assert window.repeat_spins[0].get_value() == 2 and window.perspective_switch.get_active()
 

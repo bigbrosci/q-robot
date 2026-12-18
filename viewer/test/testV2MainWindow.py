@@ -1,4 +1,4 @@
-"""V2 (GTK4) phase 1: main window as in the mockup — welcome tab with QR codes, open
+"""V2 (GTK4) phase 1: main window as in the mockup — Welcome section with QR codes, open
 files and folders (dialog, drop, recent list), structure tabs with the Cairo view,
 view buttons, cell/bond switches, structure information, Ctrl+K search, community
 dialogs; GTK3 is never loaded.
@@ -67,8 +67,12 @@ window = app.window
 window.set_default_size(1280, 800)
 pump(.5)
 
-# Welcome tab: the start page, not closable, three QR codes under the quote.
-assert window.tabs.get_n_pages() == 1 and window.welcome_page.get_title() == '欢迎'
+# Welcome is the first sidebar section. Only documents have tabs.
+assert window.tabs.get_n_pages() == 0
+assert window.sections.get_selected_row() is window.section_rows['welcome']
+assert window.welcome.get_mapped() and not window.paned.get_mapped()
+assert not window.tab_bar.get_visible()
+assert not window.lookup_action('close-tab').get_enabled()
 assert [qr['title'] for qr in window.welcome.qr_codes] == ['QQ群', '微信公众号', 'QQ群 VI']
 assert window.welcome.qr_codes[1]['label'] == '公众号\n大师兄科研网', window.welcome.qr_codes[1]
 boxes = window.welcome.welcome_qr_boxes
@@ -78,17 +82,25 @@ assert window.welcome.contact_at(x+w/2, y+h/2) == 'QQ群 VI'
 assert window.welcome.contact_at(5, 5) is None
 assert window.welcome.quote[0], 'daily quote missing'
 shot(window, 'v2-welcome.png')
-window.tabs.close_page(window.welcome_page); pump()
-assert window.tabs.get_n_pages() == 1, 'welcome tab must stay'
 
-# Sections: five, as in the mockup; 结构 selected; empty information.
-labels = [window.sections.get_row_at_index(i).get_child().get_last_child().get_label() for i in range(5)]
-assert labels == ['结构', '建模', '输入文件', '分析', 'AI 助手'], labels
-assert window.panel.get_visible_child_name() == 'struct'
+labels = [window.sections.get_row_at_index(i).get_child().get_last_child().get_label() for i in range(6)]
+assert labels == ['欢迎', '结构', '建模', '输入文件', '分析', 'AI 助手'], labels
+for name in ('struct', 'model', 'input', 'analysis', 'ai'):
+    window.sections.select_row(window.section_rows[name])
+    pump(.3)
+    assert window.panel.get_visible_child_name() == name and window.panel.get_mapped(), name
+    assert window.empty.get_mapped() and not window.welcome.get_mapped(), name
+    assert not window.tab_bar.get_visible()
+    if name == 'model':
+        shot(window, 'v2-model-empty.png')
+window.select_section('struct')
 assert window.info.get_row_at_index(0).get_title() == '未打开结构'
 assert not window.view_buttons['top'].get_sensitive()
 
-# QR dialog from the welcome page: large image, copy the group number.
+# Reach Welcome from Ctrl+K, then open a QR code.
+window.search.search('欢迎')[0].run()
+pump(.3)
+assert window.welcome.get_mapped() and not window.paned.get_mapped()
 dialog = window.open_contact('QQ群 VI'); pump(.3)
 dialog.card.copy_button.emit('clicked'); pump(.2)
 clipboard = window.get_clipboard()
@@ -101,7 +113,7 @@ dialog.close(); pump(.2)
 # Open a calculation folder (POSCAR folder opens as the folder, like 1.x): new tab, information filled.
 window.open_paths([str(calc)])
 wait_loaded(window)
-assert window.tabs.get_n_pages() == 2
+assert window.tabs.get_n_pages() == 1
 page = window.tabs.get_selected_page()
 assert page.get_title() == 'Cu111_CO/', page.get_title()
 view = page.get_child()
@@ -115,12 +127,24 @@ assert documents.recent() == [str(calc)]
 assert window.open_button.get_menu_model().get_n_items() == 1
 shot(window, 'v2-structure.png')
 
+# Switching to Welcome preserves the open tab, without showing its controls.
+assert window.tabs.get_mapped() and window.tab_bar.get_mapped() and not window.welcome.get_mapped()
+window.select_section('welcome'); pump(.3)
+assert window.welcome.get_mapped() and not window.tab_bar.get_mapped()
+window.activate_action('win.close-tab', None); pump()
+assert window.tabs.get_selected_page() is page
+window.select_section('model'); pump(.3)
+assert window.current_view() is view and view.get_mapped() and not window.welcome.get_mapped()
+shot(window, 'v2-model-loaded.png')
+window.select_section('welcome'); pump(.3)
 # Opening the same file again selects its tab instead of adding one.
 window.open_paths([str(calc)]); wait_loaded(window)
-assert window.tabs.get_n_pages() == 2
+assert window.tabs.get_n_pages() == 1
+assert window.sections.get_selected_row() is window.section_rows['struct']
+assert window.tabs.get_selected_page() is page and window.tab_bar.get_mapped()
 # A file opens under its own name.
 window.open_paths([str(calc/'POSCAR')]); wait_loaded(window)
-assert window.tabs.get_n_pages() == 3 and window.tabs.get_selected_page().get_title() == 'Cu111_CO/POSCAR'
+assert window.tabs.get_n_pages() == 2 and window.tabs.get_selected_page().get_title() == 'Cu111_CO/POSCAR'
 window.activate_action('win.close-tab', None); pump()
 window.tabs.set_selected_page(page); pump()
 
@@ -144,7 +168,7 @@ assert view.zoom == view.default_zoom == 2.
 # Drop: a file list on the window opens like the file dialog; bad files give a toast.
 files = Gdk.FileList.new_from_list([Gio.File.new_for_path(str(work/'notes.txt'))])
 window._drop(None, files, 0, 0); wait_loaded(window)
-assert window.tabs.get_n_pages() == 2 and '打不开' in window.status.get_text(), window.status.get_text()
+assert window.tabs.get_n_pages() == 1 and '打不开' in window.status.get_text(), window.status.get_text()
 window.open_paths([str(work/'missing')]); pump()
 assert 'Not found' in window.status.get_text()
 
@@ -169,9 +193,11 @@ dialog.present(window); pump(.3); shot(window, 'v2-community.png'); dialog.close
 assert [l.get_uri() for l in community.tutorial_dialog().links] == ['https://www.bigbrosci.com', 'https://www.bigbrosci.cn']
 assert community.about_dialog().get_application_name() == 'Q-Robot'
 
-# Closing a structure tab returns to the welcome page.
+# Closing the last tab leaves the selected work section in place.
 window.activate_action('win.close-tab', None); pump()
-assert window.tabs.get_n_pages() == 1 and window.tabs.get_selected_page() is window.welcome_page
+assert window.tabs.get_n_pages() == 0 and window.tabs.get_selected_page() is None
+assert window.empty.get_mapped() and not window.welcome.get_mapped()
+assert not window.tab_bar.get_visible()
 assert window.info.get_row_at_index(0).get_title() == '未打开结构'
 
 app.activate_action('quit', None); pump()

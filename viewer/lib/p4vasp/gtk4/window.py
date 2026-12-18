@@ -1,8 +1,8 @@
 """V2 main window, laid out as in the mockup the user confirmed on 2026-12-13.
 
   header bar:  [打开 ▾ recent]   [搜索功能（Ctrl+K）]   [main menu]
-  tab bar:     欢迎 | Cu111_CO/POSCAR | ...
-  body:        sections (结构 建模 输入文件 分析 AI 助手) | view | section panel
+  tab bar:     Cu111_CO/POSCAR | ... (documents only)
+  body:        sections (欢迎 结构 建模 输入文件 分析 AI 助手) | welcome or (view | section panel)
   bottom:      status line
 
 结构 has five pages: 显示 (view, selection, frames, display options, information),
@@ -37,6 +37,7 @@ from p4vasp.gtk4.structure_view import StructureView
 from p4vasp.branding import NAME as TITLE
 
 SECTIONS = (
+    ('welcome', tr('Welcome'), 'go-home-symbolic'),
     ('struct', tr('Structure'), 'view-grid-symbolic'),
     ('model', tr('Modeling'), 'applications-engineering-symbolic'),
     ('input', tr('Input files'), 'text-x-generic-symbolic'),
@@ -88,15 +89,18 @@ class MainWindow(Adw.ApplicationWindow):
                                           primary=True)
         self.header.pack_end(self.menu_button)
 
-        # Documents: the welcome tab plus one tab per opened file.
+        # The document area stays intact while the separate Welcome section is visible.
         self.tabs = Adw.TabView(vexpand=True, hexpand=True)
         self.tabs.connect('close-page', self._close_page)
         self.tab_bar = Adw.TabBar(view=self.tabs, autohide=False)
         self.welcome = community.WelcomeView(self.open_contact)
-        self.welcome_page = self.tabs.append(self.welcome)
-        self.welcome_page.set_title(tr('Welcome'))
-        self.welcome_page.set_icon(Gio.ThemedIcon.new('go-home-symbolic'))
-        self.tabs.set_page_pinned(self.welcome_page, True)  # icon-only tab without a close button
+        self.documents_area = Gtk.Stack(hexpand=True, vexpand=True)
+        self.empty = Adw.StatusPage(title=tr('No structure open'),
+                                    description=tr('Click “Open” or drag a file into the window'),
+                                    icon_name='document-open-symbolic')
+        self.empty.add_css_class('compact')
+        self.documents_area.add_named(self.empty, 'empty')
+        self.documents_area.add_named(self.tabs, 'tabs')
 
         # Sections and their panel.
         self.sections = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE, width_request=150)
@@ -111,7 +115,6 @@ class MainWindow(Adw.ApplicationWindow):
             row.section = name
             self.sections.append(row)
             self.section_rows[name] = row
-        self.sections.connect('row-selected', lambda box, row: row and self.panel.set_visible_child_name(row.section))
         self.panel = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, width_request=300)
         self.panel.add_named(self._structure_panel(), 'struct')
         self.model_panel = ModelPanel(self)
@@ -132,9 +135,13 @@ class MainWindow(Adw.ApplicationWindow):
         body = Gtk.Box()
         body.append(self.sections)
         body.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
-        self.paned = Gtk.Paned(start_child=self.tabs, end_child=self.panel, hexpand=True,
+        self.paned = Gtk.Paned(start_child=self.documents_area, end_child=self.panel, hexpand=True,
                                resize_start_child=True, resize_end_child=False, shrink_end_child=False)
-        body.append(self.paned)
+        self.workspace = Gtk.Stack(hexpand=True, vexpand=True)
+        self.workspace.add_named(self.welcome, 'welcome')
+        self.workspace.add_named(self.paned, 'work')
+        body.append(self.workspace)
+        self.sections.connect('row-selected', self._section_selected)
 
         self.status = Gtk.Label(xalign=0, margin_start=12, margin_end=12, margin_top=4, margin_bottom=4,
                                 ellipsize=Pango.EllipsizeMode.END)
@@ -152,10 +159,10 @@ class MainWindow(Adw.ApplicationWindow):
         drop.connect('drop', self._drop)
         self.add_controller(drop)
 
-        self.tabs.connect('notify::selected-page', lambda *_: self.refresh_panel())
+        self.tabs.connect('notify::selected-page', self._document_selected)
         self._commands()
         self.update_recent()
-        self.select_section('struct')
+        self.select_section('welcome')
         self.set_status(tr('Ready. Open POSCAR, CONTCAR, vasprun.xml, OUTCAR or XDATCAR, or drag a folder into the window.'))
         self.refresh_panel()
         from p4vasp.gtk4.update_ui import install as install_updates
@@ -924,7 +931,30 @@ class MainWindow(Adw.ApplicationWindow):
 
     def select_section(self, name):
         self.sections.select_row(self.section_rows[name])
-        self.panel.set_visible_child_name(name)
+
+    def _section_selected(self, sections, row):
+        if row is None:
+            return
+        home = row.section == 'welcome'
+        if home:
+            self.stop_play()
+        else:
+            self.panel.set_visible_child_name(row.section)
+        self.workspace.set_visible_child_name('welcome' if home else 'work')
+        self._sync_documents()
+
+    def _document_selected(self, *_):
+        self._sync_documents()
+        self.refresh_panel()
+
+    def _sync_documents(self):
+        has_page = self.tabs.get_selected_page() is not None
+        self.documents_area.set_visible_child(self.tabs if has_page else self.empty)
+        visible = has_page and self.workspace.get_visible_child() is self.paned
+        self.tab_bar.set_visible(visible)
+        for name in ('close-tab', 'reload', 'save-as', 'export-image', 'export-trajectory',
+                     'undo', 'redo', 'ai-summary', 'fit', 'view'):
+            self.lookup_action(name).set_enabled(visible)
 
     def set_view(self, name):
         view = self.current_view()
@@ -981,6 +1011,7 @@ class MainWindow(Adw.ApplicationWindow):
     def open_file(self, path):
         existing = self.page_for(path)
         if existing is not None:
+            self.select_section('struct')
             self.tabs.set_selected_page(existing)
             return
         self.loading += 1
@@ -1008,6 +1039,8 @@ class MainWindow(Adw.ApplicationWindow):
 
     def add_document(self, document):
         """Show a document in a new tab and select it; returns the view."""
+        if self.workspace.get_visible_child() is self.welcome:
+            self.select_section('struct')
         view = StructureView()
         view.show_bonds = False   # bonds hidden by default (user request 2026-12-16)
         view.document = document
@@ -1053,10 +1086,10 @@ class MainWindow(Adw.ApplicationWindow):
 
     # ---- tabs --------------------------------------------------------------------------
     def _close_page(self, view, page):
-        # The welcome tab stays (it is the start page); a changed structure asks first.
+        # Only changed structures need confirmation.
         document = getattr(page.get_child(), 'document', None)
-        if page is self.welcome_page or not (document and document.get('modified')):
-            view.close_page_finish(page, page is not self.welcome_page)
+        if not (document and document.get('modified')):
+            view.close_page_finish(page, True)
             return Gdk.EVENT_STOP
         body = tr('%s is a new structure and has not been saved.') if document['path'] is None else tr('The initial structure of %s has unsaved changes.')
         dialog = Adw.AlertDialog(heading=tr('Save changes before closing?'), body=body % document['title'])
@@ -1307,5 +1340,5 @@ class MainWindow(Adw.ApplicationWindow):
 
     def close_tab(self):
         page = self.tabs.get_selected_page()
-        if page is not None and page is not self.welcome_page:
+        if page is not None and self.workspace.get_visible_child() is self.paned:
             self.tabs.close_page(page)

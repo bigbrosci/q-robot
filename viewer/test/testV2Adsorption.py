@@ -58,7 +58,7 @@ window = app.window
 window.set_default_size(1280, 900)
 for path in (slab, co, dimer):
     window.open_paths([str(path)]); wait_loaded(window)
-views = [window.tabs.get_nth_page(i).get_child() for i in range(1, 4)]
+views = [window.tabs.get_nth_page(i).get_child() for i in range(3)]
 slab_view, co_view, dimer_view = views
 window.select_section('model')
 panel = window.model_panel

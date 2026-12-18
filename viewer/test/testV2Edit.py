@@ -258,10 +258,10 @@ print('PASS save as POSCAR (marker cleared, file reads back)')
 # Close question for a changed tab: cancel keeps it, discard closes it.
 window.edit('删除', lambda s: s.remove([0]))
 window.activate_action('win.close-tab', None); pump(.2)
-assert isinstance(window.close_dialog, Adw.AlertDialog) and window.tabs.get_n_pages() == 2
+assert isinstance(window.close_dialog, Adw.AlertDialog) and window.tabs.get_n_pages() == 1
 window.close_dialog.emit('response', 'cancel')
 window.close_dialog.force_close(); pump(.2)
-assert window.tabs.get_n_pages() == 2 and window.unsaved() == [document['title']]
+assert window.tabs.get_n_pages() == 1 and window.unsaved() == [document['title']]
 
 # Trajectory: only the initial frame is editable; save a step; export XDATCAR.
 window.open_paths([str(xdatcar)]); wait_loaded(window)
