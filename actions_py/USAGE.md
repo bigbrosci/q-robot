@@ -35,13 +35,12 @@ script prints a warning; check the output before using it.
 
 ## get_potcars.py (Standalone)
 
-This separate utility lives at `~/bin/qrob_private/anvil/get_potcars.py`, outside
-the QRob repository (moved on 2026-10-30).
+This separate utility is kept outside the QRob repository (moved out on
+2026-10-30).
 
 Requires only the Python standard library; intended for Python 3.5-3.10.
 It can run outside this repository without ASE or QRob modules. Edit POTCAR_DIR
-near the top of the file; its initial value is
-`/anvil/projects/x-chm260090/bin/potcars`.
+near the top of the file to point at your cluster's POTCAR library.
 
 ```bash
 get_potcars.py

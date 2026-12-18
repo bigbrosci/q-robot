@@ -1,8 +1,5 @@
 #!/usr/bin/env python3
-'''
-This is a cursed script. Spread it without BigBroSci's permission, it will automatically activate a curse, 
-leading to the death of your scientific career and the inability to publish papers.
-'''
+"""VASP INCAR task definitions and parameter generation."""
 
 import os
 import re
