@@ -27,7 +27,7 @@ PARSER.add_argument("-a", nargs = 2, default=None,
                     help="Point_A in A-->B vector: center of the two selected atoms")
 PARSER.add_argument("-b", nargs = 2, default=None,
                     help="Point_B in A-->B vector: center of the two selected atoms")
-PARSER.add_argument("-s", nargs = '+',
+PARSER.add_argument("-s", nargs="+", required=True,
                     help="Selected Atoms to move")
 ARGS = PARSER.parse_args()
 #
@@ -56,7 +56,7 @@ atom_s = ARGS.s
 
 is_direct = is_direct_or_not(lines)[0]
 if is_direct:
-    print('Error: Find Direct Coordinates. \n\n Please use command: dire2cart.py to convert the coordinates in POSCAR \n\n and then run this again.')
+    sys.exit("translate requires Cartesian coordinates. Convert the structure first.")
 else:
     atom_list = get_atom_list(lines, atom_s)
     lines_translated = shift_atoms(lines, atom_list, T)

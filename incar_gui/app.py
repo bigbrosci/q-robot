@@ -13,21 +13,15 @@ from flask import Flask, render_template, request, jsonify, send_file
 from io import BytesIO
 import json
 
-# Add brain folder to path to import incar module
-# Use absolute path to ensure it works from any location
-brain_path = Path(__file__).resolve().parent.parent / 'brain'
-sys.path.insert(0, str(brain_path))
+# Source checkouts need the project root. Frozen builds bundle the modules.
+if not getattr(sys, "frozen", False):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-# Verify the path exists
-if not brain_path.exists():
-    print(f"Error: Brain module not found at {brain_path}")
-    sys.exit(1)
-
-from incar import magmom_string, standard_incar, tasks_incar
+from brain.incar import magmom_string, standard_incar, tasks_incar
 
 # Try to import data module for DFT+U and ISPIN calculations
 try:
-    from data import u_value, j_value, mag_value
+    from brain.data import u_value, j_value, mag_value
     HAS_DATA_MODULE = True
 except ImportError:
     HAS_DATA_MODULE = False
@@ -498,26 +492,7 @@ def calculate_neb_images():
 
 def launch_gui():
     """Launch the Flask UI with helpful startup messaging."""
-    gui_dir = Path(__file__).parent
-    
-    print("\n" + "="*60)
-    print("🤖 Q-robot INCAR Generator - Web Interface")
-    print("="*60)
-
-    if not (gui_dir / 'app.py').exists():
-        print("❌ Error: app.py not found in the current directory")
-        sys.exit(1)
-
-    # Check Flask dependency (importing again for a friendly message)
-    try:
-        import flask  # noqa: F401
-        print("✓ Flask is installed")
-    except ImportError:
-        print("❌ Error: Flask is not installed")
-        print("   Run: pip install -r requirements.txt")
-        sys.exit(1)
-
-    print("\n📋 Starting the application...")
+    print("Starting Q-Robot INCAR Generator")
     print(f"   - Server: http://{GUI_HOST}:{GUI_PORT}")
     print("   - Press Ctrl+C to stop\n")
 
@@ -531,8 +506,31 @@ def launch_gui():
         print(f"   Please open: http://{GUI_HOST}:{GUI_PORT}")
 
     print("\n🚀 Application starting...\n")
-    app.run(debug=True, host=GUI_HOST, port=GUI_PORT)
+    app.run(debug=False, host=GUI_HOST, port=GUI_PORT)
 
 
-if __name__ == '__main__':
-    launch_gui()
+def self_test():
+    """Exercise the packaged web resources and input generator offline."""
+    with app.test_client() as client:
+        for route in ("/", "/health", "/api/task-categories", "/static/css/style.css",
+                      "/static/js/main.js", "/figs/QQ.jpg"):
+            with client.get(route) as response:
+                if response.status_code != 200 or not response.data:
+                    raise RuntimeError(f"GUI self-test failed for {route}")
+        if not TASK_CATEGORIES or not HAS_DATA_MODULE:
+            raise RuntimeError("Missing task configuration or parameter data")
+        response = client.post("/api/generate-incar", json={"custom_params": {"ENCUT": "420"}})
+        content = response.get_json()["incar_content"]
+        if "ENCUT" not in content or "420" not in content:
+            raise RuntimeError("INCAR generation failed")
+        download = client.post("/api/download-incar", json={"content": content})
+        if download.status_code != 200 or download.data != content.encode():
+            raise RuntimeError("INCAR download failed")
+    print("INCAR GUI self-test passed")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--self-test"]:
+        self_test()
+    else:
+        launch_gui()

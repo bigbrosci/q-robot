@@ -53,12 +53,13 @@ commands are available. No installation or shell-profile change is automatic.
 From the checkout, set DIR to the intended calculation directory.
 
 ```bash
+bin/q-robot list --read-only --json
 bin/q-robot list --all --json
 bin/q-robot show --json reformat
 bin/q-robot run --dry-run --json --cwd "$DIR" reformat POSCAR d
 ```
 
-The preview does not write files. See [usage](actions_py/USAGE.md) for
+See the [agent guide](docs/agents.md) for execution modes. The preview does not write files. See [usage](actions_py/USAGE.md) for
 conversion details. The separate get_potcars.py is external to this repository.
 
 For code changes, use the relevant existing tests from the checkout:

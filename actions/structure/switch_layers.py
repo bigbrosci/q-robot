@@ -30,8 +30,7 @@ try:
     total_num = sum(ele_num)
     line_total = total_num + 9
 except IOError:
-    print('Can not find POSCAR, Read Check!')
-    exit()
+    sys.exit("Cannot read POSCAR.")
 
 ####Let the user choose the layers that he/she intersted
 def get_selected_layers():
@@ -58,16 +57,15 @@ def get_selected_layers():
         elif len(layer_s.split()) == 2 :
             s_layer = [int(i) for i in layer_s.split()]
         else:
-            print('\nERROR: Read the instructions above carefully and rerun this script!\n')
-            exit()
+            sys.exit("Specify one or two layers.")
     elif len(sys.argv[:]) == 2:
         layer_s = int(sys.argv[1])
         s_layer = [int(layer_s), int(layer_s)]
     elif len(sys.argv[:]) == 3:
         s_layer = [int(i) for i in sys.argv[1:]]
     else:
-        print('Command: switch.py layer1, layer2')
-        exit()
+        print("Usage: switch_layers.py LAYER [LAYER]", file=sys.stderr)
+        sys.exit(2)
     return s_layer      # return a list containing the layers selected
 
 layer1, layer2 = get_selected_layers()

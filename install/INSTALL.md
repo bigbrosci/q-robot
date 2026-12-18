@@ -29,3 +29,16 @@ Check [the library lookup](../brain/potcar.py) before running pp. Keep licensed
 data outside the repository.
 
 Run `python -m pytest -q` from the repository root to check the installation.
+
+## Optional INCAR interface
+
+From the repository root, install the pinned web dependencies in the active
+scientific environment and check the interface without starting a server.
+
+```bash
+python -m pip install -r incar_gui/requirements.txt
+python incar_gui/app.py --self-test
+```
+
+Run `q-robot run get_incar` without arguments to start the local GUI.
+A packaged INCAR_Generator executable also accepts --self-test.

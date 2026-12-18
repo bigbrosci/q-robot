@@ -1,42 +1,51 @@
 #!/usr/bin/env bash
-# Simple get_mag.sh - extract magnetization block from OUTCAR
-# Assumes OUTCAR and CONTCAR are well-formed.
-
-if [ $# -lt 1 ]; then
-	echo "Usage: $(basename "$0") INDEX [INDEX ...]   (use 'all' to print full block)"
-	exit 1
+# Extract selected one-based rows from the last OUTCAR magnetization (x) block.
+set -euo pipefail
+if (( $# == 0 )); then
+    echo 'Usage: get_mag.sh INDEX [INDEX ...] or get_mag.sh all' >&2
+    exit 2
 fi
-
-if [ ! -f OUTCAR ]; then
-	echo "OUTCAR not found" >&2; exit 2
+structure=CONTCAR
+[[ -s "$structure" ]] || structure=POSCAR
+if [[ ! -s OUTCAR || ! -s "$structure" ]]; then
+    echo 'Expected OUTCAR and a nonempty CONTCAR or POSCAR.' >&2
+    exit 1
 fi
-if [ ! -f CONTCAR ] && [ ! -f POSCAR ]; then
-	echo "CONTCAR or POSCAR not found" >&2; exit 3
+count=$(awk 'NR == 7 {
+    for (i=1; i<=NF; i++) {
+        if ($i !~ /^[0-9]+$/) break
+        n += $i
+    }
+    print n+0
+    exit
+}' "$structure")
+if [[ ! "$count" =~ ^[1-9][0-9]*$ ]]; then
+    echo 'Expected VASP atom counts on line 7.' >&2
+    exit 1
 fi
-
-# find last magnetization (x) line
-Nline=$(grep -n "magnetization (x)" OUTCAR | tail -n1 | cut -d: -f1)
-
-# atom count from CONTCAR or POSCAR (line 7 typical)
-POSFILE=POSCAR
-[ -f CONTCAR ] && POSFILE=CONTCAR
-Natom=$(sed -n '7p' "$POSFILE" | awk '{s=0; for(i=1;i<=NF;i++) if($i~/^[0-9]+$/) s+= $i; } END{print s}')
-
-Nstart=$((Nline+4))
-Nend=$((Nstart+Natom-1))
-
-TMP=$(mktemp)
-sed -n "${Nstart},${Nend}p" OUTCAR > "$TMP"
-
-if [ "$1" = "all" ]; then
-	cat "$TMP"
-	rm -f "$TMP"
-	exit 0
+if [[ "$1" != all || $# != 1 ]]; then
+    for index in "$@"; do
+        if [[ ! "$index" =~ ^[1-9][0-9]*$ ]] || (( index > count )); then
+            echo "Expected a row between 1 and $count or all." >&2
+            exit 2
+        fi
+    done
 fi
-
-for idx in "$@"; do
-	# print idx-th line (1-based) of the block
-	sed -n "${idx}p" "$TMP"
-done
-
-rm -f "$TMP"
+awk -v count="$count" -v targets="$*" '
+    /magnetization \(x\)/ { active=1; table=0; n=0; next }
+    active && /# of ion/ { table=1; next }
+    active && table && $1 ~ /^[0-9]+$/ && $1 == n+1 { rows[++n]=$0; if (n == count) active=0; next }
+    active && (n > 0 || (table && NF && $1 !~ /^---/)) { active=0 }
+    END {
+        if (n != count) {
+            print "Missing or incomplete final magnetization block." > "/dev/stderr"
+            exit 1
+        }
+        if (targets == "all") {
+            for (i=1; i<=count; i++) print rows[i]
+        } else {
+            size=split(targets, indices, " ")
+            for (i=1; i<=size; i++) print rows[indices[i]]
+        }
+    }
+' OUTCAR

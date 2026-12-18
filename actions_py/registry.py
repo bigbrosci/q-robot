@@ -23,6 +23,7 @@ class ActionInfo(TypedDict, total=False):
     required_inputs: List[str]
     outputs: List[str]
     notes: str
+    effects: List[str]
     group: str
     replacement: str
 
@@ -105,7 +106,7 @@ _DETAILS: Dict[str, ActionInfo] = {
         "dependencies": ["ase"],
         "brain_helpers": ["brain.poscar.parse_atom_targets"],
         "required_inputs": ["ACF.dat", "POTCAR", "POSCAR"],
-        "outputs": ["bader_all.csv"],
+        "outputs": ["bader_all.csv", "bader_charges.dat"],
         "notes": "Selection targets use the same helper that maps elements/indices to 0-based lists.",
     },
     "pp": {
@@ -114,7 +115,7 @@ _DETAILS: Dict[str, ActionInfo] = {
         "category": "POTCAR management",
         "dependencies": [],
         "brain_helpers": ["brain.potcar.concatenate", "brain.potcar.read_potcar"],
-        "required_inputs": ["POSCAR (optional)", "POTCAR library under books/"],
+        "required_inputs": ["POSCAR or 00/POSCAR unless elements supplied", "external POTCAR library"],
         "outputs": ["POTCAR"],
         "notes": "If no elements are passed, it tries to infer the order from POSCAR.",
     },
@@ -178,7 +179,7 @@ PYTHON = {
     "switch_layers": ("LAYER [LAYER]", "Generate layer exchange candidates."),
     "translate": ("-s TARGET ... [-x X] [-y Y] [-z Z]", "Translate selected POSCAR atoms."),
     "vtotav": ("LOCPOT AXIS", "Calculate a planar potential average."),
-    "wf_plot": ("", "Plot the potential and work function."),
+    "wf_plot": ("[--no-show]", "Plot the potential and work function."),
     "wrap_atoms": ("FILE", "Wrap atoms into the periodic cell in place."),
     "xml2mlab": ("[DIR ...] [--output FILE]", "Convert vasprun.xml files to ML_AB."),
     "xps": ("INDEX [-i POSCAR]", "Prepare a core-hole calculation."),
@@ -198,6 +199,114 @@ BASH = {
     "save_calculations": ("[N]", "Move outputs to numbered backups and restore POSCAR."),
     "zpe": ("[OUTCAR]", "Print zero-point energy from vibrational modes."),
 }
+
+# Default file conventions and optional inputs. Kept as data so discovery
+# does not import scientific packages or open calculation files.
+_ASE = ["ase", "numpy"]
+_PLOT = ["numpy", "pandas", "matplotlib", "scipy"]
+_BANDS = ["EIGENVAL", "k_add", "vasprun.xml"]
+_THERMO = ["OUTCAR", "freq/OUTCAR or OUTCAR_freq", "CONTCAR or POSCAR"]
+
+# Each entry describes inputs, outputs and packages or external programs.
+_IO = {
+    "bm": (["lattice parameter and energy CSV"], ["stdout"], _ASE),
+    "cart2dire": (["POSCAR or -i FILE"], ["<input>_direct or -o FILE", "input and <input>_back with --in-place"], _ASE),
+    "cell_convert": (["POSCAR or -i FILE"], ["POSCAR_new or -o FILE"], _ASE),
+    "center_atoms": (["structure file"], ["<input>_centered or input with --in-place"], _ASE),
+    "check_converge": (["calculation directory or OUTCAR", "vasp.log if present"],
+                       ["stdout", "status lists and check_results.txt for finished jobs"], ["squeue unless --skip-slurm"]),
+    "contcar2mol": (["VASP structure"], ["stdout"], ["openbabel", "rdkit"]),
+    "cssm": ([], ["POSCAR_<metal>_<size> files"], _ASE),
+    "dcenter": (["energy and DOS columns"], ["stdout"], ["numpy"]),
+    "dire2cart": (["POSCAR or CONTCAR"], ["input", "<input>_back"], _ASE),
+    "dos_extract": (["POSCAR", "DOSCAR"], ["selected .dat file"], _ASE),
+    "entropy": (["frequency OUTCAR"], ["stdout"], ["scipy"]),
+    "expand": (["VASP structure"], ["POSCARex"], _ASE),
+    "frequency_correction": (["POSCAR", "frequency OUTCAR"], ["POSCAR_corrected"], _ASE),
+    "get_GS": (_THERMO, ["<species>.csv"], [*_ASE, "scipy"]),
+    "get_G_NxHy": (["OUTCAR", "freq/OUTCAR", "CONTCAR in species directory"], ["stdout"], [*_ASE, "scipy"]),
+    "get_abc": (["CONTCAR or POSCAR"], ["stdout"], _ASE),
+    "get_bandgap": (["EIGENVAL", "OUTCAR unless Ef supplied"], ["stdout"], []),
+    "get_dimer": (["POSCAR_relax", "frequency OUTCAR"], ["POSCAR_dimer"], _ASE),
+    "get_dis_AB": (["CONTCAR"], ["stdout"], _ASE),
+    "get_entropy": (["OUTCAR", "freq/OUTCAR", "freq/POSCAR"], ["stdout"], _ASE),
+    "get_gas_N2": (["Ru/N POSCAR"], ["POSCAR_N2"], _ASE),
+    "get_incar": (["POSCAR for structure-dependent tasks"], ["INCAR or task list or GUI"], ["ase for structure tasks", "flask for GUI"]),
+    "get_mag_ase": (["OUTCAR"], ["Magnetization.txt or --output FILE"], _ASE),
+    "get_mass_center": (["POSCAR or structure file", "optional --incar FILE"], ["stdout", "optional updated INCAR"], _ASE),
+    "get_metal_bulk": ([], ["POSCAR or --output FILE"], _ASE),
+    "get_slab": (["CONTCAR"], ["POSCAR"], _ASE),
+    "get_species_entropy": (["OUTCAR", "freq/OUTCAR"], ["stdout"], _ASE),
+    "get_top_sites": (["POSCAR in calculation directory"], ["GA_dict.txt", "GA_matrix.csv"], _ASE),
+    "get_z": (["CONTCAR or POSCAR"], ["stdout"], _ASE),
+    "hseband": (_BANDS, ["EIGENVAL-HSE", "band-ei.dat"], _ASE),
+    "hsekpoints": (["KPOINTS_band", "IBZKPT"], ["KPOINTS", "k_add"], _ASE),
+    "in": (["POSCAR for structure-dependent tasks"], ["INCAR"], ["ase for structure tasks"]),
+    "job_path": (["Slurm job ID"], ["stdout", "job record cache"], ["squeue for live queries"]),
+    "kp": (["optional POSCAR or existing KPOINTS"], ["KPOINTS or stdout"], _ASE),
+    "linear_fit": (["CSV with selected columns"], ["stdout"], _PLOT),
+    "md": (["POSCAR", "vasprun.xml"], ["data_<atom> files"], _ASE),
+    "mlab_merge": (["ML_AB files"], ["ML_AB_merged or --output FILE"], _ASE),
+    "model_sim": (["four-layer slab via --input"], ["candidate directories with POSCAR and POSCAR_sim", "hold/"], [*_ASE, "scipy"]),
+    "mol2poscar": (["MOL file", "POSCAR_hollow or --slab FILE"], ["POSCAR_mol or --output FILE"], _ASE),
+    "move_atoms": (["source and destination structures"], ["POSCAR_move"], _ASE),
+    "ncore": (["INCAR"], ["INCAR"], []),
+    "pbeband": (_BANDS, ["band-ei.dat"], _ASE),
+    "pbekpoints": (["line-mode KPOINTS"], ["k_add"], _ASE),
+    "plot_dft": (["CSV for linear or image OUTCAR files for NEB"], ["plot file"], _PLOT),
+    "plot_lienar": (["data.csv or -i FILE"], ["data.png or -o FILE"], _PLOT),
+    "plot_neb": (["image OUTCAR files"], ["<name>.png or -o FILE"], _PLOT),
+    "reformat": (["POSCAR or CONTCAR"], ["<stem>_cartesian or <stem>_direct"], _ASE),
+    "ring_count": (["graphene.xyz or structure file"], ["hexagonal_rings.txt or -o FILE"], _ASE),
+    "rotate": (["Cartesian POSCAR"], ["POSCAR_rotated"], _ASE),
+    "sort_atoms": (["POSCAR or CONTCAR"], ["<input>_sorted or -o FILE"], _ASE),
+    "swap_atoms": (["one or two structures"], ["POSCAR_swapped (within) or POSCAR (between) or -o FILE"], _ASE),
+    "switch_atoms": (["POSCAR or -i FILE"], ["POSCAR_switched or -o FILE"], _ASE),
+    "switch_layers": (["POSCAR"], ["switch_<pair> files"], _ASE),
+    "translate": (["Cartesian POSCAR"], ["POSCAR_translated"], _ASE),
+    "vtotav": (["LOCPOT or CHGCAR"], ["<input>_<axis>"], _ASE),
+    "wf_plot": (["LOCPOT_Z or LOCPOT and OUTCAR"], ["workfunction.pdf or Pot_vs_Z.png or --output FILE"],
+                ["numpy", "matplotlib", "pymatgen for locpot mode"]),
+    "wrap_atoms": (["structure file"], ["input"], _ASE),
+    "xml2mlab": (["vasprun.xml files"], ["ML_AB or --output FILE"], [*_ASE, "lxml for interrupted XML"]),
+    "xps": (["POSCAR or -i FILE"], ["POSCAR_xps or -o FILE"], _ASE),
+    "xyz2mol": (["XYZ file"], ["stdout"], ["numpy", "rdkit", "networkx"]),
+    "xyz2poscar": (["XYZ file"], ["POSCAR or output path"], _ASE),
+    "autocheck.sh": (["job list or folders", "run_vasp_single for resubmission"],
+                     ["tracking lists", "possible restart files and submitted jobs"], ["bash >= 4", "squeue", "sbatch", "python3"]),
+    "bader.sh": (["AECCAR0", "AECCAR2", "CHGCAR"], ["Bader charge files", "CHGCAR_sum unless --cleanup"],
+                 ["bash", "perl", "chgsum.pl", "bader or BADER_BIN"]),
+    "bk.sh": (["file or directory"], ["<path>.tar.gz"], ["bash", "tar"]),
+    "ej.sh": (["Slurm job ID"], ["interactive shell"], ["bash", "scontrol", "grep with -P"]),
+    "get_mag.sh": (["OUTCAR", "CONTCAR or POSCAR"], ["stdout"], ["bash", "awk"]),
+    "get_ts.sh": (["image OUTCAR files"], ["stdout"], ["bash", "liste.sh", "awk", "sort"]),
+    "liste.sh": (["subdirectory OUTCAR files", "optional list"], ["stdout"], ["bash", "grep", "awk"]),
+    "rmall.sh": (["current working directory"], ["stdout", "matching files removed unless --dry-run"], ["bash"]),
+    "save_calculations.sh": (["OUTCAR or explicit suffix", "CONTCAR or POSCAR"],
+                             ["numbered calculation files", "restart POSCAR"], ["bash"]),
+    "zpe.sh": (["frequency OUTCAR"], ["stdout"], ["bash", "awk"]),
+}
+
+# Explicit effects beyond writing output files. These describe what a command
+# can do across all its modes, including optional switches.
+_SPECIAL = {
+    "autocheck.sh": ["write", "move", "submit"],
+    "save_calculations.sh": ["write", "move"],
+    "rmall.sh": ["delete"],
+    "bader.sh": ["write", "delete"],
+    "update_incar": ["write", "edit_repository"],
+    "ej.sh": ["interactive"],
+    "get_incar": ["write", "interactive"],
+    "switch_layers": ["write", "interactive"],
+    "wf_plot": ["write", "interactive"],
+    "wrap_atoms": ["overwrite_input"],
+    "center_atoms": ["write", "overwrite_input"],
+    "cart2dire": ["write", "overwrite_input"],
+    "dire2cart": ["write", "overwrite_input"],
+    "get_mass_center": ["write", "overwrite_input"],
+    "ncore": ["overwrite_input"],
+}
+
 
 # Explicit opt-in for cleanup, job control and changes to the source tree.
 CONFIRM = {"autocheck.sh", "bk.sh", "bader.sh", "rmall.sh", "save_calculations.sh", "update_incar"}
@@ -249,7 +358,9 @@ def _build_registry() -> Dict[str, ActionInfo]:
     for specs, suffix in ((PYTHON, ".py"), (BASH, ".sh")):
         for stem, (args, description) in specs.items():
             name = stem if suffix == ".py" else stem + suffix
-            entries[name] = ActionInfo(description=description, usage=args)
+            inputs, outputs, deps = _IO[name]
+            entries[name] = ActionInfo(description=description, usage=args,
+                                       required_inputs=inputs, outputs=outputs, dependencies=deps)
     for group, names in GROUPS.items():
         folder = BASE_DIR.parent / "actions" / group
         if group == "extensions":
@@ -259,6 +370,8 @@ def _build_registry() -> Dict[str, ActionInfo]:
         for name in names:
             info = entries[name]
             info["group"] = group
+            default = ["read"] if info["outputs"] == ["stdout"] else ["write"]
+            info["effects"] = _SPECIAL.get(name, default)
             info["script"] = folder / (name if name.endswith(".sh") else name + ".py")
             if name in REPLACEMENTS:
                 info["replacement"] = REPLACEMENTS[name]

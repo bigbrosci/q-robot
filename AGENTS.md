@@ -2,6 +2,7 @@
 
 ## Run actions from this checkout
 
+Read the [agent guide](docs/agents.md). Prefer --read-only for inspection.
 Use `bin/q-robot list --json` and `bin/q-robot show --json NAME` before
 execution. Preview with `bin/q-robot run --dry-run --json --cwd DIR NAME ARGS`.
 Remove --dry-run only when authorized. Check the exit code, stderr, stdout and

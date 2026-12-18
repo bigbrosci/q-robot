@@ -30,12 +30,25 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install -r incar_gui/requirements.txt
-        pip install pyinstaller
+        pip install pyinstaller ase
 
     - name: Build with PyInstaller
       run: |
         cd incar_gui
         pyinstaller build_spec.spec
+
+    - name: Test bundled GUI without starting the server
+      working-directory: incar_gui/dist
+      shell: bash
+      run: |
+        case "$RUNNER_OS" in
+          macOS)
+            ./INCAR_Generator.app/Contents/MacOS/INCAR_Generator --self-test
+            ditto -c -k --keepParent INCAR_Generator.app INCAR_Generator-macOS.zip
+            ;;
+          Windows) ./INCAR_Generator.exe --self-test ;;
+          Linux) ./INCAR_Generator --self-test ;;
+        esac
 
     - name: Upload artifacts (Ubuntu)
       if: runner.os == 'Linux'
@@ -56,7 +69,7 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: INCAR_Generator_macOS
-        path: incar_gui/dist/INCAR_Generator.app
+        path: incar_gui/dist/INCAR_Generator-macOS.zip
 
     - name: Create Release
       if: startsWith(github.ref, 'refs/tags/v')

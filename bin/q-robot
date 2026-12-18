@@ -14,13 +14,22 @@ from actions_py.catalog import catalog
 from actions_py.registry import GROUPS
 
 
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        if "--json" in sys.argv[1:]:
+            print(json.dumps({"error": message, "returncode": 2}))
+            self.exit(2)
+        super().error(message)
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = Parser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     listing = commands.add_parser("list", help="search action names and descriptions")
     filters = listing.add_mutually_exclusive_group()
     filters.add_argument("--all", action="store_true", help="include extensions and old names")
     filters.add_argument("--group", choices=sorted(GROUPS), help="select a command group")
+    listing.add_argument("--read-only", action="store_true", help="limit to actions with no declared writes")
     listing.add_argument("query", nargs="?", default="")
     show = commands.add_parser("show", help="inspect usage without executing the script")
     run = commands.add_parser("run", help="pass trailing arguments directly to an action")
@@ -29,6 +38,7 @@ def main():
     for sub in (show, run):
         sub.add_argument("action", help="Python name (optional .py) or Bash filename (.sh)")
     run.add_argument("--cwd", type=Path, default=Path.cwd(), help="calculation directory")
+    run.add_argument("--read-only", action="store_true", help="refuse actions with possible side effects")
     run.add_argument("--confirm", action="store_true", help="allow a protected action")
     run.add_argument("--dry-run", action="store_true", help="preview only, no script execution")
     run.add_argument("args", nargs=argparse.REMAINDER)
@@ -46,6 +56,8 @@ def main():
         matches = []
         for name, info in records.items():
             group = info["group"]
+            if opts.read_only and info["effects"] != ["read"]:
+                continue
             if opts.group and group != opts.group:
                 continue
             if not (opts.group or opts.all) and group in ("extensions", "compatibility"):
@@ -63,12 +75,13 @@ def main():
     info = records.get(name)
     if not info:
         return fail(f"Unknown action {opts.action!r}. Try q-robot list.")
-    if opts.command == "show":
+    # Some older scripts would interpret --help as a filename or start work.
+    if opts.command == "show" or (not opts.dry_run and opts.args in (["--help"], ["-h"])):
         if opts.json:
             print(json.dumps(info))
         else:
             print(info["description"], info["usage"], sep="\n")
-            for key in ("group", "replacement", "required_inputs", "outputs", "dependencies", "notes", "script"):
+            for key in ("group", "replacement", "required_inputs", "outputs", "effects", "dependencies", "notes", "script"):
                 value = info.get(key)
                 if value:
                     print(key, ", ".join(value) if isinstance(value, list) else value, sep=": ")
@@ -78,19 +91,28 @@ def main():
         return fail(f"Invalid working directory: {opts.cwd}")
     script = ROOT / info["script"]
     argv = ["bash" if script.suffix == ".sh" else sys.executable, str(script), *opts.args]
+    if opts.json and name == "wf_plot" and "--no-show" not in opts.args:
+        argv.append("--no-show")
     if opts.dry_run:
         import shlex
-        plan = {"cwd": str(opts.cwd.resolve()), "argv": argv, "requires_confirm": info["requires_confirm"]}
+        plan = {"action": name, "cwd": str(opts.cwd.resolve()), "argv": argv,
+                "effects": info["effects"], "requires_confirm": info["requires_confirm"]}
         print(json.dumps(plan) if opts.json else f'{plan["cwd"]}\n{shlex.join(argv)}')
         return 0
+    if opts.read_only and info["effects"] != ["read"]:
+        return fail(f"{name} may change files or interact with the system. See q-robot show {name}.")
     if info["requires_confirm"] and not opts.confirm:
         return fail(f"Pass --confirm before {name} to proceed. {info['description']}")
     if opts.json and name == "get_incar" and not opts.args:
         return fail("Specify INCAR tasks or --list. The GUI is unavailable in JSON mode.")
+    if opts.json and name == "switch_layers" and not opts.args:
+        return fail("Specify a layer or pair of layers in JSON mode.")
     if opts.json and name == "ej.sh":
         return fail("ej.sh needs an interactive terminal. Use job_path for automation.")
 
     env = dict(os.environ, ROBOT=str(ROOT))
+    if opts.json:
+        env["MPLBACKEND"] = "Agg"
     for key, paths in (("PATH", ["actions_py", "actions_bash", "friends/vtstscripts-1040"]),
                        ("PYTHONPATH", [".", "brain"])):
         entries = [str(ROOT / path) for path in paths]

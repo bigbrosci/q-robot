@@ -33,20 +33,25 @@ POSCAR_direct beside it. The last prints lattice dimensions, area and volume.
 
 ## Agent and batch usage
 
+The [agent guide](docs/agents.md) covers the JSON fields, exit codes, and a
+Python example. Use the read-only filter when inspecting a calculation.
+
 ```bash
-q-robot list --json
+q-robot list --read-only --json
+q-robot run --json --read-only --cwd "$work" get_abc
 q-robot list --all --json
 q-robot show --json zpe
 q-robot run --dry-run --json --cwd "$work" reformat POSCAR d
 q-robot run --json --cwd "$work" reformat POSCAR d
 ```
 
-- Place launcher options **before the action name**. Everything after the name
-  goes to the script, including flags. Python names accept an optional .py
+- Place launcher options **before the action name**. The launcher handles a lone
+  -h or --help after the name as a request for metadata. Other trailing
+  arguments go to the script. Python names accept an optional .py
   suffix. Bash actions require .sh, so zpe and zpe.sh are distinct.
 - Discovery reads metadata without running scripts. Use show to inspect usage.
-  Some scripts treat --help as input. Detailed dependencies and file lists are
-  available for a subset of commands. Check the script when those are absent.
+  Each command declares its inputs, outputs, dependencies and possible effects.
+  --read-only filters by those declarations. It does not sandbox execution.
 - A launcher dry run prints the working directory and argument vector without
   checking scientific inputs or invoking the action.
 - JSON execution closes stdin and captures action, returncode, stdout and
@@ -75,7 +80,7 @@ should be replaced with bin/. See [installation](install/INSTALL.md).
 - [Python examples](actions_py/USAGE.md) and [Bash helpers](manual/bash_usage.md)
 
 For a new action, add the executable under its group, register its description,
-usage and group in actions_py/registry.py, and provide a relative link in the
+usage, inputs, outputs, dependencies, effects and group in actions_py/registry.py, and provide a relative link in the
 appropriate compatibility directory. Add tests and run `python -m pytest -q`.
 Tests use local fixtures. Verify scheduler behavior separately on the target
 cluster before relying on automation.

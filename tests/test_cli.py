@@ -215,3 +215,72 @@ def test_active_job_uses_mock_queue_without_writes(tmp_path, monkeypatch):
     result = cli(tmp_path, "run", "--json", "check_converge", ".", "--automation")
     assert "42 is RUNNING" in result["stdout"]
     assert list(tmp_path.iterdir()) == [queue]
+
+
+def test_agent_contracts(tmp_path):
+    records = cli(tmp_path, "list", "--all", "--json")
+    for info in records:
+        for key in ("required_inputs", "outputs", "dependencies", "effects"):
+            assert isinstance(info[key], list), (info["name"], key)
+            assert all(isinstance(item, str) and item for item in info[key])
+        assert info["effects"] and info["outputs"]
+        if info["effects"] == ["read"]:
+            assert info["outputs"] == ["stdout"] and not info["requires_confirm"]
+    read_only = cli(tmp_path, "list", "--all", "--read-only", "--json")
+    assert read_only == [info for info in records if info["effects"] == ["read"]]
+    assert "submit" in cli(tmp_path, "show", "--json", "autocheck.sh")["effects"]
+    assert cli(tmp_path, "run", "--json", "--read-only", "kp", status=2)["error"]
+    assert cli(tmp_path, "run", "--json", "--confirm", "--read-only",
+               "rmall.sh", status=2)["error"]
+    assert not list(tmp_path.iterdir())
+    (tmp_path / "dos.dat").write_text("0 1\n1 2\n2 3\n3 4\n")
+    result = cli(tmp_path, "run", "--json", "--read-only", "dcenter", "dos.dat")
+    assert "1.25" in result["stdout"]
+
+
+def test_help_is_metadata_even_for_scripts_without_argparse(tmp_path):
+    for name in ("rmall.sh", "kp", "ncore", "get_incar"):
+        assert cli(tmp_path, "run", "--json", name, "--help") == cli(tmp_path, "show", "--json", name)
+    assert not list(tmp_path.iterdir())
+
+
+def test_noninteractive_json(tmp_path):
+    assert cli(tmp_path, "run", "--json", status=2)["error"]
+    assert cli(tmp_path, "list", "--json", "--group", "bad", status=2)["error"]
+    assert cli(tmp_path, "run", "--json", "switch_layers", status=2)["error"]
+    plan = cli(tmp_path, "run", "--dry-run", "--json", "wf_plot")
+    assert "--no-show" in plan["argv"] and "interactive" in plan["effects"]
+
+
+@pytest.mark.parametrize(("args", "status"), [
+    (["get_bandgap"], 1), (["get_bandgap", ".", "0"], 1),
+    (["hsekpoints"], 1), (["switch_layers", "1"], 1),
+    (["kp", "bad", "3", "1"], 2), (["kp", "0", "3", "1"], 2), (["kp", "2"], 2),
+])
+def test_rejected_inputs(tmp_path, args, status):
+    result = cli(tmp_path, "run", "--json", *args, status=status)
+    assert result["stderr"] and "Traceback" not in result["stderr"]
+    assert not list(tmp_path.iterdir())
+
+
+def test_kpoints_and_translation_validation(tmp_path):
+    cli(tmp_path, "run", "--json", "kp", "2", "3", "1")
+    assert (tmp_path / "KPOINTS").read_text().splitlines()[3] == "2 3 1"
+    (tmp_path / "POSCAR").write_text("Cu\n1\n4 0 0\n0 4 0\n0 0 4\nCu\n1\nDirect\n0 0 0\n")
+    response = cli(tmp_path, "run", "--json", "translate", "-s", "0", "-z", "1", status=1)
+    assert "Cartesian" in response["stderr"]
+    assert not (tmp_path / "POSCAR_translated").exists()
+
+
+def test_raw_magnetization_rows(tmp_path):
+    (tmp_path / "POSCAR").write_text("Cu\n1\n4 0 0\n0 4 0\n0 0 4\nCu\n2\n")
+    outcar = tmp_path / "OUTCAR"
+    header = " magnetization (x)\n\n # of ion   s   p   d   tot\n ---------\n"
+    outcar.write_text(header + " 1  0 0 0 0\n 2  0 0 0 0\n" + header +
+                      " 1  0 0 1 1\n 2  0 0 2 2\n")
+    args = ("run", "--json", "--read-only", "get_mag.sh")
+    result = cli(tmp_path, *args, "2", "1")
+    assert result["stdout"].splitlines() == [" 2  0 0 2 2", " 1  0 0 1 1"]
+    cli(tmp_path, *args, "0", status=2)
+    outcar.write_text(outcar.read_text() + header + " 1  0 0 3 3\n")
+    assert "incomplete" in cli(tmp_path, *args, "all", status=1)["stderr"]

@@ -41,13 +41,15 @@ if len(sys.argv[:]) == 1:
             print('\nOnly print the %s information\n' %(file_out))
             read_kpoints()
 
-elif len(sys.argv[:]) == 4:
+elif len(sys.argv) == 4:
     try:
-        k_a, k_b, k_c = [int(i) for i in sys.argv[1:]]
-        generate_kpoints_by_hands(k_a, k_b, k_c)
-#        read_kpoints('KPOINTS')
+        mesh = [int(i) for i in sys.argv[1:]]
+        if min(mesh) <= 0:
+            raise ValueError
     except ValueError:
-        print('Please input the numbers for KPOINS')
-        exit()
+        print("KPOINTS mesh counts must be positive integers.", file=sys.stderr)
+        sys.exit(2)
+    generate_kpoints_by_hands(*mesh)
 else:
-    print('\n \n Command usages: \n\n 1) To generate KPOINTS by using Q-robot:\t kp.py \n\n 2) To generate specified KPOINTS of 3 3 1:\t kp.py 3 3 1 \n\n ' )
+    print("Usage: kp.py [NX NY NZ]", file=sys.stderr)
+    sys.exit(2)

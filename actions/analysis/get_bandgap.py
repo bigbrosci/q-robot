@@ -23,7 +23,7 @@ This script is from Tang Gang.I only modified it a little bit.
         ef read from OUTCAR if not given
  Last modified on Jun.21,2014
 '''
-from sys import argv, exit
+from sys import argv
 from os import path
 
 ief = 0
@@ -41,10 +41,8 @@ elif len(argv) == 3:
     ef = float(argv[2])
     ief = 1
 else:
-    print( "Usage: gbandedges [path] [Ef]")
-    print( "       ef: trial Fermi energy")
-    print( "       ef read from OUTCAR if not given")
-    exit(0)
+    print("Usage: get_bandgap.py [path] [Ef]", file=sys.stderr)
+    sys.exit(2)
 
 ### Get E_fermi
 fn_outcar = dir + '/OUTCAR'
@@ -53,17 +51,14 @@ if not ief:
         from brain.outcar import get_fermi
         ef = float(get_fermi(fn_outcar))
     else:
-        print( 'OUTCAR does not exist!')
-        exit(0)
+        sys.exit("OUTCAR does not exist. Supply Ef explicitly or provide OUTCAR.")
 
 ### Read EIGENVAL file
 fn_eig = dir + '/EIGENVAL'
 if not path.exists(fn_eig):
-    print( 'EIGENVAL does not exist!'    )
-    exit(0)
-f_eig = open(fn_eig)
-lines = f_eig.readlines()
-f_eig.close
+    sys.exit("EIGENVAL does not exist.")
+with open(fn_eig) as f_eig:
+    lines = f_eig.readlines()
 
 nspin   = int(lines[0].split()[3])   # Get ISPIN
 nkpoint = int(lines[5].split()[1]) # Get the KPOINTS numbers

@@ -1,6 +1,21 @@
 # Q-Robot Project Memory
 
-## Current Summary - 2026-12-18
+## Current Summary - 2026-12-18 (public integration)
+
+- Merged public qrob maintenance through 9af693a, preserving the grouped layout.
+  Carried over the test workflow, GUI dependency updates and POTCAR ignores.
+- Added input, output, dependency and effect metadata for all 80 names in
+  actions_py/registry.py. bin/q-robot supports --read-only and handles lone
+  help requests without executing scripts. See docs/agents.md.
+- Fixed error exits for mesh, band and structure tools and incomplete magnetic
+  tables. Updated incar_gui/app.py, build_spec.spec and the build workflow
+  to include resources and run offline package checks.
+- Local Python 3.14 validation in a fresh environment passed 133 tests, all
+  80 help and preview checks and a macOS bundle self-test. No live VASP,
+  Slurm, licensed POTCAR or real Bader run. No sibling repository changes.
+- Next, verify GitHub main and the hosted workflows for the publication commit.
+
+## Previous Summary - 2026-12-18 (cleanup)
 
 - Cleanup after merge f42fae3. The local tag archive/before-cleanup preserves
   legacy/, deprecated/, friends/vtst/ and update.sh. See docs/migration.md.

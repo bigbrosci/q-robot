@@ -23,11 +23,7 @@ from kpoints import *
 import sys, os
 
 if not os.path.isfile('KPOINTS_band') or  not os.path.isfile('IBZKPT') :
-    print('''Error: Can not find KPOINTS_band/IBZKPT file. Do the following and rerun this script:
-          0) read the header of this script;
-          1) Prepare the KPOINTS file for standard PBE calculation ;
-          2) Rename  this file as KPOINTS_band. ''')
-    exit()
+    sys.exit("HSE band preparation requires KPOINTS_band and IBZKPT.")
 
 lines_k, num_pairs = read_kpoints_band('KPOINTS_band')
 lines_k_add = get_k_add_lines(lines_k, num_pairs)
