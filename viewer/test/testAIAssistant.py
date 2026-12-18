@@ -379,6 +379,12 @@ class AnthropicTests(Folder):
 
 
 class ChatsTests(unittest.TestCase):
+    def test_qrobot_identity(self):
+        from p4vasp.ai.chats import FolderChats, transcript
+        from p4vasp.ai.prompt import ROLE
+        self.assertIn('Q-Robot', ROLE)
+        self.assertTrue(transcript(FolderChats('/calc').current).startswith('# Q-Robot AI conversation'))
+
     def test_folder_conversations(self):
         from p4vasp.ai.chats import FolderChats
         chats = FolderChats('/calc')

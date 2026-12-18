@@ -69,7 +69,7 @@ def transcript(conversation, model='', tr=lambda text: text, when=None):
     """The whole conversation as Markdown text (for Copy all and Save)."""
     import datetime
     when = when or datetime.datetime.now()
-    lines = ['# %s' % tr('p4vasp AI conversation'), '',
+    lines = ['# %s' % tr('Q-Robot AI conversation'), '',
              '- %s: %s' % (tr('Folder'), conversation.folder),
              '- %s: %s' % (tr('Date'), when.strftime('%Y-%m-%d %H:%M'))]
     if model:

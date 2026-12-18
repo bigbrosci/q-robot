@@ -1,4 +1,15 @@
 # Q-Robot Project Memory
+## Q-Robot help and identity - 2026-12-18
+
+- Viewer GTK4 Tutorials and F1 now use qr and Q-Robot guides. Community,
+  Resources, About, settings, AI messages and exports use the project identity.
+  Replaced the inherited background update check with manual Q-Robot guidance.
+  Kept original credits, Python imports, settings and chat paths.
+- Local pytest passed 142 tests. AI tests passed 15 with 2 optional skips.
+  Linux GTK run 50392181775 passed. Verified the Chinese tutorial preview
+  and rendered an 800x800 PNG locally from a sample XYZ file.
+  Next manual check on macOS is to reopen qr and select Tutorial or press F1.
+
 ## Welcome sidebar and QR removal - 2026-12-18
 
 - Welcome is the first navigation row in viewer/lib/p4vasp/gtk4/window.py.

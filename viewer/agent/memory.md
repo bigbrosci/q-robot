@@ -1,4 +1,11 @@
 # p4vasp maintenance memory
+## 2026-12-18 · Q-Robot help
+
+GTK4 Tutorial and F1 share qr examples and guide links in help_dialog.py.
+update_ui.py opens manual Q-Robot instructions. No background branch check.
+Use testV2MainWindow.py, testV2Help.py and testV2Update.py on a virtual display.
+Keep existing preferences and conversation paths compatible.
+
 ## 2026-12-18 · Welcome navigation
 
 Welcome is a separate sidebar section in gtk4/window.py. The tab view
