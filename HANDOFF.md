@@ -1,6 +1,6 @@
 # Q-Robot Handoff
 
-Run `q-robot FILE` to open a structure or `q-robot FILE -o image.png` to export.
+Run `qr FILE` to open a structure or `qr FILE -o image.png` to export.
 For GTK4 and headless PNGs, use [the bundled viewer](docs/visualization.md).
 Install dependencies per machine and use QROBOT_VIEWER_PYTHON when needed.
 

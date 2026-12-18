@@ -47,7 +47,7 @@ assert isinstance(window, Adw.ApplicationWindow) and window.get_mapped()
 assert window.get_title() == TITLE == 'Q-Robot'
 assert app.get_application_id() == 'io.github.bigbrosci.QRobot'
 from p4vasp.gtk4.community import about_dialog, HINT
-assert 'q-robot POSCAR' in HINT
+assert 'qr POSCAR' in HINT
 dialog = about_dialog()
 assert dialog.get_application_name() == TITLE
 assert dialog.get_application_icon() == app.get_application_id()

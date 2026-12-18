@@ -2,8 +2,9 @@
 
 # Q-Robot
 
-Run `q-robot` to open the viewer, `q-robot crystal.cif` to open a file, or
-`q-robot molecule.xyz -o preview.png` to export a PNG.
+Run `qr` to open the viewer, `qr crystal.cif` to open a file, or
+`qr molecule.xyz -o preview.png` to export a PNG.
+The longer `q-robot` command remains available.
 The viewer also reads POSCAR, CONTCAR and other structure formats.
 See [viewer setup and GPL license](docs/visualization.md).
 
@@ -19,20 +20,20 @@ environment and optional direct script access.
 
 ```bash
 export PATH="$PWD/bin:$PATH"
-q-robot list magnetization
-q-robot list --group structure
-q-robot list --group extensions
-q-robot show reformat
-q-robot run get_incar --list
+qr list magnetization
+qr list --group structure
+qr list --group extensions
+qr show reformat
+qr run get_incar --list
 ```
 
 To try a complete example with ASE installed, work in a fresh directory.
 
 ```bash
 work=$(mktemp -d)
-q-robot run --cwd "$work" get_metal_bulk Cu fcc --a 3.6
-q-robot run --cwd "$work" reformat POSCAR d
-q-robot run --cwd "$work" get_abc
+qr run --cwd "$work" get_metal_bulk Cu fcc --a 3.6
+qr run --cwd "$work" reformat POSCAR d
+qr run --cwd "$work" get_abc
 ```
 
 The first command after directory creation writes POSCAR. The next writes
@@ -44,12 +45,12 @@ The [agent guide](docs/agents.md) covers the JSON fields, exit codes, and a
 Python example. Use the read-only filter when inspecting a calculation.
 
 ```bash
-q-robot list --read-only --json
-q-robot run --json --read-only --cwd "$work" get_abc
-q-robot list --all --json
-q-robot show --json zpe
-q-robot run --dry-run --json --cwd "$work" reformat POSCAR d
-q-robot run --json --cwd "$work" reformat POSCAR d
+qr list --read-only --json
+qr run --json --read-only --cwd "$work" get_abc
+qr list --all --json
+qr show --json zpe
+qr run --dry-run --json --cwd "$work" reformat POSCAR d
+qr run --json --cwd "$work" reformat POSCAR d
 ```
 
 - Place launcher options **before the action name**. The launcher handles a lone

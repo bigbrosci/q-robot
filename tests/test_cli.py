@@ -284,3 +284,10 @@ def test_raw_magnetization_rows(tmp_path):
     cli(tmp_path, *args, "0", status=2)
     outcar.write_text(outcar.read_text() + header + " 1  0 0 3 3\n")
     assert "incomplete" in cli(tmp_path, *args, "all", status=1)["stderr"]
+
+
+def test_short_launcher(tmp_path):
+    args = ["list", "--json"]
+    short = subprocess.run([ROOT / "bin/qr", *args], cwd=tmp_path,
+                           capture_output=True, text=True, check=True)
+    assert json.loads(short.stdout) == cli(tmp_path, *args)

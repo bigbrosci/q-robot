@@ -1,4 +1,10 @@
 # Q-Robot Project Memory
+## qr launcher - 2026-12-18
+
+- bin/qr links to q-robot. Both accept the same commands. Updated docs,
+  translated desktop hints and the virtual display startup check.
+- Eight focused tests passed. Interactive Zsh resolved qr and exported
+  the same water XYZ PNG byte for byte. See GitHub Tests for GTK startup.
 ## Short viewer commands - 2026-12-18
 
 - bin/q-robot opens GTK with no arguments or with paths. Adding -o or

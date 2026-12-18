@@ -9,9 +9,11 @@ cd "$HOME/bin/q-robot"
 conda env create -n q-robot -f install/qrob_env.yml
 conda activate q-robot
 export PATH="$PWD/bin:$PATH"
-q-robot list
-q-robot run get_incar --list
+qr list
+qr run get_incar --list
 ```
+
+Both `qr` and `q-robot` launch the same program.
 
 For an existing checkout, start at the environment step from its root. Activate
 the environment in each new terminal. To make the command available permanently,
@@ -40,5 +42,5 @@ python -m pip install -r incar_gui/requirements.txt
 python incar_gui/app.py --self-test
 ```
 
-Run `q-robot run get_incar` without arguments to start the local GUI.
+Run `qr run get_incar` without arguments to start the local GUI.
 A packaged INCAR_Generator executable also accepts --self-test.
