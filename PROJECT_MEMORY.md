@@ -1,4 +1,18 @@
 # Q-Robot Project Memory
+## Community desktop preview - 2026-12-19
+
+- bin/q-robot and viewer/lib/p4vasp/qrobot_version.py report v1.0.0.
+  GTK4 app, window, community, settings and Chinese strings expose Structure
+  and five Professional previews. README, visualization guide and handoff updated.
+- Local pytest passed 146 tests. On macOS testV2Community.py checked a temporary
+  Cu structure, sidebar, search, shortcuts, Support and Settings in Chinese and
+  English. Screenshots inspected. Native Vector cleanup printed ignored errors
+  at interpreter shutdown. No Windows or live cluster validation.
+- CI includes the new preview test. Previous panel fixtures use legacy mode.
+  This UI collects no keys. Existing source and CLI remain accessible. Next
+  decide on licensing rights and an activation service before selling access.
+  Run `qr --version` and `qr` to inspect the preview.
+
 ## Connected viewer workflow - 2026-12-19
 
 - Structure and Modeling open the active frame in Inputs Prep. → Models.

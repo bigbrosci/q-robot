@@ -94,7 +94,8 @@ def collect_on_main_thread(interval_ms=500):
 class P4vaspApp(Adw.Application):
     """One window per launch for now (NON_UNIQUE: no D-Bus needed in tests)."""
 
-    def __init__(self, paths=()):
+    def __init__(self, paths=(), *, community=True):
+        self.community = community
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.NON_UNIQUE)
         self.paths = list(paths)
         quit_action = Gio.SimpleAction.new('quit', None)

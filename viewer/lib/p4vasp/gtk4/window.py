@@ -26,9 +26,6 @@ from p4vasp.gtk4 import Adw, Gdk, Gio, GLib, Gtk
 from p4vasp import structure_ops
 from p4vasp.gtk4 import community, documents
 from p4vasp.gtk4.edit_panel import EditPanel
-from p4vasp.gtk4.model_panel import ModelPanel
-from p4vasp.gtk4.input_panel import InputPanel
-from p4vasp.gtk4.analysis_panel import AnalysisPanel
 from p4vasp.gtk4.plot_view import PlotTab
 from p4vasp.gtk4.tool_pages import MeasurePage, MovePage, RotatePage
 from p4vasp.gtk4.search import CommandSearch
@@ -52,6 +49,7 @@ VIEW_BUTTONS = (('top', tr('View from top')), ('side', tr('View from side')), ('
 class MainWindow(Adw.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title=TITLE, default_width=1280, default_height=800)
+        self.community = app.community
         self.loading = 0
         self._actions()
 
@@ -105,33 +103,41 @@ class MainWindow(Adw.ApplicationWindow):
         # Sections and their panel.
         self.sections = Gtk.ListBox(selection_mode=Gtk.SelectionMode.BROWSE, width_request=150)
         self.sections.add_css_class('navigation-sidebar')
+        self.active_section = 'welcome'
         self.section_rows = {}
         for name, label, icon in SECTIONS:
             row = Gtk.ListBoxRow()
             box = Gtk.Box(spacing=10, margin_top=4, margin_bottom=4)
             box.append(Gtk.Image(icon_name=icon))
             box.append(Gtk.Label(label=label, xalign=0))
+            if self.community and name in community.PREVIEWS:
+                box.append(Gtk.Image(icon_name='changes-prevent-symbolic', hexpand=True,
+                                     halign=Gtk.Align.END, tooltip_text='Q-Robot Professional'))
             row.set_child(box)
             row.section = name
             self.sections.append(row)
             self.section_rows[name] = row
         self.panel = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, width_request=300)
         self.panel.add_named(self._structure_panel(), 'struct')
-        self.model_panel = ModelPanel(self)
-        self.model_prepare = self.prepare_button()
-        self.model_panel.append(self.model_prepare)
-        self.panel.add_named(self.model_panel, 'model')
-        self.input_panel = InputPanel(self)
-        self.panel.add_named(self.input_panel, 'input')
-        from p4vasp.gtk4.run_panel import RunPanel
-        self.run_panel = RunPanel(self)
-        self.panel.add_named(self.run_panel, 'run')
-        self.analysis_panel = AnalysisPanel(self)
-        self.panel.add_named(self.analysis_panel, 'analysis')
-        from p4vasp.gtk4.ai_panel import AiPanel
-        self.ai_panel = AiPanel(self)
-        self.ai_summary_button = self.ai_panel.summary_button
-        self.panel.add_named(self.ai_panel, 'ai')
+        if not self.community:
+            from p4vasp.gtk4.model_panel import ModelPanel
+            from p4vasp.gtk4.input_panel import InputPanel
+            from p4vasp.gtk4.analysis_panel import AnalysisPanel
+            self.model_panel = ModelPanel(self)
+            self.model_prepare = self.prepare_button()
+            self.model_panel.append(self.model_prepare)
+            self.panel.add_named(self.model_panel, 'model')
+            self.input_panel = InputPanel(self)
+            self.panel.add_named(self.input_panel, 'input')
+            from p4vasp.gtk4.run_panel import RunPanel
+            self.run_panel = RunPanel(self)
+            self.panel.add_named(self.run_panel, 'run')
+            self.analysis_panel = AnalysisPanel(self)
+            self.panel.add_named(self.analysis_panel, 'analysis')
+            from p4vasp.gtk4.ai_panel import AiPanel
+            self.ai_panel = AiPanel(self)
+            self.ai_summary_button = self.ai_panel.summary_button
+            self.panel.add_named(self.ai_panel, 'ai')
         body = Gtk.Box()
         body.append(self.sections)
         body.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
@@ -231,10 +237,11 @@ class MainWindow(Adw.ApplicationWindow):
         s.add(tr('Rotate atoms'), tr('Structure · Rotate'), lambda: self.show_struct_page('rotate'), 'rotate atoms 旋转')
         s.add(tr('Move / copy atoms'), tr('Structure · Move'), lambda: self.show_struct_page('move'), 'move copy translate 移动 复制 平移')
         s.add(tr('POSCAR text'), tr('Structure · Edit'), lambda: (self.show_struct_page('edit'), self.edit_panel.atom_stack.set_visible_child_name('text')), 'poscar text 文本')
-        self.model_panel.register(s)
-        self.input_panel.register(s)
-        self.run_panel.register(s)
-        self.analysis_panel.register(s)
+        if not self.community:
+            self.model_panel.register(s)
+            self.input_panel.register(s)
+            self.run_panel.register(s)
+            self.analysis_panel.register(s)
         s.add(tr('Settings'), tr('Settings'), lambda: self.show_settings('general'), 'settings preferences 主题 强调色 球大小 potcar materials project key')
         s.add(tr('Element colors and radii'), tr('Settings'), lambda: self.show_settings('elements'), 'elements color radius 元素 颜色 半径 magmom potcar')
         s.add(tr('Reload current file'), tr('File'), lambda: self.reload_document(), 'reload refresh f5 刷新 重新读')
@@ -454,6 +461,8 @@ class MainWindow(Adw.ApplicationWindow):
         return button
 
     def prepare_inputs(self, *_):
+        if self.community:
+            return self.select_section('input')
         if self.current_view() is not None:
             self.stop_play()
             self.input_panel.show('models')
@@ -509,17 +518,18 @@ class MainWindow(Adw.ApplicationWindow):
             page.refresh()
         self.iso_panel.refresh()
         self.update_selection(view)
-        for button in (self.struct_prepare, self.model_prepare):
+        for button in ([self.struct_prepare] if self.community else [self.struct_prepare, self.model_prepare]):
             button.set_sensitive(view is not None)
             label = tr('Inputs Prep.')
             if view is not None:
                 label = document['title'] + ' → ' + label
             button.get_child().set_text(label)
             button.set_tooltip_text(label)
-        self.input_panel.refresh()
-        self.analysis_panel.refresh()
-        if self.ai_panel.get_mapped():
-            self.ai_panel.refresh()
+        if not self.community:
+            self.input_panel.refresh()
+            self.analysis_panel.refresh()
+            if self.ai_panel.get_mapped():
+                self.ai_panel.refresh()
 
     # ---- renderer (OpenGL / Cairo) ------------------------------------------------------
     def set_renderer(self, name):
@@ -700,7 +710,8 @@ class MainWindow(Adw.ApplicationWindow):
             self._sync_steps(view)
         finally:
             self._syncing = False
-        self.input_panel.refresh()
+        if not self.community:
+            self.input_panel.refresh()
 
     def toggle_play(self):
         if self.play_source is not None:
@@ -743,6 +754,8 @@ class MainWindow(Adw.ApplicationWindow):
 
     def show_settings(self, page='general'):
         """主菜单 › 设置… (Ctrl+,); one settings window at a time."""
+        if self.community and page == 'ai':
+            return self.select_section('ai')
         from p4vasp.gtk4.settings_dialog import SettingsDialog
         dialog = getattr(self, 'settings_dialog', None)
         if dialog is None:
@@ -786,6 +799,8 @@ class MainWindow(Adw.ApplicationWindow):
 
     def show_ai_summary(self):
         """复制给 AI 的结构摘要 (1.x AI chat) for the current tab."""
+        if self.community:
+            return self.select_section('ai')
         from p4vasp.gtk4.chat_dialog import ChatContextDialog
         dialog = self._single('ai_summary_dialog', lambda: ChatContextDialog(self))
         dialog.capture()
@@ -857,7 +872,7 @@ class MainWindow(Adw.ApplicationWindow):
             view.frame = (key, step)
             view.editable = key == 'initial'
             view.show_frame(documents.frame_data(document, key, step))
-        for child in self.analysis_panel.analysis_pages():
+        for child in (() if self.community else self.analysis_panel.analysis_pages()):
             if child.document is document:
                 child.data = None  # stale: reread when shown
                 if self.plot_tab(document, child.plot_key) is not None or child.get_mapped():
@@ -964,6 +979,11 @@ class MainWindow(Adw.ApplicationWindow):
     def _section_selected(self, sections, row):
         if row is None:
             return
+        if self.community and row.section in community.PREVIEWS:
+            sections.select_row(self.section_rows[self.active_section])
+            self._single('upgrade_dialog', lambda: community.upgrade_dialog(self, row.section))
+            return
+        self.active_section = row.section
         standalone = row.section in ('welcome', 'support')
         if standalone:
             self.stop_play()

@@ -1,6 +1,15 @@
 <img align="right" src="viewer/data/icons/io.github.bigbrosci.QRobot.png" width="104" alt="Q-Robot">
 
-# Q-Robot
+# Q-Robot v1.0.0
+
+The **Community Edition** desktop viewer includes Structure, Welcome,
+Support and Settings. Modeling, Inputs Prep., Run, Analysis and AI Assistant
+open Professional previews. Select Support to ask about availability.
+License activation is disabled. The viewer never collects a license key.
+
+This preview changes desktop navigation only. The existing command-line
+tools, previously published source and their licenses remain available.
+Check the product version with `qr --version`.
 
 Run `qr` to open the viewer, `qr crystal.cif` to open a file, or
 `qr molecule.xyz -o preview.png` to export a PNG.

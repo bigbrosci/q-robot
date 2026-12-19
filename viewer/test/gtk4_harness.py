@@ -40,8 +40,11 @@ def pump(seconds=.2):
         time.sleep(.01)
 
 
-def start_app(app):
+def start_app(app, *, legacy_panels=True):
     """Register and activate an application without blocking in app.run()."""
+    # Existing integration fixtures exercise the previously published panels.
+    if legacy_panels:
+        app.community = False
     app.register(None)
     app.activate()
     pump(.5)

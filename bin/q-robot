@@ -51,12 +51,17 @@ def visualize(command, args):
 
 
 def main():
+    if sys.argv[1:] == ["--version"]:
+        from runpy import run_path
+        version = run_path(str(ROOT / "viewer/lib/p4vasp/qrobot_version.py"))["VERSION"]
+        print("Q-Robot v" + version)
+        return 0
     parser = Parser(
         description=__doc__,
         usage="%(prog)s [FILE_OR_DIRECTORY ...]\n"
               "       %(prog)s FILE -o IMAGE.png [options]\n"
               "       %(prog)s {list,show,run,view,render} ...",
-        epilog="With no arguments, open the desktop viewer. Use render --help for PNG options.",
+        epilog="Use --version for the Q-Robot version. With no arguments, open the desktop viewer. Use render --help for PNG options.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
     view = commands.add_parser("view", help="open crystals, molecules or calculation directories in GTK4")

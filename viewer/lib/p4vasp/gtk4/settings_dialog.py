@@ -55,6 +55,13 @@ class GeneralPage(Adw.PreferencesPage):
         self._loading = False
         self._sphere_timer = 0
 
+        if getattr(owner.window, 'community', False):
+            from p4vasp.qrobot_version import VERSION
+            edition = Adw.PreferencesGroup(title='Q-Robot')
+            edition.add(Adw.ActionRow(title=tr('Community Edition') + ' · v' + VERSION,
+                                      subtitle=tr('License activation is coming soon. Contact Support for updates.')))
+            self.add(edition)
+
         group = Adw.PreferencesGroup(title=tr('Appearance'))
         self.theme_row = Adw.ComboRow(title=tr('Theme'), subtitle=tr('Colors of the whole window and the structure views'),
                                       model=Gtk.StringList.new([text for _, text in APPEARANCES]))
@@ -439,7 +446,9 @@ class ElementsPage(Adw.PreferencesPage):
                 self.grid.attach(button, column, row + (1 if row >= 7 else 0), 1, 1)
                 self.buttons[symbol] = button
         self.grid.attach(Gtk.Label(label=''), 0, 7, 1, 1)  # gap before lanthanides / actinides
-        group.add(self.grid)
+        # Keep the wide periodic table accessible in narrower settings dialogs.
+        group.add(Gtk.ScrolledWindow(child=self.grid, hscrollbar_policy=Gtk.PolicyType.AUTOMATIC,
+                                     vscrollbar_policy=Gtk.PolicyType.NEVER))
         self.add(group)
         display = Gdk.Display.get_default()
         if display is not None:
@@ -928,17 +937,18 @@ class SettingsDialog(Adw.PreferencesDialog):
         self.store = store or ResourceStore()
         self.general = GeneralPage(self)
         self.elements = ElementsPage(self)
-        self.ai = AiPage(self)
+        self.ai = None if getattr(window, "community", False) else AiPage(self)
         self.add(self.general)
         self.add(self.elements)
-        self.add(self.ai)
+        if self.ai is not None:
+            self.add(self.ai)
         self.connect('closed', lambda *_: self.general.flush_sphere())
 
     def parent_window(self):
         return self.window
 
     def show_page(self, name):
-        self.set_visible_page({'elements': self.elements, 'ai': self.ai}.get(name, self.general))
+        self.set_visible_page({'elements': self.elements, 'ai': self.ai or self.general}.get(name, self.general))
 
     def toast(self, text):
         self.add_toast(Adw.Toast(title=text, timeout=4))

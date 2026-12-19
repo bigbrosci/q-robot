@@ -49,7 +49,14 @@ temporary box with 10 Å padding per side. The box is hidden by default but
 is included when exporting to POSCAR. A supplied 3D cell is retained.
 The source files are left unchanged.
 
-## From a geometric model to a calculation
+## Professional previews
+
+In v1.0.0 Community Edition, the five locked sidebar entries open previews.
+Cancel returns to your current document. Support opens the contact page.
+Activation and device registration are unavailable. The following workflow
+through NEB results documents the earlier full viewer for reference.
+
+### From a geometric model to a calculation
 
 1. Open or edit a structure in **Structure**, or build a model in **Modeling**
    and open it in a tab. Select the frame you want and click the shortcut
@@ -67,7 +74,7 @@ The source files are left unchanged.
    The saved files stay unchanged if you edit a tab afterward. Generate a
    new folder to include later edits. Opening Run never starts a calculation.
 
-## Run methods
+### Run methods
 
 **VASP** uses the saved files. **Choose folder** overrides the prepared
 folder. Use **Inputs Prep. → Run** in the panel to return to the latest
@@ -88,7 +95,7 @@ unchanged.
   rejects bonds crossing the cell boundary and keeps the cell fixed.
 - EMT is a test potential. Keep force-field energies separate from VASP energies.
 
-## Run VASP locally
+### Run VASP locally
 
 1. In **Settings → General → Local VASP**, select your installed VASP program
    and a matching MPI launcher. Auto searches PATH for `vasp_std` on macOS
@@ -108,7 +115,7 @@ unchanged.
 This is a local launch only. It does not submit to Slurm. The process helper
 and its tests are adapted from [p4vasp 1.19.0](https://github.com/p4vasp/p4vasp/commit/000602cb8ef06ef7b41d34bbd72b73f94a90ee1e).
 
-## NEB results
+### NEB results
 
 In **Analysis → NEB results**, choose the root containing the numbered image
 directories, or open an image's POSCAR first. Each image including both

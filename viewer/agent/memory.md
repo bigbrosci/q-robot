@@ -1,4 +1,11 @@
 # p4vasp maintenance memory
+## 2026-12-19 · Community preview
+
+Default GTK4 navigation opens five Professional previews without loading
+those panels. Activation is disabled. testV2Community.py exercises the
+default app on macOS. Earlier GTK4 fixtures retain the legacy panels.
+See the root PROJECT_MEMORY.md for checks and remaining work.
+
 ## 2026-12-18 · Local Run panel
 
 gtk4/run_panel.py and vasp_run.py adapt the 1.19.0 local launcher.

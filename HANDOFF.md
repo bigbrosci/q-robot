@@ -3,7 +3,12 @@
 Run `qr FILE` to open a structure or `qr FILE -o image.png` to export.
 For GTK4 and headless PNGs, use [the bundled viewer](docs/visualization.md).
 Install dependencies per machine and use QROBOT_VIEWER_PYTHON when needed.
-Use Structure or Modeling → Inputs Prep. → Run in the viewer. Configure the
+Check `qr --version` for v1.0.0. The Community desktop shows five
+Professional previews. Activation is disabled. Use Support for inquiries.
+Run `viewer/.venv-macos/bin/python viewer/test/testV2Community.py` on a Mac
+with the viewer installed to check navigation with a temporary structure.
+
+The earlier full viewer used Structure or Modeling → Inputs Prep. → Run. Configure the
 POTCAR library and local VASP/MPI paths per machine in Settings → General.
 For molecular UFF set QROBOT_SCIENCE_PYTHON to a Python with RDKit and ASE.
 See [Run methods](docs/visualization.md#run-methods).

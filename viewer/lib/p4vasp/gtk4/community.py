@@ -6,7 +6,34 @@ from p4vasp import community_data as data
 from p4vasp import suggestions
 from p4vasp.gtk4 import Adw, GLib, Gtk
 from p4vasp.i18n import punct, tr
+from p4vasp.qrobot_version import VERSION
 from p4vasp.welcome_art import draw_welcome
+
+PREVIEWS = {
+    'model': (tr('Modeling'), tr('Build surfaces, supercells and adsorption models.')),
+    'input': (tr('Inputs Prep.'), tr('Prepare calculation folders from your structures.')),
+    'run': (tr('Run'), tr('Choose an optimization method and run local calculations.')),
+    'analysis': (tr('Analysis'), tr('Explore relaxation results, NEB paths and electronic properties.')),
+    'ai': (tr('AI assistant'), tr('Discuss structures and calculations with an AI assistant.')),
+}
+
+
+def upgrade_dialog(window, section):
+    name, description = PREVIEWS[section]
+    dialog = Adw.AlertDialog(heading='Q-Robot Professional',
+                             body=name + '\n' + description + '\n\n' +
+                             tr('License activation is coming soon. Contact Support for updates.'))
+    dialog.key = Gtk.PasswordEntry(placeholder_text=tr('License key'), sensitive=False)
+    dialog.set_extra_child(dialog.key)
+    dialog.add_response('cancel', tr('Cancel'))
+    dialog.add_response('support', tr('Support'))
+    dialog.add_response('activate', tr('Activate'))
+    dialog.set_response_enabled('activate', False)
+    dialog.set_response_appearance('support', Adw.ResponseAppearance.SUGGESTED)
+    dialog.set_close_response('cancel')
+    dialog.connect('response', lambda _, response: window.select_section('support')
+                   if response == 'support' else None)
+    return dialog
 
 
 HINT = tr('Open a structure: click Open at the top left, drag files or folders into the window, or run qr POSCAR').replace(' qr POSCAR', '\nqr POSCAR')
@@ -40,7 +67,7 @@ class WelcomeView(Gtk.DrawingArea):
 
     def _draw(self, area, cr, width, height):
         self.logo_box = draw_welcome(self, cr, *self.quote, hint=HINT,
-                                     subtitle_text=tr('Crystal and molecular visualization'),
+                                     subtitle_text=tr('Community Edition') + ' · v' + VERSION,
                                      quote_mark=suggestions.marked('english_quotes'))
 
     def mark_tooltip(self, x, y):
@@ -163,7 +190,7 @@ def about_dialog():
     """关于: version, authors and credits (p4vasp.about, as 1.x), GPL, and the 1.x Acknowledgment table."""
     from p4vasp import about
     from p4vasp.branding import APP_ID, NAME, WEBSITE
-    dialog = Adw.AboutDialog(application_name=NAME,
+    dialog = Adw.AboutDialog(application_name=NAME, version=VERSION,
                              comments=tr('Crystal and molecular visualization'), website=WEBSITE,
                              issue_url=WEBSITE + '/issues',
                              developer_name='Bigbrosci', developers=['Bigbrosci', 'Whitehare2023'],
