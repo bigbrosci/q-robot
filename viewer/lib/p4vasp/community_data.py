@@ -67,10 +67,10 @@ def load_chinese_font():
         pass  # Existing system font fallback remains available.
 
 
-# Display name, contact details and optional group number to copy.
+# Display name, contact details and optional group number, original image and its QR region.
 CONTACTS = (
-    ('QQ群 VI', '大师兄科研群-VI', '1140206432'),
-    ('QQ群 I', '大师兄科研群-I', '217821116'),
-    ('微信', 'BigBroSci', None),
-    ('微信公众号', '大师兄科研网', None),
+    ('QQ群 VI', '大师兄科研群-VI', '1140206432', 'QQgroup_VI.jpg', (125, 565, 605, 605)),
+    ('QQ群 I', '大师兄科研群-I', '217821116', 'QQgroup_I.jpg', (215, 850, 855, 855)),
+    ('微信', 'BigBroSci', None, 'WeChat.jpg', (120, 360, 870, 870)),
+    ('微信公众号', '大师兄科研网', None, 'public-account.jpg', None),
 )

@@ -44,6 +44,7 @@ SECTIONS = (
     ('run', tr('Run'), 'media-playback-start-symbolic'),
     ('analysis', tr('Analysis'), 'x-office-spreadsheet-symbolic'),
     ('ai', tr('AI assistant'), 'chat-message-new-symbolic'),
+    ('support', tr('Support'), 'help-browser-symbolic'),
 )
 VIEW_BUTTONS = (('top', tr('View from top')), ('side', tr('View from side')), ('front', tr('View from front')))
 
@@ -142,6 +143,8 @@ class MainWindow(Adw.ApplicationWindow):
                                resize_start_child=True, resize_end_child=False, shrink_end_child=False)
         self.workspace = Gtk.Stack(hexpand=True, vexpand=True)
         self.workspace.add_named(self.welcome, 'welcome')
+        self.support = community.SupportPage(self)
+        self.workspace.add_named(self.support, 'support')
         self.workspace.add_named(self.paned, 'work')
         body.append(self.workspace)
         self.sections.connect('row-selected', self._section_selected)
@@ -961,14 +964,14 @@ class MainWindow(Adw.ApplicationWindow):
     def _section_selected(self, sections, row):
         if row is None:
             return
-        home = row.section == 'welcome'
-        if home:
+        standalone = row.section in ('welcome', 'support')
+        if standalone:
             self.stop_play()
         else:
             if row.section == 'run':
                 self.run_panel.enter()
             self.panel.set_visible_child_name(row.section)
-        self.workspace.set_visible_child_name('welcome' if home else 'work')
+        self.workspace.set_visible_child_name(row.section if standalone else 'work')
         self._sync_documents()
 
     def _document_selected(self, *_):
@@ -1062,7 +1065,7 @@ class MainWindow(Adw.ApplicationWindow):
 
     def add_document(self, document):
         """Show a document in a new tab and select it; returns the view."""
-        if self.workspace.get_visible_child() is self.welcome:
+        if self.workspace.get_visible_child() is not self.paned:
             self.select_section('struct')
         view = StructureView()
         view.show_bonds = False   # bonds hidden by default (user request 2026-12-16)

@@ -2189,6 +2189,7 @@
   "Supercell %d×%d×%d": "Суперячейка %d×%d×%d",
   "Supercell n1 n2 n3": "Суперячейка n1 n2 n3",
   "Supersampling factor; higher is smoother and slower": "Коэффициент суперсэмплинга; выше — глаже и медленнее",
+  "Support": "Поддержка",
   "Surface (N3 = 1)": "Поверхность (N3 = 1)",
   "Surface (cut a slab)": "Поверхность (вырезать слэб)",
   "Surface / substrate": "Поверхность / подложка",

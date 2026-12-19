@@ -2196,6 +2196,7 @@
   "Supercell %d×%d×%d": "扩胞 %d×%d×%d",
   "Supercell n1 n2 n3": "扩胞 n1 n2 n3",
   "Supersampling factor; higher is smoother and slower": "超采样倍数，越高越平滑也越慢",
+  "Support": "支持",
   "Surface (N3 = 1)": "表面（N3 = 1）",
   "Surface (cut a slab)": "表面（切表面、slab）",
   "Surface / substrate": "表面 / 基底",

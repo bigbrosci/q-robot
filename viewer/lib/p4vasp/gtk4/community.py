@@ -57,6 +57,70 @@ class WelcomeView(Gtk.DrawingArea):
         return bool(text)
 
 
+class SupportPage(Gtk.ScrolledWindow):
+    """The contact images are decoded only when Support is opened."""
+
+    def __init__(self, window):
+        super().__init__(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.window = window
+        self.codes = []
+        self.connect('map', self.populate)
+
+    def populate(self, *_):
+        if self.get_child() is not None:
+            return
+        from gi.repository import GdkPixbuf
+        from p4vasp.gtk4 import Gdk
+        root = Path(p4vasp.p4vasp_home)/'data'/'support'
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_top=24, margin_bottom=24,
+                      margin_start=16, margin_end=16, valign=Gtk.Align.CENTER)
+        title = Gtk.Label(label=tr('Support'))
+        title.add_css_class('title-1')
+        box.append(title)
+        grid = Gtk.Grid(column_homogeneous=True, column_spacing=16, row_spacing=16)
+        box.append(grid)
+        for index, (name, detail, number, filename, crop) in enumerate(data.CONTACTS):
+            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            card.add_css_class('card')
+            heading = Gtk.Label(label=name, margin_top=12)
+            heading.add_css_class('heading')
+            card.append(heading)
+            try:
+                original = GdkPixbuf.Pixbuf.new_from_file(str(root/filename))
+                code = original.new_subpixbuf(*crop) if crop else original
+                texture = Gdk.Texture.new_for_pixbuf(code)
+                image = Gtk.Picture(paintable=texture, width_request=166, height_request=166)
+                zoom = Gtk.Button(child=image, tooltip_text=name, halign=Gtk.Align.CENTER)
+                zoom.add_css_class('flat')
+                zoom.connect('clicked', lambda _, t=texture, n=name: self.enlarge(t, n))
+                self.codes.append(zoom)
+                card.append(zoom)
+            except GLib.Error:
+                pass  # Keep contact text available if an asset is missing.
+            footer = Gtk.Box(spacing=4, halign=Gtk.Align.CENTER, margin_bottom=10)
+            footer.append(Gtk.Label(label=number or detail, selectable=True))
+            if number:
+                footer.append(copy_button(number))
+            card.append(footer)
+            grid.attach(card, index % 2, index // 2, 1, 1)
+        self.set_child(Adw.Clamp(child=box, maximum_size=640))
+
+    def enlarge(self, texture, name):
+        dialog = Adw.Dialog(title=name, content_width=460, content_height=510)
+        picture = Gtk.Picture(paintable=texture, margin_start=16, margin_end=16, margin_bottom=16)
+        view = Adw.ToolbarView(content=picture)
+        view.add_top_bar(Adw.HeaderBar())
+        dialog.set_child(view)
+        dialog.present(self.window)
+
+
+def copy_button(number):
+    button = Gtk.Button(icon_name='edit-copy-symbolic', valign=Gtk.Align.CENTER,
+                        tooltip_text=tr('Copy group number ')+number)
+    button.connect('clicked', lambda b: b.get_clipboard().set(number))
+    return button
+
+
 def community_dialog():
     """Text contacts with copy buttons for group numbers."""
     data.load_chinese_font()
@@ -65,13 +129,11 @@ def community_dialog():
                            margin_start=16, margin_end=16)
     contacts.add_css_class('boxed-list')
     dialog.cards = []
-    for name, detail, number in data.CONTACTS:
+    for name, detail, number, _, _ in data.CONTACTS:
         row = Adw.ActionRow(title=name, subtitle=detail + (' · ' + number if number else ''))
         row.copy_button = None
         if number:
-            button = Gtk.Button(icon_name='edit-copy-symbolic', valign=Gtk.Align.CENTER,
-                                tooltip_text=tr('Copy group number ')+number)
-            button.connect('clicked', lambda b, value=number: b.get_clipboard().set(value))
+            button = copy_button(number)
             row.add_suffix(button)
             row.copy_button = button
         contacts.append(row)

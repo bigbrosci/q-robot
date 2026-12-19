@@ -142,7 +142,9 @@ assert not general.set_library(str(work/'cuo'))
 assert '自动' in general.library_row.get_subtitle()  # still the saved value; the toast says why
 fake(other, 'O', 6, 400)
 assert json.loads(store.read('potcar')[0])['library'] == ''
+window.input_panel.potcar_page.picked['Cu'] = 'Cu_pv'
 assert general.set_library(str(other))
+assert not window.input_panel.potcar_page.picked
 assert json.loads(store.read('potcar')[0])['library'] == str(other)
 assert '指定' in general.library_row.get_subtitle() and '1 个势' in general.library_row.get_subtitle()
 assert window.input_panel.potcar_page.library() == other

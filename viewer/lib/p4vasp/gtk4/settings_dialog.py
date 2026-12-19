@@ -959,4 +959,4 @@ class SettingsDialog(Adw.PreferencesDialog):
     def potcar_changed(self):
         page = getattr(getattr(self.window, 'input_panel', None), 'potcar_page', None)
         if page is not None:
-            page.load_libraries()
+            page.load_library()

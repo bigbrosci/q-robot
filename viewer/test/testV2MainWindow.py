@@ -79,7 +79,7 @@ assert window.welcome.quote[0], 'daily quote missing'
 shot(window, 'v2-welcome.png')
 
 labels = [window.sections.get_row_at_index(i).get_child().get_last_child().get_label() for i in range(len(window.section_rows))]
-assert labels == ['欢迎', '结构', '建模', '输入准备', '运行', '分析', 'AI 助手'], labels
+assert labels == ['欢迎', '结构', '建模', '输入准备', '运行', '分析', 'AI 助手', '支持'], labels
 for name in ('struct', 'model', 'input', 'run', 'analysis', 'ai'):
     window.sections.select_row(window.section_rows[name])
     pump(.3)
@@ -112,6 +112,12 @@ assert window.view_buttons['top'].get_sensitive()
 assert documents.recent() == [str(calc)]
 assert window.open_button.get_menu_model().get_n_items() == 1
 shot(window, 'v2-structure.png')
+window.select_section('support'); pump(.5)
+assert window.support.get_mapped() and not window.tab_bar.get_mapped()
+assert len(window.support.codes) == 4 and all(b.get_mapped() for b in window.support.codes)
+shot(window, 'v2-support.png')
+window.select_section('struct'); pump(.3)
+assert window.current_view() is view and not window.support.get_mapped()
 
 # Run uses saved files and leaves the document intact. No real process.
 from unittest.mock import patch

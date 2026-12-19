@@ -68,6 +68,7 @@ jobs:
         timeout 90s xvfb-run -a /usr/bin/python3 viewer/test/testV2NebResults.py "$RUNNER_TEMP/screens"
         timeout 120s xvfb-run -a /usr/bin/python3 viewer/test/testV2Relax.py "$RUNNER_TEMP/screens"
         timeout 120s xvfb-run -a /usr/bin/python3 viewer/test/testV2Input.py "$RUNNER_TEMP/screens"
+        timeout 120s xvfb-run -a /usr/bin/python3 viewer/test/testV2Settings.py "$RUNNER_TEMP/screens"
         timeout 90s xvfb-run -a /usr/bin/python3 viewer/test/testV2Update.py
         timeout 120s xvfb-run -a /usr/bin/python3 viewer/test/testV2Help.py "$RUNNER_TEMP/screens"
         timeout 120s xvfb-run -a /usr/bin/python3 viewer/test/testV2Language.py 2>&1 | tee "$RUNNER_TEMP/language.log"
@@ -94,4 +95,6 @@ jobs:
           ${{ runner.temp }}/screens/v2-run*.png
           ${{ runner.temp }}/screens/v2-input-models.png
           ${{ runner.temp }}/screens/v2-prepared.png
+          ${{ runner.temp }}/screens/v2-support.png
+          ${{ runner.temp }}/screens/v2-input-potcar.png
           ${{ runner.temp }}/screens/v2-neb-results.png

@@ -116,13 +116,15 @@ print('PASS INCAR: exclusive presets, MAGMOM / DFT+U from the tab, sections, cus
 # ---- POTCAR ----------------------------------------------------------------------------------
 panel.show('potcar'); pump(.4)
 page = panel.potcar_page
-assert page.library() == library, page.libraries
+assert page.library() == library and str(library) in page.library_note.get_text()
+assert not hasattr(page, 'library_choice')
 assert page.species == ['Cu', 'O'] and len(page.combos) == 2
 assert page.choices() == {0: 'Cu_pv', 1: 'O'}  # official recommendation
 assert 'Cu_pv → O' in page.totals.get_text() and '40 个价电子' in page.totals.get_text(), page.totals.get_text()
 page.combos[0].set_selected(page.names[0][0].index('Cu')); pump(.1)
 assert 'Cu → O' in page.totals.get_text() and 'ENMAX 400.0' in page.totals.get_text()
 assert page.save_defaults()
+assert potcar.settings(store)['library'] == ''
 assert potcar.settings(store)['preferences'][str(library)]['Cu'] == 'Cu'
 page.refresh()
 assert page.choices() == {0: 'Cu', 1: 'O'}  # the saved default

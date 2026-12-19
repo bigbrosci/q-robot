@@ -278,20 +278,15 @@ class PotcarPage(InputPage):
         self._building = False
         self.box.append(caption(tr('Builds the POTCAR in the element order of the current tab. Each element uses the potential you saved, otherwise the official VASP recommendation; change them one by one, and “Set as default” remembers the choice.')))
         self.box.append(self.source)
-        self.heading(tr('Pseudopotential library'))
-        line = Gtk.Box(spacing=6)
-        self.library_choice = Gtk.DropDown.new_from_strings([])
-        self.library_choice.set_hexpand(True)
-        self.library_choice.connect('notify::selected', lambda *_: self._updating or self.refresh())
-        browse = Gtk.Button(label=tr('Browse…'), tooltip_text=tr('Choose a library folder that contains element/POTCAR subfolders'))
-        browse.connect('clicked', lambda *_: self.browse())
-        line.append(self.library_choice)
-        line.append(browse)
-        self.box.append(line)
+        self._library = None
         self.library_note = caption('')
+        self.library_note.set_selectable(True)
+        self.library_note.set_max_width_chars(48)
         self.box.append(self.library_note)
-        self.libraries = []
-        self._updating = False
+        settings = Gtk.Button(label=tr('Settings') + ' → ' + tr('General') + ' → POTCAR', halign=Gtk.Align.START)
+        settings.add_css_class('flat')
+        settings.connect('clicked', lambda *_: self.window.show_settings('general'))
+        self.box.append(settings)
         self.heading(tr('Potential for each element'))
         self.group = self.boxed()
         self.totals = caption('')
@@ -300,7 +295,7 @@ class PotcarPage(InputPage):
         self.status.add_css_class('caption')
         self.box.append(self.status)
         line = Gtk.Box(spacing=6, homogeneous=True)
-        self.defaults_button = Gtk.Button(label=tr('Set as default'), tooltip_text=tr('Remember this library and the choice for each element (used wherever a POTCAR is generated later)'))
+        self.defaults_button = Gtk.Button(label=tr('Set as default'))
         self.defaults_button.connect('clicked', lambda *_: self.save_defaults())
         self.beside_button = Gtk.Button(label=tr('Write next to the structure'), tooltip_text=tr('Writes POTCAR into the same folder as the structure file'))
         self.beside_button.connect('clicked', lambda *_: self.write_beside())
@@ -313,65 +308,33 @@ class PotcarPage(InputPage):
         self.report = Gtk.Label(xalign=0, wrap=True, selectable=True)
         self.report.add_css_class('caption')
         self.box.append(self.report)
-        self.load_libraries()
+        self.load_library()
 
     # ---- library -----------------------------------------------------------------------
     def config(self):
         from p4vasp.potcar import settings
         return settings(self.store)
 
-    def load_libraries(self, select=None):
-        from p4vasp.potcar import DEFAULT_LIBRARY, choose_library, libraries, library_root
-        found = [str(path) for path in libraries()]
-        if select is None:
-            try:
-                select = str(choose_library(self.config()))
-            except (OSError, ValueError):
-                select = None
-        if select and select not in found:
-            found.append(select)
-        self.libraries = found
-        self._updating = True
+    def load_library(self):
+        from p4vasp.potcar import choose_library
         try:
-            self.library_choice.set_model(Gtk.StringList.new(found))
-            self.library_choice.set_selected(found.index(select) if select in found else Gtk.INVALID_LIST_POSITION)
-        finally:
-            self._updating = False
-        if not found:
-            self.library_note.set_text(tr('No POTCAR library found: copy element/POTCAR folders into %s, or click “Browse…” to choose a library folder.')
-                                       % (library_root()/DEFAULT_LIBRARY))
+            folder = choose_library(self.config())
+        except (OSError, ValueError):
+            folder = None
+        if folder != self._library:
+            self.picked.clear()
+        self._library = folder
+        self.library_note.set_text(str(folder) if folder else tr('No POTCAR library.'))
         if self.get_mapped():
             self.refresh()
 
     def library(self):
-        index = self.library_choice.get_selected()
-        return Path(self.libraries[index]) if index < len(self.libraries) else None
-
-    def browse(self):
-        dialog = Gtk.FileDialog(title=tr('Choose the POTCAR library folder'), modal=True)
-        current = self.library()
-        if current is not None and current.is_dir():
-            dialog.set_initial_folder(Gio.File.new_for_path(str(current)))
-
-        def chosen(dialog, result):
-            try:
-                folder = dialog.select_folder_finish(result)
-            except GLib.Error:
-                return
-            if folder is not None and folder.get_path():
-                self.use_library(folder.get_path())
-        dialog.select_folder(self.window, None, chosen)
-        return dialog
-
-    def use_library(self, path):
-        self.load_libraries(str(Path(path).expanduser().resolve()))
+        return self._library
 
     # ---- species and choices -----------------------------------------------------------
     def refresh(self):
         from p4vasp.potcar import check_name, potentials, preferred, structure_species
         from p4vasp.incar_generator import species_from_structure
-        if self._updating:
-            return
         while (row := self.group.get_row_at_index(0)) is not None:
             self.group.remove(row)
         self.combos, self.names, self.counts = [], [], []
@@ -390,7 +353,7 @@ class PotcarPage(InputPage):
         if library is not None:
             try:
                 available = potentials(library)
-                self.library_note.set_text(tr('%s · official recommendation table %s') % (label_of(library),
+                self.library_note.set_text(str(library) + '\n' + tr('%s · official recommendation table %s') % (label_of(library),
                                                                 self.config()['recommendation']['valid_since']))
             except (OSError, ValueError) as error:
                 self.library_note.set_text(short_error(error))
@@ -467,11 +430,11 @@ class PotcarPage(InputPage):
                 if choices.get(record['symbol'], record['name']) != record['name']:
                     raise ValueError(tr('Different potentials were chosen for the same element, so they cannot be saved as one default.'))
                 choices[record['symbol']] = record['name']
-            save_preferences(self.store, self.library(), choices)
+            save_preferences(self.store, self.library(), choices, remember=False)
         except (OSError, ValueError) as error:
             self.set_status(chinese_potcar(error), error=True)
             return False
-        self.set_status(tr('Set this library and %s as the default.') % enumeration().join(punct('%s: %s') % item for item in choices.items()))
+        self.set_status(tr('Saved ') + enumeration().join(punct('%s: %s') % item for item in choices.items()))
         return True
 
     def save(self):
