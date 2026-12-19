@@ -49,12 +49,46 @@ temporary box with 10 Å padding per side. The box is hidden by default but
 is included when exporting to POSCAR. A supplied 3D cell is retained.
 The source files are left unchanged.
 
-## Run VASP locally
+## From a geometric model to a calculation
 
-Choose **Run** between **Input files** and **Analysis**. Opening Run only
-previews files. The first time you open it with a saved document, the panel
-uses that document's folder. The displayed folder stays selected across tabs.
-Use **Choose folder** to change it and **Refresh** to read changes on disk.
+1. Open or edit a structure in **Structure**, or build a model in **Modeling**
+   and open it in a tab. Select the frame you want and click the shortcut
+   labeled with the active tab and **Inputs Prep.**
+2. In **Inputs Prep. → Models**, choose an open model and review the POSCAR
+   preview. Selecting a model also selects its document tab. INCAR, KPOINTS
+   and POTCAR use that same geometry. Unsaved edits are included.
+3. Choose the pseudopotential library in **Settings → General → POTCAR**.
+   The POTCAR page shows the active library. You can choose a potential for
+   each element and save those preferences without changing the library.
+4. Select the files to include and click **Generate calculation folder**.
+   The new folder always contains POSCAR. Existing folders are protected.
+5. Click **Run** in the confirmation message or the sidebar. The last folder
+   generated successfully in this window supplies the default inputs.
+   The saved files stay unchanged if you edit a tab afterward. Generate a
+   new folder to include later edits. Opening Run never starts a calculation.
+
+## Run methods
+
+**VASP** uses the saved files. **Choose folder** overrides the prepared
+folder. Use **Inputs Prep. → Run** in the panel to return to the latest
+prepared folder. Without either, VASP uses the active document's folder.
+
+For pre-relaxation, select **UMA**, **MACE**, **UFF** or **EMT** in **Run**.
+The source selector offers the prepared POSCAR and open structure tabs.
+A manual tab selection overrides the prepared source. Optimization opens
+a trajectory tab. Review the final frame and send it through Inputs Prep.
+to create a new VASP calculation. Single-point evaluation leaves the tab
+unchanged.
+
+- UMA requires FAIR Chemistry, access to the weights and an appropriate task.
+  MACE has its own model options. Both use separate Python environments.
+- UFF uses RDKit and ASE together in the science Python selected by
+  `QROBOT_SCIENCE_PYTHON`. Use a single neutral closed-shell molecule with
+  explicit hydrogens. Check the inferred connectivity. UFF ignores periodicity,
+  rejects bonds crossing the cell boundary and keeps the cell fixed.
+- EMT is a test potential. Keep force-field energies separate from VASP energies.
+
+## Run VASP locally
 
 1. In **Settings → General → Local VASP**, select your installed VASP program
    and a matching MPI launcher. Auto searches PATH for `vasp_std` on macOS
@@ -73,6 +107,25 @@ Use **Choose folder** to change it and **Refresh** to read changes on disk.
 
 This is a local launch only. It does not submit to Slurm. The process helper
 and its tests are adapted from [p4vasp 1.19.0](https://github.com/p4vasp/p4vasp/commit/000602cb8ef06ef7b41d34bbd72b73f94a90ee1e).
+
+## NEB results
+
+In **Analysis → NEB results**, choose the root containing the numbered image
+directories, or open an image's POSCAR first. Each image including both
+endpoints needs an OUTCAR. The reader checks for missing indices and uses
+IMAGES from the root INCAR when available. Click **Refresh** to reread.
+
+The plot uses image index and the last `energy(sigma->0)` from each OUTCAR,
+relative to image 00. The forward and reverse barriers are the highest sampled
+energy minus the initial and final energies respectively. Reaction energy is
+final minus initial. Check convergence separately. Images from an in-progress
+run can represent different ionic steps. The plot tab exports CSV and figures.
+
+## Support
+
+Open **Support** below **AI Assistant** for QQ groups VI and I, WeChat and
+the WeChat public account. Click a code to enlarge it or copy a group number.
+The images are loaded locally only on this page.
 
 ## Installation
 

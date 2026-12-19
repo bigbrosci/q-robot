@@ -3,8 +3,10 @@
 Run `qr FILE` to open a structure or `qr FILE -o image.png` to export.
 For GTK4 and headless PNGs, use [the bundled viewer](docs/visualization.md).
 Install dependencies per machine and use QROBOT_VIEWER_PYTHON when needed.
-For the viewer's Run sidebar, configure local VASP and MPI paths per machine
-under Settings → General → Local VASP. See [local runs](docs/visualization.md#run-vasp-locally).
+Use Structure or Modeling → Inputs Prep. → Run in the viewer. Configure the
+POTCAR library and local VASP/MPI paths per machine in Settings → General.
+For molecular UFF set QROBOT_SCIENCE_PYTHON to a Python with RDKit and ASE.
+See [Run methods](docs/visualization.md#run-methods).
 
 ## Start Here
 

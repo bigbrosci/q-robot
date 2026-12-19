@@ -1,4 +1,33 @@
 # Q-Robot Project Memory
+## Connected viewer workflow - 2026-12-19
+
+- Structure and Modeling open the active frame in Inputs Prep. → Models.
+  The last successful folder feeds Run unless the user chooses another
+  source. Global Settings owns the POTCAR library. Run offers VASP, UMA,
+  MACE, molecular UFF and EMT. See docs/visualization.md and HANDOFF.md.
+- Added brain/neb.py and GTK4 NEB results using the final sigma→0 energies.
+  Support uses four original images under viewer/data/support only. Verified
+  the four rendered codes against the originals offline, without joining.
+- Local tests passed (146 root, 8 viewer launcher tests). GTK workflow
+  50530899469 passed. Synthetic NEB and POTCAR data, real RDKit/ASE water
+  relaxation and EMT tests. No live VASP, UMA, MACE or scheduler runs.
+- License review covered the root MIT and inherited viewer GPL notices.
+  Licensing remains unchanged. Next manual check is qr with a local model.
+
+## Deferred idea — remote cluster submission (2026-12-18)
+
+The user explicitly deferred this idea. Leave Run local-only until the user
+asks to revisit it. No implementation or cluster access is scheduled.
+
+- A future Cluster option could map mounted folders to remote paths, use
+  rsync for local-only files, and submit a user-selected script such as
+  `run_vasp_single` via SSH and Slurm. Preview the destination and command,
+  confirm submission, record the job ID and guard against duplicate retries.
+- Keep host profiles, paths, scripts and job history outside the public
+  checkout. Use existing SSH authentication and fictional examples in Git.
+- If reopened, start with mock jobs and share the same logic across the GUI,
+  CLI and AI tools. Monitoring and result retrieval could follow.
+
 ## Grouped actions and Run sidebar - 2026-12-18
 
 - Removed actions_py/ and actions_bash/ after resolving all 87 links to
