@@ -42,13 +42,18 @@ if len(sys.argv) > 1:
 page.group.set_selected(page.groups.index('structure'))
 page.search.set_text('reformat.py')
 pump(.5)
-assert page.current == 'reformat' and page.usage == 'qr run reformat FILE [c|d]'
+assert page.current == 'reformat' and page.usage == 'qr reformat FILE [c|d]'
 page.search.set_text('autocheck.sh')
 pump(.4)
 assert page.current is None
 page.group.set_selected(0)
 pump(.4)
 assert page.current == 'autocheck.sh' and '--confirm' in page.usage
+page.search.set_text('check_converge')
+pump(.4)
+assert page.usage == 'qr check_converge DIR [--skip-slurm] [--automation]'
+if len(sys.argv) > 1:
+    screenshot(window, Path(sys.argv[1]) / 'v2-check-converge.png')
 window.select_section('struct')
 pump(.3)
 assert window.current_view() is structure

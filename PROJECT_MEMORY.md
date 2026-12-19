@@ -1,4 +1,15 @@
 # Q-Robot Project Memory
+## Direct qr action invocation - 2026-12-19
+
+- bin/q-robot accepts qr ACTION ARGS and launcher flags before ACTION.
+  Older run syntax remains valid. Updated actions/catalog.py, Scripts,
+  Help, CLI and GTK tests, installation, usage, migration and agent guides.
+  Use qr ./NAME for paths matching an action.
+- 151 tests passed. All 80 direct help results matched the catalog. Dry-run
+  plans for check_converge matched, queue test used a mock. No live cluster
+  actions. Mac Scripts check passed with existing Vector exit warnings.
+- Try qr check_converge --help or qr --dry-run check_converge DIR.
+
 ## Sidebar order by edition - 2026-12-19
 
 - GTK4 window.py and community.py put all five locked rows below Activate.

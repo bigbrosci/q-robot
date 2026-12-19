@@ -1,4 +1,9 @@
 # p4vasp maintenance memory
+## 2026-12-19 · Short action usage
+
+Scripts and Help use qr ACTION directly. Mac testV2Community and screenshot
+verified the check_converge usage and preview. See root PROJECT_MEMORY.md.
+
 ## 2026-12-19 · Edition-specific sidebar
 
 Community lists locked panels last. Professional hides Activate and restores

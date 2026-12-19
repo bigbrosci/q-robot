@@ -1,7 +1,8 @@
 # Q-Robot action usage
 
 Use `qr list` for core actions and `qr list --all` to include
-extensions and compatibility names. The examples below use direct scripts.
+extensions and compatibility names. Run actions as `qr NAME ARGS`, for example
+`qr check_converge DIR --skip-slurm`. The examples below use direct scripts.
 See the [migration guide](../docs/migration.md) for equivalent launcher calls.
 Use `get_incar --defaults` to write default inputs without opening the GUI.
 `center_atoms FILE` writes FILE_centered and `--in-place` overwrites FILE.

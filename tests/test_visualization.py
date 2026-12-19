@@ -30,11 +30,14 @@ def test_view_dispatch(tmp_path):
     probe.chmod(0o755)
     source = tmp_path / "my POSCAR"
     source.touch()
+    (tmp_path / "get_abc").mkdir()
     for args, expected in [
         ((), []),
         ((source.name,), [source]),
         ((source.name, "."), [source, tmp_path]),
         (("view", source.name), [source]),
+        (("./get_abc",), [tmp_path / "get_abc"]),
+        (("view", "get_abc"), [tmp_path / "get_abc"]),
     ]:
         result = invoke(tmp_path, *args, python=str(probe))
         assert result.returncode == 7
@@ -65,6 +68,8 @@ def test_render_png(tmp_path):
 
 
 def test_action_owns_output_flag(tmp_path):
+    result = invoke(tmp_path, "--dry-run", "reformat", "-o", "out")
+    assert result.returncode == 0 and "-o out" in result.stdout
     result = invoke(tmp_path, "run", "--dry-run", "reformat", "-o", "out")
     assert result.returncode == 0 and "-o out" in result.stdout
 

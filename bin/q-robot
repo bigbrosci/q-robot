@@ -11,7 +11,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from actions.catalog import catalog
-from actions.registry import FUNCTIONS, GROUPS
+from actions.registry import ACTION_REGISTRY, FUNCTIONS, GROUPS
 
 
 class Parser(argparse.ArgumentParser):
@@ -60,8 +60,9 @@ def main():
         description=__doc__,
         usage="%(prog)s [FILE_OR_DIRECTORY ...]\n"
               "       %(prog)s FILE -o IMAGE.png [options]\n"
+              "       %(prog)s [--json] [--dry-run] [--cwd DIR] [--read-only] [--confirm] ACTION [ARGS ...]\n"
               "       %(prog)s {list,show,run,view,render} ...",
-        epilog="Use --version for the Q-Robot version. With no arguments, open the desktop viewer. Use render --help for PNG options.",
+        epilog="Example: %(prog)s check_converge DIR --skip-slurm. Use --version for the Q-Robot version. With no arguments, open the desktop viewer. Use render --help for PNG options.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
     view = commands.add_parser("view", help="open crystals, molecules or calculation directories in GTK4")
@@ -74,7 +75,7 @@ def main():
     listing.add_argument("--read-only", action="store_true", help="limit to actions with no declared writes")
     listing.add_argument("query", nargs="?", default="")
     show = commands.add_parser("show", help="inspect usage without executing the script")
-    run = commands.add_parser("run", help="pass trailing arguments directly to an action")
+    run = commands.add_parser("run", help="optional prefix for ACTION [ARGS ...]")
     for sub in (listing, show, run):
         sub.add_argument("--json", action="store_true", help="emit machine-readable output")
     for sub in (show, run):
@@ -85,6 +86,11 @@ def main():
     run.add_argument("--dry-run", action="store_true", help="preview only, no script execution")
     run.add_argument("args", nargs=argparse.REMAINDER)
     args = sys.argv[1:]
+    # Resolve explicit action names before looking for viewer/export flags.
+    # Reuse the run parser so confirmation, JSON and script arguments stay identical.
+    if args and (args[0].removesuffix(".py") in ACTION_REGISTRY or
+                 args[0].partition("=")[0] in {"--cwd", "--dry-run", "--confirm", "--read-only", "--json"}):
+        args = ["run", *args]
     if args and args[0] == "render":
         return visualize("render", args[1:])
     if not args or (args[0] not in commands.choices and args[0] not in ("-h", "--help")):

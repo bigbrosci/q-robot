@@ -129,15 +129,15 @@ class ScriptsPage(Gtk.Box):
         box.append(label(r['script'], 'dim-label', selectable=True))
         box.append(label(r['description'], selectable=True))
         if r.get('replacement'):
-            box.append(label(tr('Use instead') + '   qr run ' + r['replacement'], 'warning', selectable=True))
+            box.append(label(tr('Use instead') + '   qr ' + r['replacement'], 'warning', selectable=True))
         box.append(label(tr('Usage'), 'heading', margin_top=8))
-        self.usage = r['usage'].replace('q-robot run ', 'qr run ', 1)
+        self.usage = r['usage']
         if r['requires_confirm']:
             box.append(label(tr('This command includes --confirm. Review its effects before running it.'), 'warning'))
         box.append(self.command(self.usage, tr('Copy usage')))
         box.append(label(tr('Replace placeholders with your values. Brackets mark optional arguments and | separates alternatives.'), 'dim-label'))
         if self.current in EXAMPLES:
-            example = f'qr run --dry-run {self.current} {EXAMPLES[self.current]}'
+            example = f'qr --dry-run {self.current} {EXAMPLES[self.current]}'
             box.append(label(tr('Preview example'), 'heading', margin_top=6))
             box.append(self.command(example, tr('Copy command')))
         for title, key in [(tr('Effects'), 'effects'), (tr('Required inputs'), 'required_inputs'),

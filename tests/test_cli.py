@@ -29,6 +29,9 @@ def test_inventory(tmp_path):
         assert {p.name if p.suffix == ".sh" else p.stem for p in targets
                 if p.parent == ROOT / "actions" / group} == set(names)
     assert all(entry["usage"] and entry["description"] for entry in entries)
+    for entry in entries:
+        prefix = "qr --confirm " if entry["requires_confirm"] else "qr "
+        assert entry["usage"].startswith(prefix + entry["name"])
     assert not list(tmp_path.iterdir())
 
 
@@ -301,3 +304,27 @@ def test_short_launcher(tmp_path):
     short = subprocess.run([ROOT / "bin/qr", *args], cwd=tmp_path,
                            capture_output=True, text=True, check=True)
     assert json.loads(short.stdout) == cli(tmp_path, *args)
+
+
+def test_short_action_dispatch(tmp_path):
+    args = ("--json", "--dry-run", "--cwd", str(tmp_path), "check_converge",
+            "test folder", "--skip-slurm", "--automation")
+    assert cli(tmp_path, *args) == cli(tmp_path, "run", *args)
+    assert cli(tmp_path, "--json", "rmall.sh", "deep", status=2)["error"].startswith("Pass --confirm")
+    assert cli(tmp_path, "--read-only", "--json", "check_converge", ".", status=2)["error"]
+    assert cli(tmp_path, "--json", "zpe.sh", "--help") == cli(tmp_path, "show", "--json", "zpe.sh")
+    assert cli(tmp_path, "--json", "--dry-run", "reformat.py", "FILE")["action"] == "reformat"
+    assert not list(tmp_path.iterdir())
+
+
+def test_bare_qr_check_converge(tmp_path, monkeypatch):
+    import os
+    queue = tmp_path / "squeue"
+    queue.write_text('#!/bin/sh\nprintf "42|RUNNING|%s\\n" "$PWD"\n')
+    queue.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+    result = subprocess.run([sys.executable, ROOT / "bin/qr", "check_converge", ".", "--automation"],
+                            cwd=tmp_path, capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0 and not result.stderr
+    assert "42 is RUNNING" in result.stdout
+    assert list(tmp_path.iterdir()) == [queue]

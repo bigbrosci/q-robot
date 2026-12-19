@@ -13,7 +13,7 @@ def catalog():
         info.update(name=name, script=str(record["script"].relative_to(ROOT)),
                     requires_confirm=name in CONFIRM)
         args = record["usage"].removeprefix(f"python {name}.py").strip()
-        prefix = "q-robot run " + ("--confirm " if name in CONFIRM else "")
+        prefix = "qr " + ("--confirm " if name in CONFIRM else "")
         info["usage"] = (prefix + name + " " + args).rstrip()
         commands[name] = info
     return dict(sorted(commands.items()))

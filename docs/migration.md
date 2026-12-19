@@ -32,7 +32,12 @@ The replacement field provides the preferred command for an older name.
 
 ## Equivalent invocations
 
-The examples below show arguments after `q-robot run`.
+Run an action directly with `qr NAME ARGS`. For example, use
+`qr check_converge DIR --skip-slurm`. The old `qr run NAME ARGS` form still works.
+Place launcher options first, as in `qr --dry-run check_converge DIR`.
+Use `qr ./NAME` or `qr view NAME` to open a file or directory named like an action.
+
+The examples below show arguments after `qr`.
 
 | Old | Preferred | Behavior |
 | --- | --- | --- |

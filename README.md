@@ -34,16 +34,21 @@ qr list magnetization
 qr list --group structure
 qr list --group extensions
 qr show reformat
-qr run get_incar --list
+qr get_incar --list
 ```
+
+Run scripts directly with `qr NAME ARGS`, for example `qr check_converge DIR`.
+Preview with `qr --dry-run check_converge DIR --skip-slurm`. The older
+`qr run NAME ARGS` form still works. A bare action name takes priority over
+a matching path. Use `qr ./NAME` or `qr view NAME` to open that path.
 
 To try a complete example with ASE installed, work in a fresh directory.
 
 ```bash
 work=$(mktemp -d)
-qr run --cwd "$work" get_metal_bulk Cu fcc --a 3.6
-qr run --cwd "$work" reformat POSCAR d
-qr run --cwd "$work" get_abc
+qr --cwd "$work" get_metal_bulk Cu fcc --a 3.6
+qr --cwd "$work" reformat POSCAR d
+qr --cwd "$work" get_abc
 ```
 
 The first command after directory creation writes POSCAR. The next writes
@@ -56,11 +61,11 @@ Python example. Use the read-only filter when inspecting a calculation.
 
 ```bash
 qr list --read-only --json
-qr run --json --read-only --cwd "$work" get_abc
+qr --json --read-only --cwd "$work" get_abc
 qr list --all --json
 qr show --json zpe
-qr run --dry-run --json --cwd "$work" reformat POSCAR d
-qr run --json --cwd "$work" reformat POSCAR d
+qr --dry-run --json --cwd "$work" reformat POSCAR d
+qr --json --cwd "$work" reformat POSCAR d
 ```
 
 - Place launcher options **before the action name**. The launcher handles a lone

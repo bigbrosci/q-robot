@@ -16,7 +16,7 @@ EXAMPLES = (tr('Open files from a terminal'), 'commands', [
 TOOLS = (tr('Command-line tools (no window)'), 'commands', [
     ('qr list', tr('List core actions')),
     ('qr show get_abc', tr('Inspect an action before running it')),
-    ('qr run --read-only get_abc', tr('Read cell lengths, area and volume from CONTCAR or POSCAR')),
+    ('qr --read-only get_abc', tr('Read cell lengths, area and volume from CONTCAR or POSCAR')),
     ('qr list --json', tr('AI assistant') + ' · JSON'),
 ])
 GUIDES = (tr('More'), 'links', [

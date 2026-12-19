@@ -1,5 +1,6 @@
 # Q-Robot Handoff
 
+Run actions with `qr NAME ARGS` or preview with `qr --dry-run NAME ARGS`.
 Use **Scripts** or Ctrl+K → Scripts for read-only action usage in both editions.
 Run `qr FILE` to open a structure or `qr FILE -o image.png` to export.
 For GTK4 and headless PNGs, use [the bundled viewer](docs/visualization.md).
@@ -73,7 +74,7 @@ From the checkout, set DIR to the intended calculation directory.
 bin/q-robot list --read-only --json
 bin/q-robot list --all --json
 bin/q-robot show --json reformat
-bin/q-robot run --dry-run --json --cwd "$DIR" reformat POSCAR d
+bin/qr --dry-run --json --cwd "$DIR" reformat POSCAR d
 ```
 
 See the [agent guide](docs/agents.md) for execution modes. The preview does not write files. See [usage](actions/USAGE.md) for

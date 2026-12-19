@@ -24,7 +24,7 @@ qr list --group structure
 qr list --group extensions
 qr list --group compatibility
 qr show get_top_sites
-qr run --dry-run get_abc
+qr --dry-run get_abc
 ```
 
 The six regular groups list 72 core commands. The four research tools

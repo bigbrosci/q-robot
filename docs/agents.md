@@ -10,7 +10,7 @@ first. For a command that only reads a calculation, start with
 ```bash
 q-robot list --read-only --json
 q-robot show --json get_abc
-q-robot run --json --read-only --cwd ./calculation get_abc
+qr --json --read-only --cwd ./calculation get_abc
 ```
 
 ## Discovery
@@ -58,7 +58,7 @@ def inspect_cell(folder):
     if not any((folder / name).is_file() for name in ("CONTCAR", "POSCAR")):
         raise FileNotFoundError("Expected a structure file")
     process = subprocess.run(
-        ["q-robot", "run", "--json", "--read-only", "--cwd", str(folder), "get_abc"],
+        ["qr", "--json", "--read-only", "--cwd", str(folder), "get_abc"],
         capture_output=True, text=True, timeout=60,
     )
     result = json.loads(process.stdout)
