@@ -78,7 +78,7 @@ assert window.welcome.logo_box and not hasattr(window.welcome, 'qr_codes')
 assert window.welcome.quote[0], 'daily quote missing'
 shot(window, 'v2-welcome.png')
 
-labels = [window.sections.get_row_at_index(i).get_child().get_last_child().get_label() for i in range(6)]
+labels = [window.sections.get_row_at_index(i).get_child().get_last_child().get_label() for i in range(len(window.section_rows))]
 assert labels == ['欢迎', '结构', '建模', '输入文件', '运行', '分析', 'AI 助手'], labels
 for name in ('struct', 'model', 'input', 'run', 'analysis', 'ai'):
     window.sections.select_row(window.section_rows[name])

@@ -49,6 +49,31 @@ temporary box with 10 Å padding per side. The box is hidden by default but
 is included when exporting to POSCAR. A supplied 3D cell is retained.
 The source files are left unchanged.
 
+## Run VASP locally
+
+Choose **Run** between **Input files** and **Analysis**. Opening Run only
+previews files. The first time you open it with a saved document, the panel
+uses that document's folder. The displayed folder stays selected across tabs.
+Use **Choose folder** to change it and **Refresh** to read changes on disk.
+
+1. In **Settings → General → Local VASP**, select your installed VASP program
+   and a matching MPI launcher. Auto searches PATH for `vasp_std` on macOS
+   and Linux, `VASP.exe` on Windows, and `mpiexec` for parallel runs.
+2. Review the saved INCAR, POSCAR, KPOINTS and POTCAR files. The structure
+   button opens POSCAR in the viewer. POTCAR previews show only TITEL, ZVAL
+   and ENMAX. The file check accepts an omitted KPOINTS when INCAR specifies
+   KSPACING. It checks file availability, not scientific validity.
+3. Choose the core count (default 4). One core runs VASP directly. Multiple
+   cores use `mpiexec -n N` with one OpenMP thread per process. Click **Start**
+   and check the folder and command before confirming. Back up any previous
+   results first. VASP may overwrite them.
+4. The panel shows the process ID, `q-robot-*.log` path and eventual exit code.
+   Changing panels leaves the process running. Keep the window open to track
+   it. A zero exit code alone does not establish convergence.
+
+This is a local launch only. It does not submit to Slurm. The process helper
+and its tests are adapted from [p4vasp 1.19.0](https://github.com/p4vasp/p4vasp/commit/000602cb8ef06ef7b41d34bbd72b73f94a90ee1e).
+
 ## Installation
 
 The launcher uses the absolute executable path in `QROBOT_VIEWER_PYTHON`,
