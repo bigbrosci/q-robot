@@ -1,4 +1,10 @@
 # p4vasp maintenance memory
+## 2026-12-19 · Annual offline pilot
+
+GTK4 now checks the annual code locally and prompts for renewal on the
+first expired launch. testV2Pilot.py and its --renew mode passed on macOS.
+See docs/licensing.md in the repository root.
+
 ## 2026-12-19 · Opt-in online pilot
 
 The GTK4 pilot uses a loopback check per launch and enables the five panels

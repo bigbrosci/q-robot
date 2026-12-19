@@ -20,52 +20,44 @@ PREVIEWS = {
 
 def license_message(code):
     return {
-        'limit': tr('All three seats are in use. Release one before activating here.'),
-        'offline': tr('Local license server unavailable. Start it and reopen Q-Robot.'),
         'configuration': tr('Check the pilot verification file and local permissions.'),
         'dependency': tr('Install cryptography in the viewer environment.'),
-        'untrusted': tr('Could not verify the license server response.'),
-        'inactive': tr('This installation is inactive.'),
-    }.get(code, tr('License key invalid or revoked.'))
-
-
-def request_license(window, action, key=None, section=None):
-    import threading
-    from p4vasp.pilot import LicenseError
-
-    def finish(grant, error):
-        window.license_busy = False
-        if error:
-            window.toast(license_message(error))
-        elif action == 'activate':
-            window.enable_professional(grant, section)
-        else:
-            window.grant = None
-            window.toast(tr('Seat released. Reopen Q-Robot to return to Community.'))
-        return False
-
-    def worker():
-        try:
-            grant = window.pilot.request(action, key)
-        except LicenseError as error:
-            GLib.idle_add(finish, None, str(error))
-        else:
-            GLib.idle_add(finish, grant, None)
-
-    if not getattr(window, 'license_busy', False):
-        window.license_busy = True
-        threading.Thread(target=worker, daemon=True).start()
+        'device': tr('This code belongs to another installation.'),
+        'clock': tr('Check the computer date and time.'),
+        'expired': tr('Your annual license has expired. Register for another year to continue.'),
+    }.get(code, tr('Invalid activation code.'))
 
 
 def upgrade_dialog(window, section):
-    name, description = PREVIEWS[section]
-    enabled = window.pilot is not None and not getattr(window, 'license_busy', False)
-    note = (tr('Local pilot only. Use a test key. The server must be available at each launch.')
-            if window.pilot else tr('License activation is coming soon. Contact Support for updates.'))
-    dialog = Adw.AlertDialog(heading='Q-Robot Professional',
-                             body=name + '\n' + description + '\n\n' + note)
-    dialog.key = Gtk.PasswordEntry(placeholder_text=tr('License key'), sensitive=enabled)
-    dialog.set_extra_child(dialog.key)
+    from p4vasp.pilot import LicenseError
+    enabled = window.pilot is not None
+    if section is None:
+        heading = tr('Renew Professional')
+        body = license_message('expired')
+    else:
+        heading = 'Q-Robot Professional'
+        body = '\n'.join(PREVIEWS[section])
+    note = tr('License activation is coming soon. Contact Support for updates.')
+    if enabled:
+        try:
+            registration = window.pilot.registration_id()
+            note = tr('Send this registration ID to the issuer. Paste your annual activation code below.')
+        except LicenseError as error:
+            enabled = False
+            note = license_message(str(error))
+    dialog = Adw.AlertDialog(heading=heading, body=body + '\n\n' + note)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    if enabled:
+        line = Gtk.Box(spacing=4)
+        dialog.registration = Gtk.Entry(text=registration, editable=False, hexpand=True)
+        line.append(dialog.registration)
+        copy = Gtk.Button(icon_name='edit-copy-symbolic', tooltip_text=tr('Copy registration ID'))
+        copy.connect('clicked', lambda button: button.get_clipboard().set(registration))
+        line.append(copy)
+        box.append(line)
+    dialog.key = Gtk.PasswordEntry(placeholder_text=tr('Activation code'), sensitive=enabled)
+    box.append(dialog.key)
+    dialog.set_extra_child(box)
     dialog.add_response('cancel', tr('Cancel'))
     dialog.add_response('support', tr('Support'))
     dialog.add_response('activate', tr('Activate'))
@@ -76,12 +68,17 @@ def upgrade_dialog(window, section):
     dialog.set_close_response('cancel')
 
     def respond(_, response):
-        key = dialog.key.get_text().strip()
+        code = dialog.key.get_text().strip()
         dialog.key.set_text('')
         if response == 'support':
             window.select_section('support')
-        elif response == 'activate' and enabled and key:
-            request_license(window, 'activate', key, section)
+        elif response == 'activate' and enabled and code:
+            try:
+                grant = window.pilot.activate(code)
+            except LicenseError as error:
+                window.toast(license_message(str(error)))
+            else:
+                window.enable_professional(grant, section)
     dialog.connect('response', respond)
     return dialog
 

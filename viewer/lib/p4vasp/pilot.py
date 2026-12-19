@@ -1,10 +1,12 @@
-"""Opt-in local pilot. No offline grants, hardware identifiers or saved license keys."""
+"""Verify annual registrations locally. The issuer's private key stays off the viewer."""
+import base64
 import hashlib
-from http.client import HTTPConnection, HTTPException
 import json
 import os
 from pathlib import Path
 import secrets
+import tempfile
+import time
 
 
 class LicenseError(Exception):
@@ -15,19 +17,34 @@ def configured():
     path = os.environ.get('QROBOT_PILOT_PUBLIC_KEY')
     if path:
         home = Path(os.environ.get('QROBOT_PILOT_CLIENT', Path.home() / '.qrobot-pilot-client'))
-        return Client(Path(path), home, os.environ.get('QROBOT_PILOT_PORT', '47831'))
+        return Client(Path(path), home)
     return None
 
 
 class Client:
-    def __init__(self, public, home, port=47831):
+    def __init__(self, public, home):
         self.public = public
         self.home = home
-        self.port = port
 
-    def request(self, action, key=None):
-        if action not in ('activate', 'check', 'release'):
-            raise ValueError('Unknown license action')
+    def registration_id(self):
+        try:
+            self.home.mkdir(mode=0o700, parents=True, exist_ok=True)
+            path = self.home / 'installation'
+            try:
+                fd = os.open(path, os.O_WRONLY | os.O_EXCL | os.O_CREAT, 0o600)
+            except FileExistsError:
+                pass
+            else:
+                with os.fdopen(fd, 'w') as stream:
+                    stream.write(secrets.token_hex(32))
+            token = path.read_text(encoding='ascii')
+            if len(token) != 64 or len(bytes.fromhex(token)) != 32:
+                raise LicenseError('configuration')
+            return hashlib.sha256(token.encode()).hexdigest()[:32]
+        except (OSError, ValueError):
+            raise LicenseError('configuration') from None
+
+    def verify(self, code):
         try:
             from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
             from cryptography.exceptions import InvalidSignature
@@ -35,53 +52,48 @@ class Client:
             raise LicenseError('dependency') from None
         try:
             verifier = Ed25519PublicKey.from_public_bytes(self.public.read_bytes())
-            path = self.home / 'installation'
-            if action == 'activate':
-                self.home.mkdir(mode=0o700, parents=True, exist_ok=True)
-                try:
-                    fd = os.open(path, os.O_WRONLY | os.O_EXCL | os.O_CREAT, 0o600)
-                except FileExistsError:
-                    pass
-                else:
-                    with os.fdopen(fd, 'w') as stream:
-                        stream.write(secrets.token_hex(32))
-            elif not path.is_file():
-                raise LicenseError('inactive')
-            token = path.read_text(encoding='ascii')
-            if len(token) != 64 or len(bytes.fromhex(token)) != 32:
-                raise LicenseError('configuration')
+        except (OSError, ValueError):
+            raise LicenseError('configuration') from None
+        try:
+            if not code.startswith('QR1-') or len(code) > 2048:
+                raise LicenseError('invalid')
+            raw = base64.b64decode(code[4:], altchars=b'-_', validate=True)
+            verifier.verify(raw[:64], raw[64:])
+            grant = json.loads(raw[64:])
+            if (grant['product'] != 'q-robot-annual-v1'
+                    or not all(type(grant[k]) is int for k in ('license', 'seat', 'issued', 'expires'))
+                    or not 1 <= grant['seat'] <= 3):
+                raise LicenseError('invalid')
+            if grant['installation'] != self.registration_id():
+                raise LicenseError('device')
+            now = time.time()
+            if now < grant['issued']:
+                raise LicenseError('clock')
+            if now >= grant['expires']:
+                raise LicenseError('expired')
+            return grant
+        except (InvalidSignature, ValueError, TypeError, KeyError, RecursionError):
+            raise LicenseError('invalid') from None
+
+    def check(self):
+        try:
+            with (self.home / 'annual.license').open(encoding='ascii') as stream:
+                return self.verify(stream.read(2049))
+        except FileNotFoundError:
+            raise LicenseError('inactive') from None
         except (OSError, ValueError):
             raise LicenseError('configuration') from None
 
-        request = dict(token=token, nonce=secrets.token_hex(32))
-        if action == 'activate':
-            request['key'] = key
+    def activate(self, code):
+        code = code.strip()
+        grant = self.verify(code)
         try:
-            port = int(self.port)
-            if not 0 < port <= 65535:
-                raise ValueError
-        except ValueError:
+            with tempfile.NamedTemporaryFile(dir=self.home, delete=False) as tmp:
+                tmp.write(code.encode('ascii'))
+            try:
+                os.replace(tmp.name, self.home / 'annual.license')
+            finally:
+                Path(tmp.name).unlink(missing_ok=True)
+        except OSError:
             raise LicenseError('configuration') from None
-        connection = HTTPConnection('127.0.0.1', port, timeout=2)
-        try:
-            connection.request('POST', '/' + action, json.dumps(request),
-                               {'Content-Type': 'application/json'})
-            response = connection.getresponse()
-            data = json.loads(response.read(4096))
-            if response.status != 200:
-                raise LicenseError(data.get('error', 'invalid'))
-            payload = data['payload'].encode()
-            verifier.verify(bytes.fromhex(data['signature']), payload)
-            grant = json.loads(payload)
-            if (grant['nonce'] != request['nonce'] or grant['action'] != '/' + action
-                    or grant['installation'] != hashlib.sha256(token.encode()).hexdigest()
-                    or grant['product'] != 'q-robot-pro'
-                    or not all(type(grant[k]) is int for k in ('license', 'seat'))):
-                raise LicenseError('untrusted')
-            return grant
-        except (OSError, HTTPException):
-            raise LicenseError('offline') from None
-        except (InvalidSignature, ValueError, TypeError, KeyError, AttributeError, RecursionError):
-            raise LicenseError('untrusted') from None
-        finally:
-            connection.close()
+        return grant

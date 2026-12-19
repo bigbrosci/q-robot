@@ -1,92 +1,70 @@
-"""Private issuer records. Each new installation consumes one of three seats."""
+"""Local ledger of annual purchases and up to three installation IDs per purchase."""
 from contextlib import closing
-import hashlib
+from datetime import datetime, timezone
+import json
 import re
-import secrets
 import sqlite3
 import time
 
 
 class Denied(Exception):
-    """Public error code safe to return to the viewer."""
+    pass
 
 
-def digest(key):
-    return hashlib.sha256(key.strip().upper().encode('ascii')).hexdigest()
+def anniversary(start):
+    date = datetime.fromtimestamp(start, timezone.utc)
+    try:
+        end = date.replace(year=date.year + 1)
+    except ValueError:  # February 29
+        end = date.replace(year=date.year + 1, day=28)
+    return int(end.timestamp())
 
 
 class Store:
     def __init__(self, path):
         self.path = path
         with closing(sqlite3.connect(path)) as db:
+            # Preserve any old online pilot data without granting annual licenses for it.
             db.executescript("""
-                CREATE TABLE IF NOT EXISTS licenses(
-                    id INTEGER PRIMARY KEY, digest TEXT UNIQUE NOT NULL,
-                    revoked INTEGER NOT NULL DEFAULT 0);
-                CREATE TABLE IF NOT EXISTS seats(
-                    seat INTEGER PRIMARY KEY AUTOINCREMENT, license INTEGER NOT NULL REFERENCES licenses(id),
-                    installation TEXT NOT NULL, last_seen INTEGER NOT NULL,
-                    UNIQUE(installation));
+                CREATE TABLE IF NOT EXISTS purchases(
+                    id INTEGER PRIMARY KEY, issued INTEGER NOT NULL, expires INTEGER NOT NULL);
+                CREATE TABLE IF NOT EXISTS registrations(
+                    purchase INTEGER NOT NULL, installation TEXT NOT NULL, seat INTEGER NOT NULL,
+                    PRIMARY KEY(purchase, installation), UNIQUE(purchase,seat),
+                    CHECK(seat BETWEEN 1 AND 3));
             """)
 
     def issue(self):
-        key = 'QR-' + '-'.join(secrets.token_hex(4).upper() for _ in range(4))
+        now = int(time.time())
+        end = anniversary(now)
         with closing(sqlite3.connect(self.path)) as db, db:
-            row = db.execute('INSERT INTO licenses(digest) VALUES(?)', (digest(key),))
-            return row.lastrowid, key
-
-    def revoke(self, number):
-        with closing(sqlite3.connect(self.path)) as db, db:
-            if not db.execute('UPDATE licenses SET revoked=1 WHERE id=?', (number,)).rowcount:
-                raise Denied('unknown')
+            row = db.execute('INSERT INTO purchases(issued,expires) VALUES(?,?)', (now, end))
+            return row.lastrowid, end
 
     def records(self):
         with closing(sqlite3.connect(self.path)) as db:
-            return db.execute("""SELECT id, revoked, count(installation) FROM licenses
-                LEFT JOIN seats ON license=id GROUP BY id ORDER BY id""").fetchall()
+            return db.execute("""SELECT id, expires, count(installation) FROM purchases
+                LEFT JOIN registrations ON purchase=id GROUP BY id ORDER BY id""").fetchall()
 
-    def activate(self, key, installation):
-        if not isinstance(key, str) or not key.isascii() or not isinstance(installation, str) or not re.fullmatch('[a-f0-9]{64}', installation):
-            raise Denied('invalid')
-        with closing(sqlite3.connect(self.path)) as db, db:
-            # Serialize count + allocation, including across issuer processes.
-            db.execute('BEGIN IMMEDIATE')
-            row = db.execute('SELECT id FROM licenses WHERE digest=? AND revoked=0',
-                             (digest(key),)).fetchone()
-            if not row:
-                raise Denied('invalid')
-            number, = row
-            current = db.execute('SELECT license FROM seats WHERE installation=?', (installation,)).fetchone()
-            if current and current != row:
-                db.execute('DELETE FROM seats WHERE installation=?', (installation,))
-            seats = db.execute('SELECT installation FROM seats WHERE license=?', (number,)).fetchall()
-            if (installation,) not in seats and len(seats) >= 3:
-                raise Denied('limit')
-            db.execute('''INSERT INTO seats(license,installation,last_seen) VALUES(?,?,?)
-                       ON CONFLICT(installation) DO UPDATE SET last_seen=excluded.last_seen''',
-                       (number, installation, int(time.time())))
-            seat, = db.execute('SELECT seat FROM seats WHERE license=? AND installation=?',
-                               (number, installation)).fetchone()
-            return number, seat
-
-    def seats(self, number):
-        with closing(sqlite3.connect(self.path)) as db:
-            return [row[0] for row in db.execute('SELECT seat FROM seats WHERE license=?', (number,))]
-
-    def release(self, number, seat):
-        with closing(sqlite3.connect(self.path)) as db, db:
-            if not db.execute('DELETE FROM seats WHERE license=? AND seat=?', (number, seat)).rowcount:
-                raise Denied('unknown')
-
-    def check(self, installation, release=False):
+    def register(self, number, installation):
+        if not re.fullmatch('[0-9a-f]{32}', installation):
+            raise Denied('Invalid registration ID')
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute('BEGIN IMMEDIATE')
-            row = db.execute("""SELECT license, seat FROM seats JOIN licenses ON licenses.id=seats.license
-                                WHERE installation=? AND revoked=0""", (installation,)).fetchone()
+            row = db.execute('SELECT issued,expires FROM purchases WHERE id=?', (number,)).fetchone()
             if not row:
-                raise Denied('inactive')
-            if release:
-                db.execute('DELETE FROM seats WHERE seat=?', (row[1],))
-            else:
-                db.execute('UPDATE seats SET last_seen=? WHERE seat=?', (int(time.time()), row[1]))
-            return row
+                raise Denied('Unknown purchase')
+            issued, expires = row
+            if not issued <= time.time() < expires:
+                raise Denied('Purchase is outside its annual term')
+            seats = dict(db.execute('SELECT installation,seat FROM registrations WHERE purchase=?',
+                                    (number,)))
+            if installation not in seats:
+                if len(seats) >= 3:
+                    raise Denied('All three registrations are in use')
+                seats[installation] = len(seats) + 1
+                db.execute('INSERT INTO registrations VALUES(?,?,?)',
+                           (number, installation, seats[installation]))
+            grant = dict(product='q-robot-annual-v1', license=number, seat=seats[installation],
+                         installation=installation, issued=issued, expires=expires)
+            return json.dumps(grant, separators=(',', ':')).encode()

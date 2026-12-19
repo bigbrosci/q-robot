@@ -58,24 +58,19 @@ class GeneralPage(Adw.PreferencesPage):
         window = owner.window
         if getattr(window, 'community', False) or getattr(window, 'pilot', None):
             from p4vasp.qrobot_version import VERSION
-            from p4vasp.gtk4 import community
+            from datetime import datetime, timezone
             edition = Adw.PreferencesGroup(title='Q-Robot')
             if window.grant:
                 title = 'Q-Robot Professional'
+                expiry = datetime.fromtimestamp(window.grant['expires'], timezone.utc)
                 note = tr('License %d · Seat %d') % (window.grant['license'], window.grant['seat'])
+                note += ' · ' + tr('Expires %s') % expiry.strftime('%Y-%m-%d %H:%M:%S UTC')
             else:
                 title = tr('Community Edition')
-                note = (tr('Local pilot only. Use a test key. The server must be available at each launch.')
+                note = (tr('Select a locked feature to register for one year.')
                         if window.pilot else tr('License activation is coming soon. Contact Support for updates.'))
-            row = Adw.ActionRow(title=title + ' · v' + VERSION, subtitle=note)
-            if window.grant:
-                self.release = Gtk.Button(label=tr('Release seat'), valign=Gtk.Align.CENTER)
-                def release(_):
-                    owner.close()
-                    community.request_license(window, 'release')
-                self.release.connect('clicked', release)
-                row.add_suffix(self.release)
-            edition.add(row)
+            self.license_row = Adw.ActionRow(title=title + ' · v' + VERSION, subtitle=note)
+            edition.add(self.license_row)
             self.add(edition)
 
         group = Adw.PreferencesGroup(title=tr('Appearance'))

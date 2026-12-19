@@ -101,7 +101,7 @@ class P4vaspApp(Adw.Application):
         self.license_error = None
         if self.pilot:
             try:
-                self.grant = self.pilot.request('check')
+                self.grant = self.pilot.check()
             except pilot.LicenseError as error:
                 self.license_error = str(error)
         self.community = community and self.grant is None
@@ -145,6 +145,9 @@ class P4vaspApp(Adw.Application):
             if self.paths:
                 self.window.open_paths(self.paths)
         self.window.present()
+        if self.license_error == 'expired':
+            self.license_error = None
+            self.window.renew_license()
 
 
 def _check(app, delay=500):

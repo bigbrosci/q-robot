@@ -5,8 +5,8 @@
 The **Community Edition** desktop viewer includes Structure, Welcome,
 Support and Settings. Modeling, Inputs Prep., Run, Analysis and AI Assistant
 open Professional previews. Select Support to ask about availability.
-Activation is disabled by default. Try the [local licensing pilot](docs/licensing.md)
-with `python -m licensing demo` and a disposable test key.
+Activation is disabled by default. Try the [annual offline pilot](docs/licensing.md)
+with `python -m licensing demo` and a disposable activation code.
 
 This preview changes desktop navigation only. The existing command-line
 tools, previously published source and their licenses remain available.

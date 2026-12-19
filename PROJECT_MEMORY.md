@@ -1,4 +1,17 @@
 # Q-Robot Project Memory
+## Annual offline pilot - 2026-12-19
+
+- Replaced launch-time networking with annual offline registration in
+  licensing/, viewer/lib/p4vasp/pilot.py, GTK4 and Chinese strings. Updated
+  docs/licensing.md, README, handoff, visualization guide, tests and CI.
+  Each purchase covers three installation IDs until its UTC anniversary.
+- Local pytest 148 passed. Temporary CLI issue/register/list and macOS
+  demo, activation and simulated expired renewals (English and Chinese)
+  passed. No Windows or Linux validation. No payments, server or remote
+  revocation. Local clock and installation files are trusted.
+- Next try `python -m licensing demo`. For persistent use see docs/licensing.md.
+  Distribution rights and production packaging remain open.
+
 ## Local licensing pilot - 2026-12-19
 
 - User chose loopback only and a server check on each Professional launch.

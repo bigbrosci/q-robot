@@ -162,7 +162,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._commands()
         self.update_recent()
         self.select_section('welcome')
-        if app.license_error and app.license_error != 'inactive':
+        if app.license_error and app.license_error not in ('inactive', 'expired'):
             self.toast(community.license_message(app.license_error))
         self.set_status(tr('Ready. Open POSCAR, CONTCAR, vasprun.xml, OUTCAR or XDATCAR, or drag a folder into the window.'))
         self.refresh_panel()
@@ -223,6 +223,9 @@ class MainWindow(Adw.ApplicationWindow):
         self.run_panel.register(s)
         self.analysis_panel.register(s)
 
+    def renew_license(self):
+        self._single('upgrade_dialog', lambda: community.upgrade_dialog(self, None))
+
     def enable_professional(self, grant, section):
         if not self.community:
             return
@@ -235,7 +238,8 @@ class MainWindow(Adw.ApplicationWindow):
         for lock in self.locks:
             lock.set_visible(False)
         self.refresh_panel()
-        self.select_section(section)
+        if section is not None:
+            self.select_section(section)
 
     def _commands(self):
         s = self.search

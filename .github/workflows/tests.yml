@@ -64,6 +64,7 @@ jobs:
         set -o pipefail
         PYTHONPATH=viewer/lib /usr/bin/python3 viewer/test/testVaspRun.py
         timeout 90s xvfb-run -a /usr/bin/python3 viewer/test/testV2Pilot.py | grep -F "License pilot: OK"
+        timeout 90s xvfb-run -a /usr/bin/python3 viewer/test/testV2Pilot.py --renew | grep -F "License pilot: OK"
         timeout 90s xvfb-run -a /usr/bin/python3 viewer/test/testV2Community.py "$RUNNER_TEMP/screens" | grep -F "Community navigation: OK"
         timeout 120s xvfb-run -a -s "-screen 0 1440x1000x24" /usr/bin/python3 viewer/test/testV2MainWindow.py "$RUNNER_TEMP/screens" 2>&1 | tee "$RUNNER_TEMP/window.log"
         grep -F 'V2 main window: OK' "$RUNNER_TEMP/window.log"

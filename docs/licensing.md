@@ -1,67 +1,64 @@
-# Q-Robot local licensing pilot
+# Annual offline licensing pilot
 
-Run from the repository root. Install `cryptography>=41` in both the issuer
-and viewer Python environments. The Community viewer needs neither a server
-nor that dependency. For the macOS setup in this checkout, the viewer uses
-`viewer/.venv-macos/bin/python` by default.
+Q-Robot checks a signed registration locally each time it opens. No license
+server or internet connection is required. Install `cryptography>=41` in both
+the issuer and viewer Python environments. Ordinary Community use needs neither
+the library nor a registration.
 
-## One-session demo
+## Try it on one computer
 
-```sh
-python -m licensing demo
-```
+From the checkout, run `python -m licensing demo`. Copy the entire temporary
+code beginning with `QR1-` from the terminal, select a locked feature and
+paste the code. Settings → General shows the expiry in UTC. Normal demo exit
+removes the temporary purchase, issuer and client files. Use the steps below
+to test repeated launches.
 
-Enter the temporary key printed in that terminal in any locked feature.
-Activation loads all five panels. Settings → General shows the license
-and seat numbers and lets you release this installation. The demo uses
-a temporary database, signing key, port and client directory. They are
-discarded on normal exit. Start a new demo to get a new test key.
+## Register a purchase
 
-## Test across launches
+1. On the operator's computer, run `python -m licensing init` **once**.
+   Keep a private backup of `~/.qrobot-pilot-issuer`, including the signing
+   key and SQLite ledger. An existing pilot issuer can reuse these files.
+   Previous online pilot records do not confer annual access.
+2. Give the customer only the public verification file `pilot.pub` from
+   that directory through a trusted channel. On the viewer computer set
+   `QROBOT_PILOT_PUBLIC_KEY` to its absolute path for every launch. For
+   a local macOS test in a terminal, run the following.
 
-For a persistent local test, use the same user account and run the first
-two commands only once. Keep the server running in the first terminal.
+   ```sh
+   export QROBOT_PILOT_PUBLIC_KEY="$HOME/.qrobot-pilot-issuer/pilot.pub"
+   bin/qr
+   ```
 
-```sh
-python -m licensing init
-python -m licensing issue
-python -m licensing serve
-```
+3. The customer clicks a locked feature, copies the registration ID and
+   sends it to the operator. The ID is derived from a random installation
+   token and contains no hardware serial number or calculation data.
+4. After confirming payment separately, the operator runs
+   `python -m licensing issue` once per purchase. Save the purchase number
+   with the order. The year starts immediately at issuance. Use
+   `python -m licensing list` to see purchase numbers, expiries and counts.
+5. For each installation run `python -m licensing register NUMBER ID` on
+   the operator's computer. Replace NUMBER with the same purchase number
+   and ID with the customer's 32-character registration ID. Return the
+   printed code privately. Repeating an ID reprints its code without
+   consuming another slot. A fourth distinct ID is refused.
+6. The customer pastes the code and selects Activate. Restarting with the
+   same verification file checks the stored registration offline. All three
+   installations expire together at the next UTC anniversary. February 29
+   purchases expire February 28 at the same time the following year.
 
-Save the displayed **test** key privately. It cannot be retrieved from the
-database. In a second terminal in the repository, launch with the public
-verification file. Repeat this launch command to check a saved installation.
+## Renewal and limits
 
-```sh
-QROBOT_PILOT_PUBLIC_KEY="$HOME/.qrobot-pilot-issuer/pilot.pub" bin/qr
-```
+The first launch at or after expiry shows Renew Professional. Cancel keeps
+Structure available. After the next payment, issue one new purchase and
+repeat registration for each installation. Issue it at renewal time because
+unused time does not roll over. An open session continues until closed.
 
-After activation, reopening with that command requires a fresh server
-response. Stop the server and reopen to verify Community fallback.
-Restart the server and reopen to restore access. A normal `qr` launch
-without pilot configuration always opens Community.
+Keep the client directory `~/.qrobot-pilot-client` private. Deleting it
+loses the installation identity. Copying it can duplicate that identity.
+The pilot trusts the local clock and counts installations, not physical
+devices. There is no remote revocation or seat transfer during a term.
+Keep one authoritative issuer ledger to enforce the three-registration cap.
 
-Use `python -m licensing list` to check license numbers, status and seat IDs.
-For example, `python -m licensing release 1 2` releases seat 2 from license 1.
-`python -m licensing revoke 1` permanently disables test license 1.
-Release or revocation takes effect on the next launch. An open session
-continues so users can save their work.
-
-## Scope and limits
-
-- This pilot binds to 127.0.0.1 only. Use only disposable keys on a trusted
-  computer. Local HTTP is unencrypted. Never expose this test server to a
-  network or use it for paying customers.
-- The issuer stores key and installation token hashes in SQLite. Keep the
-  entire private `~/.qrobot-pilot-issuer` directory outside version control.
-  Only `pilot.pub` is intended for the viewer. The viewer keeps a random
-  token in `~/.qrobot-pilot-client/installation`. Treat it as private.
-- Three distinct installation tokens are allowed per license. Reusing a
-  token consumes no extra seat. Copying a token duplicates the identity.
-  Deleting it can orphan a seat. Release that seat by number if necessary.
-  No hardware fingerprint, user documents or calculation data are sent.
-- The viewer checks a signed response tied to a fresh request at startup.
-  It saves no offline grant. This is a desktop workflow demonstration.
-  Existing public source, command-line tools and license notices remain
-  available. Review distribution rights and service design before any
-  commercial rollout.
+This is an opt-in desktop pilot. It does not process payments, secure existing
+public source or restrict CLI tools. Commercial distribution still requires
+review of the inherited licenses and a trusted distribution of the public key.
