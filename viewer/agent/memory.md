@@ -1,4 +1,10 @@
 # p4vasp maintenance memory
+## 2026-12-19 · Inline previews
+
+Community opens insensitive Professional panels with a bottom Activate
+button. testV2Community captured all five panels. testV2Pilot confirmed
+that activation returns to the unlocked preview. Renewal remains separate.
+
 ## 2026-12-19 · Five-step registration
 
 Activate shows Copy ID in step 2, Paste and Activate in step 5. Mac tests

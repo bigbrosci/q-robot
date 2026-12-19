@@ -132,7 +132,20 @@ class MainWindow(Adw.ApplicationWindow):
             self.activation = community.ActivationPage(self)
             self.workspace.add_named(self.activation, 'activate')
         self.workspace.add_named(self.paned, 'work')
-        body.append(self.workspace)
+        self.preview_target = None
+        self.preview_bar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6,
+                                   margin_top=8, margin_bottom=8, visible=False)
+        self.preview_description = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER)
+        self.preview_activate = Gtk.Button(label=tr('Activate'), halign=Gtk.Align.CENTER)
+        self.preview_activate.add_css_class('suggested-action')
+        self.preview_activate.add_css_class('pill')
+        self.preview_activate.connect('clicked', lambda *_: self.select_section('activate'))
+        self.preview_bar.append(self.preview_description)
+        self.preview_bar.append(self.preview_activate)
+        workspace_column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, vexpand=True)
+        workspace_column.append(self.workspace)
+        workspace_column.append(self.preview_bar)
+        body.append(workspace_column)
         self.section_handler = self.sections.connect('row-selected', self._section_selected)
 
         self.status = Gtk.Label(xalign=0, margin_start=12, margin_end=12, margin_top=4, margin_bottom=4,
@@ -194,6 +207,9 @@ class MainWindow(Adw.ApplicationWindow):
         add('struct-page', self.show_struct_page, 's')
 
     def _professional_panels(self):
+        # A preview and the unlocked workspace share the same panel instances.
+        if self.panel.get_child_by_name('model') is not None:
+            return
         from p4vasp.gtk4.model_panel import ModelPanel
         from p4vasp.gtk4.input_panel import InputPanel
         from p4vasp.gtk4.analysis_panel import AnalysisPanel
@@ -242,7 +258,7 @@ class MainWindow(Adw.ApplicationWindow):
             self.section_rows[name] = row
 
     def renew_license(self):
-        self._single('upgrade_dialog', lambda: community.upgrade_dialog(self, None))
+        self._single('upgrade_dialog', lambda: community.renewal_dialog(self))
 
     def enable_professional(self, grant, section):
         if not self.community:
@@ -256,7 +272,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.welcome.queue_draw()
         target = section or self.active_section
         if target == 'activate':
-            target = 'struct' if self.current_view() is not None else 'welcome'
+            target = self.preview_target or ('struct' if self.current_view() is not None else 'welcome')
         with self.sections.handler_block(self.section_handler):
             for row in self.section_rows.values():
                 self.sections.remove(row)
@@ -1042,10 +1058,17 @@ class MainWindow(Adw.ApplicationWindow):
     def _section_selected(self, sections, row):
         if row is None:
             return
-        if self.community and row.section in community.PREVIEWS:
-            sections.select_row(self.section_rows[self.active_section])
-            self._single('upgrade_dialog', lambda: community.upgrade_dialog(self, row.section))
-            return
+        preview = self.community and row.section in community.PREVIEWS
+        if preview:
+            self.stop_play()
+            self._professional_panels()
+            self.model_prepare.get_child().set_text(self.struct_prepare.get_child().get_text())
+            self.preview_description.set_text(community.PREVIEWS[row.section][1])
+        if row.section == 'activate':
+            self.preview_target = self.active_section if self.active_section in community.PREVIEWS else None
+        self.preview_bar.set_visible(preview)
+        self.paned.set_sensitive(not preview)
+        self.documents_area.set_opacity(0.76 if preview else 1.0)
         self.active_section = row.section
         if row.section == 'scripts' and self.scripts is None:
             from p4vasp.gtk4.scripts_page import ScriptsPage
@@ -1055,7 +1078,7 @@ class MainWindow(Adw.ApplicationWindow):
         if standalone:
             self.stop_play()
         else:
-            if row.section == 'run':
+            if row.section == 'run' and not preview:
                 self.run_panel.enter()
             self.panel.set_visible_child_name(row.section)
         self.workspace.set_visible_child_name(row.section if standalone else 'work')
@@ -1072,7 +1095,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.tab_bar.set_visible(visible)
         for name in ('close-tab', 'reload', 'save-as', 'export-image', 'export-trajectory',
                      'undo', 'redo', 'ai-summary', 'fit', 'view'):
-            self.lookup_action(name).set_enabled(visible)
+            self.lookup_action(name).set_enabled(visible and not self.preview_bar.get_visible())
 
     def set_view(self, name):
         view = self.current_view()
@@ -1152,7 +1175,7 @@ class MainWindow(Adw.ApplicationWindow):
 
     def add_document(self, document):
         """Show a document in a new tab and select it; returns the view."""
-        if self.workspace.get_visible_child() is not self.paned:
+        if self.workspace.get_visible_child() is not self.paned or self.preview_bar.get_visible():
             self.select_section('struct')
         view = StructureView()
         view.show_bonds = False   # bonds hidden by default (user request 2026-12-16)

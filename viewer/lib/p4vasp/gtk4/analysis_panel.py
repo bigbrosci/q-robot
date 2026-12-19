@@ -314,7 +314,7 @@ class AnalysisPanel(Gtk.Box):
         self.stack.add_named(self.vac_page, 'vac')
         window.connect('unrealize', lambda *_: (self.dband_page.shutdown(), self.vibration_page.shutdown()))  # stop workers
         self.append(self.stack)
-        self.list_page.connect('map', lambda *_: self.refresh())
+        self.list_page.connect('map', lambda *_: None if window.community else self.refresh())
 
     def show(self, name):
         self.stack.set_visible_child_name(name)

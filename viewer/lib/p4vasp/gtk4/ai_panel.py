@@ -229,7 +229,7 @@ class AiPanel(Gtk.Box):
         extra.append(self.summary_button)
         self.append(extra)
         self.syncing = False
-        self.connect('map', lambda *_: self.refresh())
+        self.connect('map', lambda *_: None if window.community else self.refresh())
         window.connect('close-request', lambda *_: self.shutdown() or False)
 
     # ---- settings -----------------------------------------------------------------------

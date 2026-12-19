@@ -95,7 +95,7 @@ jobs:
           ${{ runner.temp }}/screens/v2-model-loaded.png
           ${{ runner.temp }}/screens/v2-structure.png
           ${{ runner.temp }}/screens/v2-community.png
-          ${{ runner.temp }}/screens/v2-upgrade.png
+          ${{ runner.temp }}/screens/v2-preview-*.png
           ${{ runner.temp }}/screens/v2-scripts.png
           ${{ runner.temp }}/screens/v2-activate*.png
           ${{ runner.temp }}/screens/v2-tutorial.png

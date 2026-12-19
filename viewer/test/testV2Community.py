@@ -59,34 +59,35 @@ window.select_section('struct')
 pump(.3)
 assert window.current_view() is structure
 for section in ('model', 'input', 'run', 'analysis', 'ai'):
-    assert window.panel.get_child_by_name(section) is None
     window.sections.select_row(window.section_rows[section])
     pump(.4)
-    dialog = window.upgrade_dialog
-    assert dialog.get_mapped() and community.PREVIEWS[section][0] in dialog.get_body()
-    assert not dialog.key.get_sensitive() and not dialog.get_response_enabled('activate')
-    assert window.sections.get_selected_row().section == 'struct'
-    if section == 'model' and len(sys.argv) > 1:
-        Path(sys.argv[1]).mkdir(parents=True, exist_ok=True)
-        screenshot(window, Path(sys.argv[1]) / 'v2-upgrade.png')
-    dialog.close()
-    pump(.5)
-    assert window.upgrade_dialog is None
-    assert window.workspace.get_visible_child_name() == 'work'
+    assert not getattr(window, 'upgrade_dialog', None)
+    assert window.sections.get_selected_row().section == section
+    assert window.panel.get_visible_child_name() == section
+    panel = window.panel.get_child_by_name(section)
+    assert panel.get_mapped() and not panel.is_sensitive()
+    assert not window.input_panel.folder_button.is_sensitive()
+    assert not window.run_panel.vasp.start.is_sensitive() and not window.run_panel.vasp.session.running()
+    assert not window.ai_panel.send_button.is_sensitive() and window.ai_panel.chats is None
+    assert window.preview_activate.get_mapped() and window.preview_activate.is_sensitive()
+    assert not window.lookup_action('undo').get_enabled()
     assert window.current_view() is structure
-for callback in (window.search.search(community.PREVIEWS['model'][0])[0].run,
-                 lambda: window.struct_prepare.emit('clicked'), window.show_ai_summary, lambda: window.show_settings('ai')):
+    if len(sys.argv) > 1:
+        screenshot(window, Path(sys.argv[1]) / f'v2-preview-{section}.png')
+    window.preview_activate.emit('clicked')
+    pump(.3)
+    assert window.activation.get_mapped() and not window.preview_bar.get_visible()
+    assert window.current_view() is structure
+for callback, section in ((window.search.search(community.PREVIEWS['model'][0])[0].run, 'model'),
+                          (lambda: window.struct_prepare.emit('clicked'), 'input'),
+                          (window.show_ai_summary, 'ai'), (lambda: window.show_settings('ai'), 'ai')):
     callback()
-    pump(.4)
-    assert window.upgrade_dialog.get_mapped()
-    window.upgrade_dialog.close()
-    pump(.5)
-window.select_section('run')
-pump(.4)
-window.upgrade_dialog.emit('response', 'support')
-window.upgrade_dialog.close()
-pump(.5)
-assert window.workspace.get_visible_child_name() == 'support'
+    pump(.3)
+    assert window.panel.get_visible_child_name() == section and not window.paned.is_sensitive()
+window.select_section('struct')
+pump(.3)
+assert window.paned.is_sensitive() and not window.preview_bar.get_visible()
+assert window.current_view() is structure
 assert list(window.section_rows) == ['welcome', 'struct', 'scripts', 'support', 'activate',
                                      'model', 'input', 'run', 'analysis', 'ai']
 assert len(window.locks) == 5
@@ -114,7 +115,7 @@ assert window.current_view() is structure
 window.activate_action('win.close-tab', None)
 pump(.5)
 assert window.tabs.get_n_pages() == 0
-del structure, callback, settings, dialog
+del structure, callback, settings, panel
 app.close_all()
 pump(.3)
 del window, app

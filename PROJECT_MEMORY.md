@@ -1,4 +1,16 @@
 # Q-Robot Project Memory
+## Inline Professional previews - 2026-12-19
+
+- GTK4 window, community, analysis and AI panels show disabled previews
+  instead of upgrade pop-ups. The bottom Activate button opens the guide.
+  Successful activation from a preview restores that panel. Updated README,
+  handoff, visualization guide, GUI tests and CI screenshot paths.
+- 10 focused tests passed. Mac English/Chinese GUI checks covered all five
+  previews, preserved model, temporary activation, renewal and relaunch.
+  Existing Vector exit warnings remain. No Windows or Linux validation.
+- Try qr and select Modeling, then Activate. Use python -m licensing demo
+  to exercise activation. No permanent keys or live calculations used.
+
 ## Five-step activation guide - 2026-12-19
 
 - GTK4 community.py presents purchase, ID copy, private contact, wait and

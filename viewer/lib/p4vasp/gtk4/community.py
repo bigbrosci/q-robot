@@ -29,15 +29,11 @@ def license_message(code):
     }.get(code, tr('Invalid activation code.'))
 
 
-def upgrade_dialog(window, section):
+def renewal_dialog(window):
     from p4vasp.pilot import LicenseError
     enabled = window.pilot is not None
-    if section is None:
-        heading = tr('Renew Professional')
-        body = tr('Enter a renewal code to extend your license.') if window.grant else license_message('expired')
-    else:
-        heading = 'Q-Robot Professional'
-        body = '\n'.join(PREVIEWS[section])
+    heading = tr('Renew Professional')
+    body = tr('Enter a renewal code to extend your license.') if window.grant else license_message('expired')
     note = tr('License activation is coming soon. Contact Support for updates.')
     if enabled:
         try:
@@ -79,7 +75,7 @@ def upgrade_dialog(window, section):
             except LicenseError as error:
                 window.toast(license_message(str(error)))
             else:
-                window.enable_professional(grant, section)
+                window.enable_professional(grant, None)
     dialog.connect('response', respond)
     return dialog
 

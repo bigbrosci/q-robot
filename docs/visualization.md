@@ -61,8 +61,10 @@ The source files are left unchanged.
 
 ## Professional previews
 
-In v1.0.0 Community Edition, the five locked sidebar entries open previews.
-Cancel returns to your current document. Support opens the contact page.
+In Community Edition, select any locked sidebar entry to preview its controls
+in grey alongside the current document. Select **Structure** to resume editing.
+The **Activate** button at the bottom opens the five-step guide. Successful
+activation from a preview returns to that feature with its controls enabled.
 Activation requires the opt-in [annual offline pilot](licensing.md). The following workflow
 through NEB results documents the earlier full viewer for reference.
 

@@ -108,27 +108,35 @@ with tempfile.TemporaryDirectory() as folder:
             pump(.3)
             print('Activation page: OK')
             raise SystemExit(0)
-        if not renewal:
-            w.select_section('model')
-        pump(.5)
-        dialog = w.upgrade_dialog
-        assert dialog.key.get_sensitive()
-        assert dialog.registration.get_text() == client.registration_id()
-        if len(sys.argv) > 1 and not sys.argv[1].startswith('--'):
-            Path(sys.argv[1]).mkdir(parents=True, exist_ok=True)
-            filename = 'pilot-renew.png' if renewal else 'pilot-entry.png'
-            screenshot(w, Path(sys.argv[1]) / filename)
         number, end = db.issue()
-        dialog.key.set_text(register(home, number, dialog.registration.get_text()))
-        assert dialog.get_response_enabled('activate')
-        dialog.emit('response', 'activate')
-        dialog.close()
+        code = register(home, number, client.registration_id())
+        if renewal:
+            pump(.5)
+            dialog = w.upgrade_dialog
+            assert dialog.key.get_sensitive()
+            assert dialog.registration.get_text() == client.registration_id()
+            dialog.key.set_text(code)
+            assert dialog.get_response_enabled('activate')
+            dialog.emit('response', 'activate')
+            dialog.close()
+            assert not dialog.key.get_text()
+        else:
+            w.select_section('model')
+            pump(.4)
+            model_panel = w.model_panel
+            assert not model_panel.is_sensitive()
+            w.preview_activate.emit('clicked')
+            pump(.4)
+            assert w.activation.get_mapped()
+            w.activation.code.set_text(code)
+            w.activation.submit.emit('clicked')
         pump(.6)
         assert not w.community and w.grant['license'] == number
-        assert not dialog.key.get_text()
+        assert not w.preview_bar.get_visible() and w.paned.is_sensitive()
         assert_sidebar(w, after)
         if not renewal:
             assert w.panel.get_visible_child_name() == 'model'
+            assert w.model_panel is model_panel and model_panel.is_sensitive()
         for section in ('model', 'input', 'run', 'analysis', 'ai'):
             assert w.panel.get_child_by_name(section) is not None
         assert not P4vaspApp().community
