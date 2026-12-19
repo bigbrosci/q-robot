@@ -1,4 +1,16 @@
 # Q-Robot Project Memory
+## Scripts sidebar - 2026-12-19
+
+- GTK4 scripts_page.py and window.py expose read-only catalog usage in both
+  editions. Added localized controls, navigation tests, CI screenshot,
+  visualization guide and handoff. Catalog covers 80 records with extensions
+  and compatibility names. No change to license timing or command execution.
+- 55 focused CLI, visualization and licensing tests passed. Eight dry runs
+  and macOS English/Chinese Community navigation passed, screenshots checked.
+  Existing native Vector shutdown errors persist. Linux and Windows untested.
+- Reopen qr and select Scripts. Action descriptions come from actions/catalog.py
+  and remain in English. Offline validity relies on the local clock.
+
 ## License Manager compatibility - 2026-12-19
 
 - Test Mac only per user. Separate local q-robot-license project contains

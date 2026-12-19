@@ -29,6 +29,16 @@ the saved path and returns a nonzero exit code on failure. Existing PNGs
 are replaced by default. Pass `--no-clobber` for automated runs. For a
 quick preview use `--renderer fast --size 800x600`.
 
+## Scripts
+
+Choose **Scripts** between AI Assistant and Support or search for Scripts
+with Ctrl+K. Filter by action group or search for a command, file name,
+input or output. The list includes extensions and older command names.
+Usage is a syntax template. Replace placeholders before using it. For example,
+`qr run --dry-run reformat POSCAR d` previews the command without writing a
+file. Use `qr show reformat` to inspect the same metadata in a terminal.
+Copying a command does not execute it. Review effects before using --confirm.
+
 ## Structures and molecules
 
 Both commands read POSCAR and CONTCAR directly. Additional readers run in

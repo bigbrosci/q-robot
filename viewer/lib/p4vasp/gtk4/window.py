@@ -41,6 +41,7 @@ SECTIONS = (
     ('run', tr('Run'), 'media-playback-start-symbolic'),
     ('analysis', tr('Analysis'), 'x-office-spreadsheet-symbolic'),
     ('ai', tr('AI assistant'), 'chat-message-new-symbolic'),
+    ('scripts', tr('Scripts'), 'utilities-terminal-symbolic'),
     ('support', tr('Support'), 'help-browser-symbolic'),
 )
 VIEW_BUTTONS = (('top', tr('View from top')), ('side', tr('View from side')), ('front', tr('View from front')))
@@ -137,6 +138,7 @@ class MainWindow(Adw.ApplicationWindow):
                                resize_start_child=True, resize_end_child=False, shrink_end_child=False)
         self.workspace = Gtk.Stack(hexpand=True, vexpand=True)
         self.workspace.add_named(self.welcome, 'welcome')
+        self.scripts = None
         self.support = community.SupportPage(self)
         self.workspace.add_named(self.support, 'support')
         self.workspace.add_named(self.paned, 'work')
@@ -251,7 +253,8 @@ class MainWindow(Adw.ApplicationWindow):
         s = self.search
         s.add(tr('Open file…'), tr('File'), self.choose_files, 'open poscar contcar vasprun outcar xdatcar')
         for name, label, _ in SECTIONS:
-            s.add(label, tr('Sidebar'), lambda n=name: self.select_section(n))
+            s.add(label, tr('Sidebar'), lambda n=name: self.select_section(n),
+                  'scripts usage qr 脚本' if name == 'scripts' else '')
         for name, label in VIEW_BUTTONS:
             s.add(label, tr('Structure · View'), lambda n=name: self.set_view(n), 'view '+name)
         s.add(tr('Fit to window'), tr('Structure · View'), self.fit_view, 'fit zoom')
@@ -1021,7 +1024,11 @@ class MainWindow(Adw.ApplicationWindow):
             self._single('upgrade_dialog', lambda: community.upgrade_dialog(self, row.section))
             return
         self.active_section = row.section
-        standalone = row.section in ('welcome', 'support')
+        if row.section == 'scripts' and self.scripts is None:
+            from p4vasp.gtk4.scripts_page import ScriptsPage
+            self.scripts = ScriptsPage(self)
+            self.workspace.add_named(self.scripts, 'scripts')
+        standalone = row.section in ('welcome', 'scripts', 'support')
         if standalone:
             self.stop_play()
         else:

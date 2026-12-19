@@ -1,4 +1,10 @@
 # p4vasp maintenance memory
+## 2026-12-19 · Scripts sidebar
+
+Scripts opens a standalone, read-only action reference. The Community
+navigation test checks search, filters and preservation of the current model.
+Mac GUI checks passed. See root PROJECT_MEMORY.md.
+
 ## 2026-12-19 · Renewal reminders
 
 GTK4 displays a startup reminder within 30 days of expiry. Settings supports

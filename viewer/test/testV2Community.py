@@ -29,6 +29,29 @@ for _ in range(100):
 structure = window.current_view()
 assert structure is not None and window.struct_prepare.get_sensitive()
 assert window.panel.get_visible_child_name() == 'struct'
+window.search.search('scripts')[0].run()
+pump(.4)
+page = window.scripts
+assert page.get_mapped() and not window.tab_bar.get_visible()
+from actions.catalog import catalog
+assert set(page.rows) == set(catalog())
+assert page.current == 'reformat'
+if len(sys.argv) > 1:
+    Path(sys.argv[1]).mkdir(parents=True, exist_ok=True)
+    screenshot(window, Path(sys.argv[1]) / 'v2-scripts.png')
+page.group.set_selected(page.groups.index('structure'))
+page.search.set_text('reformat.py')
+pump(.5)
+assert page.current == 'reformat' and page.usage == 'qr run reformat FILE [c|d]'
+page.search.set_text('autocheck.sh')
+pump(.4)
+assert page.current is None
+page.group.set_selected(0)
+pump(.4)
+assert page.current == 'autocheck.sh' and '--confirm' in page.usage
+window.select_section('struct')
+pump(.3)
+assert window.current_view() is structure
 for section in ('model', 'input', 'run', 'analysis', 'ai'):
     assert window.panel.get_child_by_name(section) is None
     window.sections.select_row(window.section_rows[section])
