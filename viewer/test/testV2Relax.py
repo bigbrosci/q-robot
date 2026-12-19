@@ -1,4 +1,4 @@
-"""V2 (GTK4) phase 2, modelling group batch 5: AI 预优化 (p4v relax in the background).
+"""V2 (GTK4) phase 2, Run: AI 预优化 (p4v relax in the background).
 
 Source tab (current tab by default), model / task / device, fmax / steps /
 optimizer / cell / single point checks, busy / elapsed time / cancel, steps as a
@@ -101,7 +101,11 @@ def finish(page, seconds=120):
 
 
 def model(name):
-    page.model.set_selected([key for key, _ in mlip_task.MODELS].index(name))
+    global page
+    backend = mlip_launcher.backend_of(name)
+    panel.show(backend); pump(.2)
+    page = panel.pages[backend]
+    page.model.set_selected([key for key, _ in page.models].index(name))
 
 
 app = start_app(P4vaspApp())
@@ -109,12 +113,15 @@ window = app.window
 window.set_default_size(1280, 900)
 window.open_paths([str(source)]); wait_loaded(window)
 source_view = window.current_view()
-window.select_section('model')
-panel = window.model_panel
-panel.show('relax'); pump(.4)
-page = panel.relax_page
+panel = window.run_panel
+assert 'relax' not in window.model_panel.buttons
+model('uff')
+assert page.request()[0]['model'] == 'uff'
+assert page.cell.get_parent() is None and page.device.get_parent() is None
+shot(window, 'v2-run-uff.png')
+model('mace-mp-medium')
 assert page.chosen_view() is source_view  # the current tab by default
-assert not page.save_button.get_sensitive() and not page.task_row.get_visible()
+assert not page.save_button.get_sensitive() and not (page.task_choice.get_parent() is not None)
 
 # ---- request checks --------------------------------------------------------------------------
 page.fmax.set_text('x')
@@ -124,14 +131,15 @@ page.cell.set_active(True); page.single.set_active(True)
 assert page.build() is None and '单点' in page.status.get_text()
 page.cell.set_active(False); page.single.set_active(False)
 model('uma-s-1p1'); pump(.1)
-assert page.task_row.get_visible()
+assert (page.task_choice.get_parent() is not None)
+shot(window, 'v2-run-uma.png')
 request = page.request()[0]
 assert request['args'][:4] == ['--model', 'uma-s-1p1', '--task', 'oc20'], request
 print('PASS relax inputs: current tab, fmax / single + cell checks, UMA needs a task')
 
 # ---- relax -----------------------------------------------------------------------------------
 model('emt'); pump(.1)
-assert not page.task_row.get_visible()
+assert not (page.task_choice.get_parent() is not None)
 pages = window.tabs.get_n_pages()
 task = page.build()
 assert task is not None and page.cancel_button.get_sensitive() and not page.build_button.get_sensitive()
@@ -151,7 +159,7 @@ assert '已收敛' in page.summary.get_text() and '不是 VASP' in page.summary.
 assert page.save_button.get_sensitive()
 scratch = Path(page.result['folder'])
 assert scratch.is_dir()
-shot(window, 'v2-model-relax.png')
+shot(window, 'v2-run-relax.png')
 print('PASS relax: busy / cancel buttons, trajectory tab (优化前 / 优化后 / 优化步), dimer moved, summary')
 
 dialog = page.save(); pump(.2)
@@ -188,4 +196,6 @@ if not REAL:
     print('PASS relax: cancel')
 
 assert any(c.label == 'AI 预优化（机器学习力场）' for c in window.search.commands)
-print('V2 modelling AI pre-relaxation: OK')
+next(c for c in window.search.commands if c.label.startswith('UMA ·')).run(); pump(.2)
+assert panel.stack.get_visible_child_name() == 'fairchem'
+print('V2 Run pre-relaxation: OK')

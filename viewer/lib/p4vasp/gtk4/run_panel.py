@@ -1,4 +1,4 @@
-"""Run local VASP from the saved files in one explicitly displayed directory."""
+"""Local calculations on saved VASP inputs or an open structure frame."""
 from pathlib import Path
 import shlex
 from gi.repository import Pango
@@ -16,7 +16,59 @@ def caption():
     return label
 
 
-class RunPanel(Gtk.ScrolledWindow):
+# One page per method keeps unsaved trajectories and method-specific options.
+METHODS = (('vasp', 'VASP'), ('fairchem', 'UMA'), ('mace', 'MACE'), ('uff', 'UFF'), ('emt', 'EMT'))
+
+
+class RunPanel(Gtk.Box):
+    def __init__(self, window):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL)
+        self.window = window
+        self.method = Adw.ComboRow(title=tr('Method'), model=Gtk.StringList.new([label for _, label in METHODS]))
+        choices = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, margin_top=10, margin_start=12, margin_end=12)
+        choices.add_css_class('boxed-list')
+        choices.append(self.method)
+        self.append(choices)
+        self.stack = Gtk.Stack(vexpand=True, hhomogeneous=False, vhomogeneous=False)
+        self.append(self.stack)
+        self.vasp = VaspPage(window)
+        self.stack.add_named(self.vasp, 'vasp')
+        self.pages = {}
+        self.method.connect('notify::selected', self.switch)
+        window.connect('unrealize', self.shutdown)
+
+    def shutdown(self, *_):
+        for page in self.pages.values():
+            page.shutdown()
+
+    def enter(self):
+        if self.method.get_selected() == 0:
+            self.vasp.enter()
+
+    def switch(self, *_):
+        key, _ = METHODS[self.method.get_selected()]
+        if key == 'vasp':
+            self.vasp.enter()
+        elif key not in self.pages:
+            from p4vasp.gtk4.relax_page import RelaxPage
+            self.pages[key] = RelaxPage(self.window, key)
+            self.stack.add_named(self.pages[key], key)
+        self.stack.set_visible_child_name(key)
+
+    def show(self, key):
+        if self.method.get_sensitive():
+            self.method.set_selected([k for k, _ in METHODS].index(key))
+        self.window.select_section('run')
+
+    def register(self, search):
+        for key, label in METHODS:
+            action = tr('Local VASP') if key == 'vasp' else label + ' · ' + tr('Pre-relax')
+            search.add(action, tr('Run'), lambda k=key: self.show(k), label + ' optimization')
+        search.add(tr('AI pre-relax (machine-learning force field)'), tr('Run'),
+                   lambda: self.show('mace'), 'relax mlip machine learning force field 预优化 力场')
+
+
+class VaspPage(Gtk.ScrolledWindow):
     def __init__(self, window):
         super().__init__(hscrollbar_policy=Gtk.PolicyType.NEVER)
         self.window = window
@@ -182,6 +234,7 @@ class RunPanel(Gtk.ScrolledWindow):
 
     def poll(self):
         code = self.session.process.poll()
+        self.window.run_panel.method.set_sensitive(code is not None)
         state = 'PID %d' % self.session.process.pid if code is None else tr('Exit code')+' %d' % code
         self.status.set_text(state+' · '+str(self.session.log))
         if code is None:

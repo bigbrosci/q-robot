@@ -73,6 +73,10 @@ window.open_paths([str(source)]); wait_loaded(window)
 view = window.current_view()
 window.select_section('input'); pump(.4)
 panel = window.input_panel
+models = panel.models_page
+assert models.get_mapped() and 'Cu2O test' in input_panel.text_of(models.preview)
+shot(window, 'v2-input-models.png')
+panel.show('incar'); pump(.35)
 incar = panel.incar_page
 text = lambda: input_panel.text_of(incar.preview)  # noqa: E731
 assert text().startswith('SYSTEM = Cu2O test'), text()
@@ -199,7 +203,12 @@ window.open_structure(structure_ops.parse_poscar('O2\n1.0\n10 0 0\n0 10 0\n0 0 1
                       'O2 气相')
 window.select_section('input'); panel.show('potcar'); pump(.4)
 assert page.species == ['O'] and not page.beside_button.get_sensitive() and page.save_button.get_sensitive()
-window.tabs.set_selected_page(window.tabs.get_page(view)); pump(.3)
+panel.show('models'); pump(.3)
+assert 'O2' in input_panel.text_of(models.preview)
+models.selector.set_selected(models.views.index(view)); pump(.3)
+assert window.current_view() is view
+assert panel.contents()['POSCAR'] == input_panel.text_of(models.preview)
+panel.show('potcar'); pump(.3)
 assert page.species == ['Cu', 'O']
 panel.show('incar'); pump(.3)
 for index in reversed(range(window.tabs.get_n_pages())):

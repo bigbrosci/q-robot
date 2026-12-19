@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Relax or single-point a structure with a machine-learned force field (ASE calculator).
+"""Relax or single-point a structure with a force field (ASE calculator).
 
 Usually started as `p4v relax POSCAR --model mace-mp-medium`; see doc/mlip-relax-zh.md.
 Runs with the Python of the model's own environment (install/install-mlip.sh) and isolated
@@ -8,6 +8,7 @@ Runs with the Python of the model's own environment (install/install-mlip.sh) an
                    mace-mp-medium-mpa-0, mace-mp-medium-omat-0; or mace-file:/path/x.model
   uma-*, esen-*    Meta FAIR Chemistry models (fairchem-core), need --task, e.g.
                    uma-s-1p1 --task oc20; weights are gated on Hugging Face
+  uff              RDKit UFF for one isolated neutral molecule with explicit hydrogens
   emt              ASE EMT test potential (Cu, Ag, Au, Ni, Pd, Pt, Al, H, C, N, O); tests only
 Model energies are not VASP energies: use the result as a starting structure for VASP.
 Selective dynamics (F F F) is kept as fixed atoms. Outputs are never replaced without --force.
@@ -44,10 +45,10 @@ def emit(result=None, error=None, files=(), warnings=()):
 
 
 def backend_of(model):
-    if model == 'emt': return 'emt'
+    if model in ('emt', 'uff'): return model
     if model.startswith('mace-'): return 'mace'
     if model.startswith(FAIRCHEM_PREFIXES): return 'fairchem'
-    raise ValueError(f'Unknown model {model!r}. Use mace-mp-<name>, mace-file:<path>, uma-<name> (with --task) or emt.')
+    raise ValueError(f'Unknown model {model!r}. Use mace-mp-<name>, mace-file:<path>, uma-<name> (with --task) uff or emt.')
 
 
 @contextlib.contextmanager
@@ -122,6 +123,60 @@ def load_calculator(model, task, device):
                       device=device)
 
 
+def uff_calculator(atoms):
+    """Perceive one molecule once, then evaluate its fixed UFF topology in ASE."""
+    import numpy as np
+    from ase.calculators.calculator import Calculator, all_changes
+    from ase.neighborlist import natural_cutoffs, neighbor_list
+    from ase.units import kcal, mol
+    try:
+        import rdkit
+        from rdkit import Chem
+        from rdkit.Chem import AllChem, rdDetermineBonds
+    except ImportError as error:
+        raise RuntimeError('UFF requires RDKit and ASE in the same science environment.') from error
+
+    if len(atoms) < 2 or not np.isfinite(atoms.positions).all():
+        raise ValueError('UFF requires a molecule with finite coordinates.')
+    # The viewer passes a POSCAR even for molecules. Reject bonds across images
+    # before ignoring the artificial molecular box.
+    if atoms.pbc.any() and neighbor_list('S', atoms, natural_cutoffs(atoms, mult=1.3)).any():
+        raise ValueError('UFF requires an isolated molecule without bonds across periodic boundaries.')
+    atoms.pbc = False
+    molecule = Chem.RWMol()
+    conf = Chem.Conformer(len(atoms))
+    for i, atom in enumerate(atoms):
+        molecule.AddAtom(Chem.Atom(int(atom.number)))
+        conf.SetAtomPosition(i, atom.position.tolist())
+    molecule.AddConformer(conf)
+    try:
+        rdDetermineBonds.DetermineBonds(molecule, charge=0)
+        Chem.SanitizeMol(molecule)
+    except (ValueError, RuntimeError) as error:
+        raise ValueError('UFF could not assign bonds. Use one neutral molecule with explicit hydrogens.') from error
+    if len(Chem.GetMolFrags(molecule)) != 1 or any(a.GetNumRadicalElectrons() for a in molecule.GetAtoms()):
+        raise ValueError('UFF requires one connected, closed-shell molecule.')
+    if not AllChem.UFFHasAllMoleculeParams(molecule):
+        raise ValueError('Incomplete UFF parameters for this molecule.')
+    field = AllChem.UFFGetMoleculeForceField(molecule)
+    if field is None:
+        raise ValueError('Could not build the UFF force field.')
+
+    class UFF(Calculator):
+        implemented_properties = ['energy', 'forces']
+
+        def calculate(self, atoms=None, properties=('energy',), system_changes=all_changes):
+            super().calculate(atoms, properties, system_changes)
+            xyz = self.atoms.positions.ravel().tolist()
+            energy = field.CalcEnergy(xyz) * (kcal / mol)
+            forces = -np.asarray(field.CalcGrad(xyz)).reshape(-1, 3) * (kcal / mol)
+            if not np.isfinite(energy) or not np.isfinite(forces).all():
+                raise ValueError('Invalid UFF energy or forces. Check the molecular geometry.')
+            self.results = dict(energy=energy, forces=forces)
+
+    return UFF(), dict(backend='rdkit-uff', backend_version=rdkit.__version__, device='cpu')
+
+
 def movable_fmax(atoms):
     """Largest force on atoms that may move (get_forces zeroes FixAtoms)."""
     import numpy as np
@@ -162,6 +217,8 @@ def parser():
 
 def check_options(args):
     backend = backend_of(args.model)
+    if backend == 'uff' and (args.cell or args.device == 'cuda'):
+        raise ValueError('UFF uses CPU and a fixed cell.')
     if backend == 'fairchem' and args.task is None:
         raise ValueError(f'{args.model} needs --task ({", ".join(FAIRCHEM_TASKS)}); oc20 for slabs with adsorbates, '
                          'omat for bulk, omol for molecules.')
@@ -206,7 +263,10 @@ def run(args, say):
         atoms.info.setdefault('charge', 0)
         atoms.info.setdefault('spin', 1)
     say(f'Loading {args.model}{" ("+args.task+")" if args.task else ""} ...')
-    calc, info = load_calculator(args.model, args.task, args.device)
+    if args.model == 'uff':
+        calc, info = uff_calculator(atoms)
+    else:
+        calc, info = load_calculator(args.model, args.task, args.device)
     atoms.calc = calc
     start = time.time()
     e_initial, f_initial = float(atoms.get_potential_energy()), movable_fmax(atoms)

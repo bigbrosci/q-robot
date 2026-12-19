@@ -1,4 +1,4 @@
-"""建模 (1.x Models applet): 单原子, 分子 here, 体相 and 表面 in `crystal_pages`, 吸附 in `adsorption_page`, NEB in `neb_page`, 预优化 (new) in `relax_page`.
+"""建模 (1.x Models applet): 单原子, 分子 here, 体相 and 表面 in `crystal_pages`, 吸附 in `adsorption_page`, NEB in `neb_page`.
 
 Decisions of 2026-12-13 (user: 按建议): a built structure opens in a new
 document tab marked unsaved (●), so the 结构 group views, edits, measures,
@@ -20,7 +20,7 @@ from p4vasp import structure_ops
 from p4vasp.element_data import NUMBERS, PERIODS, SYMBOLS
 
 PAGES = (('atom', tr('monatomic')), ('molecule', tr('Molecule')), ('bulk', tr('Bulk')), ('surface', tr('surface')),
-         ('adsorption', tr('adsorption')), ('neb', 'NEB'), ('relax', tr('Pre-relax')))
+         ('adsorption', tr('adsorption')), ('neb', 'NEB'))
 LIBRARY_STATUS = {'Ready': tr('Ready'), 'Confirm charge / multiplicity': tr('Please check the charge and multiplicity')}
 
 
@@ -775,9 +775,6 @@ class ModelPanel(Gtk.Box):
         from p4vasp.gtk4.neb_page import NebPage
         self.neb_page = NebPage(window)
         self.stack.add_named(self.neb_page, 'neb')
-        from p4vasp.gtk4.relax_page import RelaxPage
-        self.relax_page = RelaxPage(window)
-        self.stack.add_named(self.relax_page, 'relax')
         switcher = Gtk.Grid(column_spacing=4, row_spacing=4, column_homogeneous=True, margin_top=8,
                             margin_start=12, margin_end=12)
         self.buttons = {}
@@ -786,14 +783,13 @@ class ModelPanel(Gtk.Box):
             button = Gtk.ToggleButton(label=label, group=group)
             group = group or button
             button.connect('toggled', lambda b, n=name: b.get_active() and self.stack.set_visible_child_name(n))
-            switcher.attach(button, index % 4, index//4, 1, 1)
+            switcher.attach(button, index % 3, index//3, 1, 1)
             self.buttons[name] = button
         self.append(switcher)
         self.append(self.stack)
         self.show('atom')
         window.connect('unrealize', lambda *_: [page.shutdown() for page in (self.molecule_page, self.bulk_page,
-                                                                             self.surface_page, self.neb_page,
-                                                                             self.relax_page)])  # stop workers
+                                                                             self.surface_page, self.neb_page)])  # stop workers
 
     def show(self, name):
         self.buttons[name].set_active(True)
@@ -811,5 +807,4 @@ class ModelPanel(Gtk.Box):
         search.add(tr('Materials Project import'), tr('Modeling'), lambda: go('bulk'), 'materials project mp import 导入 数据库')
         search.add(tr('Surface (cut a slab)'), tr('Modeling'), lambda: go('surface'), 'surface slab cleave miller hkl layers vacuum 表面 真空 切面 切表面')
         search.add(tr('Adsorption (place molecules)'), tr('Modeling'), lambda: go('adsorption'), 'adsorption adsorbate site 吸附 吸附位 顶位 桥位 空位')
-        search.add(tr('AI pre-relax (machine-learning force field)'), tr('Modeling'), lambda: go('relax'), 'relax mlip mace uma machine learning force field 预优化 力场')
         search.add(tr('NEB (interpolate images)'), tr('Modeling'), lambda: go('neb'), 'neb idpp interpolation images transition 过渡态 插值 中间像')

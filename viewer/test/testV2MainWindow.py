@@ -117,7 +117,7 @@ shot(window, 'v2-structure.png')
 from unittest.mock import patch
 from p4vasp.gtk4.input_panel import text_of
 window.select_section('run'); pump(.4)
-run = window.run_panel
+run = window.run_panel.vasp
 assert run.folder == calc and run.get_mapped()
 assert not run.start.get_sensitive() and 'POTCAR' in run.check.get_text()
 for name, text in [('INCAR', 'ENCUT = 400\nKSPACING = 0.2'), ('POTCAR', 'TITEL = Cu\nprivate')]:

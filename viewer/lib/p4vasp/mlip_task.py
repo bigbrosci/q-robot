@@ -22,7 +22,7 @@ except ImportError:  # run as a script by the model's Python with -I (trajectory
 
 MODELS = (('mace-mp-medium', tr('MACE-MP medium (default)')), ('mace-mp-small', tr('MACE-MP small (faster)')),
           ('mace-mp-medium-mpa-0', 'MACE-MP medium MPA-0'), ('mace-mp-medium-omat-0', 'MACE-MP medium OMAT-0'),
-          ('uma-s-1p1', tr('UMA s-1p1 (Meta, license required)')), ('emt', tr('EMT (ASE test potential, for testing only)')))
+          ('uma-s-1p1', tr('UMA s-1p1 (Meta, license required)')), ('uff', 'UFF (RDKit)'), ('emt', tr('EMT (ASE test potential, for testing only)')))
 TASKS = (('oc20', tr('oc20 surface + adsorbate')), ('omat', tr('omat bulk')), ('omol', tr('omol molecule')), ('odac', 'odac MOF'),
          ('omc', tr('omc molecular crystal')))
 OPTIMIZERS = ('BFGS', 'LBFGS', 'FIRE')
@@ -54,6 +54,8 @@ def options(model, task=None, fmax='0.05', steps='500', optimizer='BFGS', cell=F
         raise ValueError(tr('The maximum number of steps must be an integer.')) from None
     if steps < 0:
         raise ValueError(tr('The maximum number of steps cannot be negative.'))
+    if backend == 'uff' and (cell or device == 'cuda'):
+        raise ValueError('UFF uses CPU and a fixed cell.')
     if single and cell:
         raise ValueError(tr('A single-point calculation cannot also relax the cell.'))
     if optimizer not in OPTIMIZERS or device not in DEVICES:
@@ -134,6 +136,9 @@ class RelaxTask:
             backend = self.request['backend']
             command = [self.python, '-I', str(relax_script())] if self.python else relax_command(backend)
             if command is None:
+                if backend == 'uff':
+                    from p4vasp.mlip_launcher import missing_message
+                    raise RuntimeError(missing_message(backend))
                 if bundled_worker() is not None:
                     raise RuntimeError(tr('MACE and UMA need PyTorch, which the Windows package does not include; '
                                           'use EMT here, or run p4vasp from source.'))

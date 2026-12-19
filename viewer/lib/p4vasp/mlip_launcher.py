@@ -30,7 +30,7 @@ def model_of(args):
 
 
 def backend_of(model):
-    if model == 'emt': return 'emt'
+    if model in ('emt', 'uff'): return model
     if model.startswith('mace-'): return 'mace'
     if model.startswith(FAIRCHEM_PREFIXES): return 'fairchem'
     return None  # mlip_relax.py reports the unknown model
@@ -48,6 +48,8 @@ def venv_python(folder):
 def find_python(backend):
     """Python for a back end; None when its environment is not installed."""
     from p4vasp.model_worker import scientific_python
+    if backend == 'uff':
+        return scientific_python('smiles') or scientific_python('ase')
     if backend in ENVIRONMENTS:
         variable, folder = ENVIRONMENTS[backend]
         return os.environ.get(variable) or venv_python(folder)
@@ -83,6 +85,8 @@ def frames_command(command):
 
 def missing_message(backend):
     from p4vasp.model_worker import bundled_worker
+    if backend == 'uff':
+        return 'UFF requires ASE and RDKit. Set QROBOT_SCIENCE_PYTHON to the Python with both packages.'
     name = backend or 'mace'
     if bundled_worker() is not None:
         return NO_TORCH

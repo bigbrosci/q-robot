@@ -228,6 +228,7 @@ class MainWindow(Adw.ApplicationWindow):
         s.add(tr('POSCAR text'), tr('Structure · Edit'), lambda: (self.show_struct_page('edit'), self.edit_panel.atom_stack.set_visible_child_name('text')), 'poscar text 文本')
         self.model_panel.register(s)
         self.input_panel.register(s)
+        self.run_panel.register(s)
         self.analysis_panel.register(s)
         s.add(tr('Settings'), tr('Settings'), lambda: self.show_settings('general'), 'settings preferences 主题 强调色 球大小 potcar materials project key')
         s.add(tr('Element colors and radii'), tr('Settings'), lambda: self.show_settings('elements'), 'elements color radius 元素 颜色 半径 magmom potcar')

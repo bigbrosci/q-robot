@@ -65,6 +65,8 @@ jobs:
         PYTHONPATH=viewer/lib /usr/bin/python3 viewer/test/testVaspRun.py
         timeout 120s xvfb-run -a -s "-screen 0 1440x1000x24" /usr/bin/python3 viewer/test/testV2MainWindow.py "$RUNNER_TEMP/screens" 2>&1 | tee "$RUNNER_TEMP/window.log"
         grep -F 'V2 main window: OK' "$RUNNER_TEMP/window.log"
+        timeout 120s xvfb-run -a /usr/bin/python3 viewer/test/testV2Relax.py "$RUNNER_TEMP/screens"
+        timeout 120s xvfb-run -a /usr/bin/python3 viewer/test/testV2Input.py "$RUNNER_TEMP/screens"
         timeout 90s xvfb-run -a /usr/bin/python3 viewer/test/testV2Update.py
         timeout 120s xvfb-run -a /usr/bin/python3 viewer/test/testV2Help.py "$RUNNER_TEMP/screens"
         timeout 120s xvfb-run -a /usr/bin/python3 viewer/test/testV2Language.py 2>&1 | tee "$RUNNER_TEMP/language.log"
@@ -88,4 +90,5 @@ jobs:
           ${{ runner.temp }}/screens/v2-structure.png
           ${{ runner.temp }}/screens/v2-community.png
           ${{ runner.temp }}/screens/v2-tutorial.png
-          ${{ runner.temp }}/screens/v2-run.png
+          ${{ runner.temp }}/screens/v2-run*.png
+          ${{ runner.temp }}/screens/v2-input-models.png

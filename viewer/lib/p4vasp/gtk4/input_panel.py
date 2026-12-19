@@ -15,7 +15,7 @@ from p4vasp.i18n import enumeration, punct, tr
 from p4vasp.gtk4 import Adw, Gio, GLib, Gtk
 from p4vasp.gtk4.model_panel import ModelPage, caption, short_error
 
-PAGES = (('incar', 'INCAR'), ('kpoints', 'KPOINTS'), ('potcar', 'POTCAR'))
+PAGES = (('models', tr('Models')), ('incar', 'INCAR'), ('kpoints', 'KPOINTS'), ('potcar', 'POTCAR'))
 # Mutually exclusive presets and Q-robot's Frequency / NCORE exclusion (1.x IncarApplet).
 EXCLUSIVE = ({'PBE', 'RPBE', 'R2SCAN', 'HSE06'}, {'Gas', 'Bulk', 'Slab'}, {'D3-0', 'D3-BJ', 'D4'},
              {'Opt', 'Single', 'TSopt', 'NEB', 'Dimer', 'MD', 'Frequency'}, {'Frequency', 'NCORE'})
@@ -81,6 +81,50 @@ class InputPage(ModelPage):
     def copy(self, text, what):
         self.get_clipboard().set(text)
         self.window.toast(tr('Copied %s') % what)
+
+
+def frame_poscar(window, view):
+    from io import StringIO
+    stream = StringIO()
+    window.frame_structure(view).write(stream, newformat=1)
+    return stream.getvalue()
+
+
+class ModelsPage(InputPage):
+    """Keep all four input pages on the same structure and displayed frame."""
+    title = tr('Models')
+
+    def __init__(self, window):
+        super().__init__(window)
+        self.views = []
+        self.selector = Gtk.DropDown()
+        self.selection_handler = self.selector.connect('notify::selected', self.select)
+        self.box.append(self.selector)
+        self.box.append(self.source)
+        self.heading('POSCAR')
+        self.preview, scroll = text_view(False, 300)
+        scroll.set_vexpand(True)
+        self.box.append(scroll)
+        window.tabs.connect('notify::n-pages', lambda *_: self.get_mapped() and self.refresh())
+
+    def select(self, selector, *_):
+        index = selector.get_selected()
+        if index < len(self.views):
+            self.window.tabs.set_selected_page(self.window.tabs.get_page(self.views[index]))
+
+    def refresh(self):
+        current = self.window.current_view()
+        self.views = self.window.structure_views()
+        titles = [self.window.tabs.get_page(view).get_title() for view in self.views]
+        with self.selector.handler_block(self.selection_handler):
+            if titles != getattr(self, 'titles', None) or self.selector.get_model() is None:
+                self.titles = titles
+                self.selector.set_model(Gtk.StringList.new(titles))
+            self.selector.set_selected(self.views.index(current) if current in self.views else Gtk.INVALID_LIST_POSITION)
+        self.selector.set_sensitive(bool(titles))
+        self.source.set_text(tr('Creates a folder: POSCAR of the current frame of the current tab, plus the checked INCAR, KPOINTS and POTCAR')
+                             if current else tr('Open or create a structure tab first, then choose it.'))
+        self.preview.get_buffer().set_text(frame_poscar(self.window, current) if current else '')
 
 
 class IncarPage(InputPage):
@@ -636,12 +680,14 @@ class KpointsPage(InputPage):
 
 
 class InputPanel(Gtk.Box):
-    """输入文件 section: INCAR / KPOINTS / POTCAR buttons over the pages."""
+    """输入文件 section: Models / INCAR / KPOINTS / POTCAR buttons over the pages."""
 
     def __init__(self, window):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.window = window
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, vexpand=True)
+        self.models_page = ModelsPage(window)
+        self.stack.add_named(self.models_page, 'models')
         self.incar_page = IncarPage(window)
         self.potcar_page = PotcarPage(window)
         self.stack.add_named(self.incar_page, 'incar')
@@ -672,7 +718,7 @@ class InputPanel(Gtk.Box):
         self.folder_button.connect('clicked', lambda *_: self.generate())
         bar.append(self.folder_button)
         self.append(bar)
-        self.show('incar')
+        self.show('models')
 
     def show(self, name):
         self.buttons[name].set_active(True)
@@ -686,13 +732,10 @@ class InputPanel(Gtk.Box):
 
     def contents(self):
         """Files of the folder; raises ValueError naming the page to fix."""
-        from io import StringIO
         view = self.window.current_view()
         if view is None or getattr(view, 'document', None) is None:
             raise ValueError(tr('Open or create a structure tab first.'))
-        stream = StringIO()
-        self.window.frame_structure(view).write(stream, newformat=1)
-        contents = {'POSCAR': stream.getvalue()}
+        contents = {'POSCAR': frame_poscar(self.window, view)}
         if self.include['INCAR'].get_active():
             text = self.incar_page.refresh()
             if text is None:
@@ -748,6 +791,7 @@ class InputPanel(Gtk.Box):
         def go(name):
             self.window.select_section('input')
             self.show(name)
+        search.add(tr('Models') + ' · POSCAR', tr('Input files'), lambda: go('models'), 'structure model preview')
         search.add(tr('INCAR builder'), tr('Input files'), lambda: go('incar'), 'incar preset 预设 参数 functional 泛函')
         search.add(tr('POTCAR builder'), tr('Input files'), lambda: go('potcar'), 'potcar pseudopotential paw 赝势 势')
         search.add(tr('KPOINTS builder'), tr('Input files'), lambda: go('kpoints'), 'kpoints k 点 网格 monkhorst gamma kspacing 间距')

@@ -1,4 +1,4 @@
-"""建模 · 预优化: relax a tab's structure with a machine-learned force field (`p4v relax`).
+"""Run · Pre-relax a tab's structure with a force field.
 
 New in V2 (1.x has only the command line). The structure shown in the chosen tab is
 relaxed in the background by bin/mlip_relax.py with the model's own environment
@@ -18,20 +18,28 @@ from p4vasp.gtk4.model_panel import InputFolderDialog, caption, short_error
 from p4vasp.mlip_task import DEVICES, MODELS, OPTIMIZERS, TASKS
 
 MISSING = re.compile(r'install-mlip|no (mace|fairchem) installation|environment', re.I)
-BACKENDS = {'mace': 'MACE', 'fairchem': 'FAIR Chemistry', 'emt': 'ASE'}
+BACKENDS = {'mace': 'MACE', 'fairchem': 'FAIR Chemistry', 'emt': 'ASE', 'uff': 'RDKit'}
 
 
 class RelaxPage(WorkerPage):
     """预优化: source tab, model, optimizer settings; 开始 runs p4v relax; trajectory tab; save folder."""
-    title = tr('AI pre-relax')
+    title = tr('Pre-relax')
     missing = MISSING
 
-    def __init__(self, window):
+    def __init__(self, window, backend):
+        from p4vasp.mlip_launcher import backend_of
+        self.backend = backend
+        self.models = [(key, label) for key, label in MODELS if backend_of(key) == backend]
         super().__init__(window)
         self._syncing = False
         self.views = []
         self.timer = None
-        self.box.append(caption(tr('Quickly pre-relax a structure on this computer with a machine-learning force field (MACE, Meta UMA) to get a starting structure for VASP. Force-field energies are not VASP energies; only the relaxed structure is used, and VASP has the final word.')))
+        if backend == 'uff':
+            self.box.append(caption(tr('One isolated neutral molecule with explicit hydrogens. Bonds are inferred from coordinates.')))
+        elif backend == 'emt':
+            self.box.append(caption(self.models[0][1]))
+        else:
+            self.box.append(caption(tr('Force-field energies are not VASP energies; use only the relaxed structure.')))
 
         self.heading(tr('Structure'))
         self.source = Gtk.DropDown.new_from_strings([])
@@ -39,17 +47,24 @@ class RelaxPage(WorkerPage):
         self.box.append(self.source)
         self.box.append(caption(tr('Uses the frame currently shown in this tab; atoms fixed in the POSCAR (F F F) stay in place.')))
 
-        self.heading(tr('Force field'))
-        group = self.boxed()
-        self.model = dropdown([label for _, label in MODELS])
-        self.model.connect('notify::selected', lambda *_: self.model_changed())
-        self.row(group, tr('Model'), self.model, subtitle=tr('The model is downloaded automatically on first use'))
+        self.model = dropdown([label for _, label in self.models])
+        self.model.connect('notify::selected', lambda *_: self.changed())
         self.task_choice = dropdown([label for _, label in TASKS])
         self.task_choice.connect('notify::selected', lambda *_: self.changed())
-        self.task_row = self.row(group, tr('Task'), self.task_choice, subtitle=tr('Required for UMA: oc20 for surfaces + adsorbates, omat for bulk'))
         self.device = dropdown([tr('Auto'), 'CPU', tr('CUDA (NVIDIA GPU)')])
         self.device.connect('notify::selected', lambda *_: self.changed())
-        self.row(group, tr('Device'), self.device)
+        if backend in ('mace', 'fairchem'):
+            self.heading(tr('Force field'))
+            group = self.boxed()
+            if len(self.models) > 1:
+                self.row(group, tr('Model'), self.model, subtitle=tr('The model is downloaded automatically on first use'))
+            else:
+                self.row(group, self.models[0][1], subtitle=tr('The model is downloaded automatically on first use'))
+            if backend == 'fairchem':
+                self.row(group, tr('Task'), self.task_choice, subtitle=tr('Required for UMA: oc20 for surfaces + adsorbates, omat for bulk'))
+            self.row(group, tr('Device'), self.device)
+        else:
+            self.device.set_selected(1)
 
         self.heading(tr('Optimization'))
         group = self.boxed()
@@ -60,7 +75,8 @@ class RelaxPage(WorkerPage):
         self.optimizer = dropdown(OPTIMIZERS)
         self.row(group, tr('Optimizer'), self.optimizer)
         self.cell = Gtk.Switch()
-        self.row(group, tr('Also relax the cell'), self.cell, subtitle=tr('For bulk only (FrechetCellFilter)'))
+        if backend != 'uff':
+            self.row(group, tr('Also relax the cell'), self.cell, subtitle=tr('For bulk only (FrechetCellFilter)'))
         self.single = Gtk.Switch()
         self.row(group, tr('Single point only'), self.single, subtitle=tr('Gives only the energy and maximum force; no optimization, no new tab'))
         for widget in (self.fmax, self.steps):
@@ -83,7 +99,6 @@ class RelaxPage(WorkerPage):
         self.open_button.set_label(tr('Open the trajectory tab again'))
         window.tabs.connect('notify::n-pages', lambda *_: self.refresh_tabs())
         self.connect('map', lambda *_: self.refresh_tabs())
-        self.model_changed()
         self.set_busy(False)
 
     # ---- inputs ------------------------------------------------------------------------
@@ -113,11 +128,6 @@ class RelaxPage(WorkerPage):
         index = self.source.get_selected()
         return self.views[index] if index < len(self.views) else None
 
-    def model_changed(self):
-        from p4vasp.mlip_launcher import backend_of
-        self.task_row.set_visible(backend_of(MODELS[self.model.get_selected()][0]) == 'fairchem')
-        self.changed()
-
     def changed(self):
         if hasattr(self, 'summary'):
             self.clear_result(tr('Please pre-relax again.'))
@@ -127,7 +137,7 @@ class RelaxPage(WorkerPage):
         view = self.chosen_view()
         if view is None:
             raise ValueError(tr('Open or create a structure tab first, then choose it.'))
-        request = options(MODELS[self.model.get_selected()][0], TASKS[self.task_choice.get_selected()][0],
+        request = options(self.models[self.model.get_selected()][0], TASKS[self.task_choice.get_selected()][0],
                           self.fmax.get_text(), self.steps.get_text(), OPTIMIZERS[self.optimizer.get_selected()],
                           self.cell.get_active(), self.single.get_active(), DEVICES[self.device.get_selected()])
         stream = StringIO()
@@ -136,6 +146,7 @@ class RelaxPage(WorkerPage):
 
     # ---- worker ------------------------------------------------------------------------
     def set_busy(self, busy):
+        self.window.run_panel.method.set_sensitive(not busy)
         self.build_button.set_sensitive(not busy)
         self.cancel_button.set_sensitive(busy)
         has_tab = self.result is not None and not self.result.get('mode', '').startswith('single')
@@ -152,7 +163,10 @@ class RelaxPage(WorkerPage):
             self.set_status(str(error), error=True)
             return None
         self.dependency = BACKENDS[request['backend']]
-        self.install_script, self.install_args = 'install-mlip.sh', '%s --cpu' % install_target(request['backend'])
+        if self.backend in ('uff', 'emt'):
+            self.install_script, self.install_args = 'install-science.sh', ''
+        else:
+            self.install_script, self.install_args = 'install-mlip.sh', '%s --cpu' % install_target(request['backend'])
         self.source_title = view.document['title']
         self.source_folder = self.window._folder(view.document) if view.document['path'] else None
         if self.result is not None:
@@ -169,6 +183,8 @@ class RelaxPage(WorkerPage):
         if self.task is None:
             self.timer = None
             return GLib.SOURCE_REMOVE
+        if self.backend in ('uff', 'emt'):
+            return GLib.SOURCE_CONTINUE
         self.set_status(tr('%s %d s elapsed; the first run downloads the model first.') % (text, time.monotonic()-self.started))
         return GLib.SOURCE_CONTINUE
 
