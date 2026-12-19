@@ -1,4 +1,18 @@
 # Q-Robot Project Memory
+## Local licensing pilot - 2026-12-19
+
+- User chose loopback only and a server check on each Professional launch.
+  licensing/ stores hashes, assigns up to three installation tokens, and
+  supports release and revocation. viewer/lib/p4vasp/pilot.py and GTK4
+  app, window, community and settings implement opt-in activation. Updated
+  Chinese strings, CI, README, docs, handoff and test fixtures.
+- Local pytest 148 passed including concurrent allocation. macOS demo startup,
+  English and Chinese testV2Pilot and testV2Community passed. Existing Vector
+  teardown errors after Community test. No Windows, Linux, hosted service
+  or cluster tests. No production secrets. Existing sessions remain open.
+- Next run `python -m licensing demo` or follow docs/licensing.md for repeated
+  launches. Pilot only, no public deployment or commercial access enforcement.
+
 ## Community desktop preview - 2026-12-19
 
 - bin/q-robot and viewer/lib/p4vasp/qrobot_version.py report v1.0.0.

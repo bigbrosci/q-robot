@@ -55,11 +55,27 @@ class GeneralPage(Adw.PreferencesPage):
         self._loading = False
         self._sphere_timer = 0
 
-        if getattr(owner.window, 'community', False):
+        window = owner.window
+        if getattr(window, 'community', False) or getattr(window, 'pilot', None):
             from p4vasp.qrobot_version import VERSION
+            from p4vasp.gtk4 import community
             edition = Adw.PreferencesGroup(title='Q-Robot')
-            edition.add(Adw.ActionRow(title=tr('Community Edition') + ' · v' + VERSION,
-                                      subtitle=tr('License activation is coming soon. Contact Support for updates.')))
+            if window.grant:
+                title = 'Q-Robot Professional'
+                note = tr('License %d · Seat %d') % (window.grant['license'], window.grant['seat'])
+            else:
+                title = tr('Community Edition')
+                note = (tr('Local pilot only. Use a test key. The server must be available at each launch.')
+                        if window.pilot else tr('License activation is coming soon. Contact Support for updates.'))
+            row = Adw.ActionRow(title=title + ' · v' + VERSION, subtitle=note)
+            if window.grant:
+                self.release = Gtk.Button(label=tr('Release seat'), valign=Gtk.Align.CENTER)
+                def release(_):
+                    owner.close()
+                    community.request_license(window, 'release')
+                self.release.connect('clicked', release)
+                row.add_suffix(self.release)
+            edition.add(row)
             self.add(edition)
 
         group = Adw.PreferencesGroup(title=tr('Appearance'))

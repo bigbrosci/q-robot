@@ -1,4 +1,10 @@
 # p4vasp maintenance memory
+## 2026-12-19 · Opt-in online pilot
+
+The GTK4 pilot uses a loopback check per launch and enables the five panels
+after activation. testV2Pilot.py passed on macOS. See docs/licensing.md in
+the repository root for demo and persistent test instructions.
+
 ## 2026-12-19 · Community preview
 
 Default GTK4 navigation opens five Professional previews without loading

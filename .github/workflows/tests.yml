@@ -24,7 +24,7 @@ jobs:
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
-        pip install pytest numpy scipy ase matplotlib pandas lxml
+        pip install "cryptography>=41" pytest numpy scipy ase matplotlib pandas lxml
 
     - name: Run tests
       run: python -m pytest -q tests
@@ -38,7 +38,7 @@ jobs:
       run: |
         sudo apt-get update
         sudo apt-get install -y libgtk-4-bin fonts-noto-cjk python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1 \
-          python3-numpy python3-opengl python3-pytest python3-dev python3-venv swig xvfb xauth
+          python3-cryptography python3-numpy python3-opengl python3-pytest python3-dev python3-venv swig xvfb xauth
     - name: Check PNG rendering and GTK4 startup
       env:
         QROBOT_VIEWER_PYTHON: /usr/bin/python3
@@ -63,6 +63,7 @@ jobs:
       run: |
         set -o pipefail
         PYTHONPATH=viewer/lib /usr/bin/python3 viewer/test/testVaspRun.py
+        timeout 90s xvfb-run -a /usr/bin/python3 viewer/test/testV2Pilot.py | grep -F "License pilot: OK"
         timeout 90s xvfb-run -a /usr/bin/python3 viewer/test/testV2Community.py "$RUNNER_TEMP/screens" | grep -F "Community navigation: OK"
         timeout 120s xvfb-run -a -s "-screen 0 1440x1000x24" /usr/bin/python3 viewer/test/testV2MainWindow.py "$RUNNER_TEMP/screens" 2>&1 | tee "$RUNNER_TEMP/window.log"
         grep -F 'V2 main window: OK' "$RUNNER_TEMP/window.log"

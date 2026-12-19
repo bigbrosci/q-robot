@@ -32,3 +32,9 @@ PSCTR
 # Local log from the nightly auto-update (git pull) job
 .update-log.txt
 .POTCAR-*
+
+# Private pilot licensing state
+.qrobot-pilot-issuer/
+.qrobot-pilot-client/
+issuer.key
+licenses.sqlite3*

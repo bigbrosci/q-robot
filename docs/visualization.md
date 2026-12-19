@@ -53,7 +53,7 @@ The source files are left unchanged.
 
 In v1.0.0 Community Edition, the five locked sidebar entries open previews.
 Cancel returns to your current document. Support opens the contact page.
-Activation and device registration are unavailable. The following workflow
+Activation requires the opt-in [local test server](licensing.md). The following workflow
 through NEB results documents the earlier full viewer for reference.
 
 ### From a geometric model to a calculation

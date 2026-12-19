@@ -95,7 +95,16 @@ class P4vaspApp(Adw.Application):
     """One window per launch for now (NON_UNIQUE: no D-Bus needed in tests)."""
 
     def __init__(self, paths=(), *, community=True):
-        self.community = community
+        from p4vasp import pilot
+        self.pilot = pilot.configured() if community else None
+        self.grant = None
+        self.license_error = None
+        if self.pilot:
+            try:
+                self.grant = self.pilot.request('check')
+            except pilot.LicenseError as error:
+                self.license_error = str(error)
+        self.community = community and self.grant is None
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.NON_UNIQUE)
         self.paths = list(paths)
         quit_action = Gio.SimpleAction.new('quit', None)

@@ -50,6 +50,8 @@ class MainWindow(Adw.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title=TITLE, default_width=1280, default_height=800)
         self.community = app.community
+        self.pilot = app.pilot
+        self.grant = app.grant
         self.loading = 0
         self._actions()
 
@@ -92,6 +94,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.tabs.connect('close-page', self._close_page)
         self.tab_bar = Adw.TabBar(view=self.tabs, autohide=False)
         self.welcome = community.WelcomeView()
+        self.welcome.professional = bool(self.grant)
         self.documents_area = Gtk.Stack(hexpand=True, vexpand=True)
         self.empty = Adw.StatusPage(title=tr('No structure open'),
                                     description=tr('Click “Open” or drag a file into the window'),
@@ -103,6 +106,7 @@ class MainWindow(Adw.ApplicationWindow):
         # Sections and their panel.
         self.sections = Gtk.ListBox(selection_mode=Gtk.SelectionMode.BROWSE, width_request=150)
         self.sections.add_css_class('navigation-sidebar')
+        self.locks = []
         self.active_section = 'welcome'
         self.section_rows = {}
         for name, label, icon in SECTIONS:
@@ -113,6 +117,7 @@ class MainWindow(Adw.ApplicationWindow):
             if self.community and name in community.PREVIEWS:
                 box.append(Gtk.Image(icon_name='changes-prevent-symbolic', hexpand=True,
                                      halign=Gtk.Align.END, tooltip_text='Q-Robot Professional'))
+                self.locks.append(box.get_last_child())
             row.set_child(box)
             row.section = name
             self.sections.append(row)
@@ -120,24 +125,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.panel = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, width_request=300)
         self.panel.add_named(self._structure_panel(), 'struct')
         if not self.community:
-            from p4vasp.gtk4.model_panel import ModelPanel
-            from p4vasp.gtk4.input_panel import InputPanel
-            from p4vasp.gtk4.analysis_panel import AnalysisPanel
-            self.model_panel = ModelPanel(self)
-            self.model_prepare = self.prepare_button()
-            self.model_panel.append(self.model_prepare)
-            self.panel.add_named(self.model_panel, 'model')
-            self.input_panel = InputPanel(self)
-            self.panel.add_named(self.input_panel, 'input')
-            from p4vasp.gtk4.run_panel import RunPanel
-            self.run_panel = RunPanel(self)
-            self.panel.add_named(self.run_panel, 'run')
-            self.analysis_panel = AnalysisPanel(self)
-            self.panel.add_named(self.analysis_panel, 'analysis')
-            from p4vasp.gtk4.ai_panel import AiPanel
-            self.ai_panel = AiPanel(self)
-            self.ai_summary_button = self.ai_panel.summary_button
-            self.panel.add_named(self.ai_panel, 'ai')
+            self._professional_panels()
         body = Gtk.Box()
         body.append(self.sections)
         body.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
@@ -174,6 +162,8 @@ class MainWindow(Adw.ApplicationWindow):
         self._commands()
         self.update_recent()
         self.select_section('welcome')
+        if app.license_error and app.license_error != 'inactive':
+            self.toast(community.license_message(app.license_error))
         self.set_status(tr('Ready. Open POSCAR, CONTCAR, vasprun.xml, OUTCAR or XDATCAR, or drag a folder into the window.'))
         self.refresh_panel()
 
@@ -207,6 +197,46 @@ class MainWindow(Adw.ApplicationWindow):
         add('export-trajectory', self.export_trajectory)
         add('struct-page', self.show_struct_page, 's')
 
+    def _professional_panels(self):
+        from p4vasp.gtk4.model_panel import ModelPanel
+        from p4vasp.gtk4.input_panel import InputPanel
+        from p4vasp.gtk4.analysis_panel import AnalysisPanel
+        self.model_panel = ModelPanel(self)
+        self.model_prepare = self.prepare_button()
+        self.model_panel.append(self.model_prepare)
+        self.panel.add_named(self.model_panel, 'model')
+        self.input_panel = InputPanel(self)
+        self.panel.add_named(self.input_panel, 'input')
+        from p4vasp.gtk4.run_panel import RunPanel
+        self.run_panel = RunPanel(self)
+        self.panel.add_named(self.run_panel, 'run')
+        self.analysis_panel = AnalysisPanel(self)
+        self.panel.add_named(self.analysis_panel, 'analysis')
+        from p4vasp.gtk4.ai_panel import AiPanel
+        self.ai_panel = AiPanel(self)
+        self.ai_summary_button = self.ai_panel.summary_button
+        self.panel.add_named(self.ai_panel, 'ai')
+
+    def _professional_commands(self, s):
+        self.model_panel.register(s)
+        self.input_panel.register(s)
+        self.run_panel.register(s)
+        self.analysis_panel.register(s)
+
+    def enable_professional(self, grant, section):
+        if not self.community:
+            return
+        self._professional_panels()
+        self._professional_commands(self.search)
+        self.grant = grant
+        self.community = False
+        self.welcome.professional = True
+        self.welcome.queue_draw()
+        for lock in self.locks:
+            lock.set_visible(False)
+        self.refresh_panel()
+        self.select_section(section)
+
     def _commands(self):
         s = self.search
         s.add(tr('Open file…'), tr('File'), self.choose_files, 'open poscar contcar vasprun outcar xdatcar')
@@ -238,10 +268,7 @@ class MainWindow(Adw.ApplicationWindow):
         s.add(tr('Move / copy atoms'), tr('Structure · Move'), lambda: self.show_struct_page('move'), 'move copy translate 移动 复制 平移')
         s.add(tr('POSCAR text'), tr('Structure · Edit'), lambda: (self.show_struct_page('edit'), self.edit_panel.atom_stack.set_visible_child_name('text')), 'poscar text 文本')
         if not self.community:
-            self.model_panel.register(s)
-            self.input_panel.register(s)
-            self.run_panel.register(s)
-            self.analysis_panel.register(s)
+            self._professional_commands(s)
         s.add(tr('Settings'), tr('Settings'), lambda: self.show_settings('general'), 'settings preferences 主题 强调色 球大小 potcar materials project key')
         s.add(tr('Element colors and radii'), tr('Settings'), lambda: self.show_settings('elements'), 'elements color radius 元素 颜色 半径 magmom potcar')
         s.add(tr('Reload current file'), tr('File'), lambda: self.reload_document(), 'reload refresh f5 刷新 重新读')

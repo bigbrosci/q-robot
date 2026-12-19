@@ -18,21 +18,71 @@ PREVIEWS = {
 }
 
 
+def license_message(code):
+    return {
+        'limit': tr('All three seats are in use. Release one before activating here.'),
+        'offline': tr('Local license server unavailable. Start it and reopen Q-Robot.'),
+        'configuration': tr('Check the pilot verification file and local permissions.'),
+        'dependency': tr('Install cryptography in the viewer environment.'),
+        'untrusted': tr('Could not verify the license server response.'),
+        'inactive': tr('This installation is inactive.'),
+    }.get(code, tr('License key invalid or revoked.'))
+
+
+def request_license(window, action, key=None, section=None):
+    import threading
+    from p4vasp.pilot import LicenseError
+
+    def finish(grant, error):
+        window.license_busy = False
+        if error:
+            window.toast(license_message(error))
+        elif action == 'activate':
+            window.enable_professional(grant, section)
+        else:
+            window.grant = None
+            window.toast(tr('Seat released. Reopen Q-Robot to return to Community.'))
+        return False
+
+    def worker():
+        try:
+            grant = window.pilot.request(action, key)
+        except LicenseError as error:
+            GLib.idle_add(finish, None, str(error))
+        else:
+            GLib.idle_add(finish, grant, None)
+
+    if not getattr(window, 'license_busy', False):
+        window.license_busy = True
+        threading.Thread(target=worker, daemon=True).start()
+
+
 def upgrade_dialog(window, section):
     name, description = PREVIEWS[section]
+    enabled = window.pilot is not None and not getattr(window, 'license_busy', False)
+    note = (tr('Local pilot only. Use a test key. The server must be available at each launch.')
+            if window.pilot else tr('License activation is coming soon. Contact Support for updates.'))
     dialog = Adw.AlertDialog(heading='Q-Robot Professional',
-                             body=name + '\n' + description + '\n\n' +
-                             tr('License activation is coming soon. Contact Support for updates.'))
-    dialog.key = Gtk.PasswordEntry(placeholder_text=tr('License key'), sensitive=False)
+                             body=name + '\n' + description + '\n\n' + note)
+    dialog.key = Gtk.PasswordEntry(placeholder_text=tr('License key'), sensitive=enabled)
     dialog.set_extra_child(dialog.key)
     dialog.add_response('cancel', tr('Cancel'))
     dialog.add_response('support', tr('Support'))
     dialog.add_response('activate', tr('Activate'))
     dialog.set_response_enabled('activate', False)
-    dialog.set_response_appearance('support', Adw.ResponseAppearance.SUGGESTED)
+    dialog.key.connect('changed', lambda field: dialog.set_response_enabled(
+        'activate', enabled and bool(field.get_text().strip())))
+    dialog.set_response_appearance('activate' if enabled else 'support', Adw.ResponseAppearance.SUGGESTED)
     dialog.set_close_response('cancel')
-    dialog.connect('response', lambda _, response: window.select_section('support')
-                   if response == 'support' else None)
+
+    def respond(_, response):
+        key = dialog.key.get_text().strip()
+        dialog.key.set_text('')
+        if response == 'support':
+            window.select_section('support')
+        elif response == 'activate' and enabled and key:
+            request_license(window, 'activate', key, section)
+    dialog.connect('response', respond)
     return dialog
 
 
@@ -51,6 +101,7 @@ class WelcomeView(Gtk.DrawingArea):
 
     def __init__(self):
         super().__init__(hexpand=True, vexpand=True)
+        self.professional = False
         self.quote = daily_quote()
         data.load_chinese_font()
         self.logo_box = None
@@ -67,7 +118,7 @@ class WelcomeView(Gtk.DrawingArea):
 
     def _draw(self, area, cr, width, height):
         self.logo_box = draw_welcome(self, cr, *self.quote, hint=HINT,
-                                     subtitle_text=tr('Community Edition') + ' · v' + VERSION,
+                                     subtitle_text=('Q-Robot Professional' if self.professional else tr('Community Edition')) + ' · v' + VERSION,
                                      quote_mark=suggestions.marked('english_quotes'))
 
     def mark_tooltip(self, x, y):

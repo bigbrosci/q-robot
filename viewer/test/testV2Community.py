@@ -1,5 +1,6 @@
 """Check Community navigation without a license server or customer data."""
 import gc
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -15,6 +16,7 @@ folder = Path(tmp.name)
 documents.recent_file = lambda: folder / 'recent.json'
 (folder / 'POSCAR').write_text('Cu\n1\n3 0 0\n0 3 0\n0 0 3\nCu\n1\nDirect\n0 0 0\n')
 
+os.environ.pop('QROBOT_PILOT_PUBLIC_KEY', None)
 app = start_app(P4vaspApp(), legacy_panels=False)
 window = app.window
 assert window.workspace.get_visible_child_name() == 'welcome'
