@@ -6,7 +6,8 @@ For GTK4 and headless PNGs, use [the bundled viewer](docs/visualization.md).
 Install dependencies per machine and use QROBOT_VIEWER_PYTHON when needed.
 Check `qr --version` for v1.0.0. The Community desktop shows five
 Professional previews. **Activate** below **Support** shows the registration
-guide. Code entry requires a configured verification key. For the local pilot run
+guide above the locked features. After activation use Settings → General
+for renewal. Code entry requires a configured verification key. For the local pilot run
 `python -m licensing demo`. See [licensing](docs/licensing.md) for persistent
 offline registration and annual renewal. An active license can be updated
 from Settings → General → Renew Professional. Install cryptography>=41 in both Pythons.

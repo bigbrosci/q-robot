@@ -1,4 +1,15 @@
 # Q-Robot Project Memory
+## Sidebar order by edition - 2026-12-19
+
+- GTK4 window.py and community.py put all five locked rows below Activate.
+  Successful activation restores normal order and removes Activate from the
+  sidebar and search. Renew from Settings. Updated GUI tests and docs.
+- 10 licensing and visualization tests passed. Mac GUI checks covered
+  invalid and valid registration, structure preservation, relaunch, locked
+  panel activation, renewal and Community navigation. Existing Vector exit
+  warnings persist. Windows and Linux were not tested locally.
+- Run qr or the configured test viewer to check the corresponding sidebar.
+
 ## Activate sidebar - 2026-12-19
 
 - GTK4 community.py and window.py add Activate below Support and Ctrl+K

@@ -16,6 +16,20 @@ from p4vasp.gtk4.app import P4vaspApp
 from p4vasp.pilot import configured
 
 
+def assert_sidebar(window, expected):
+    assert list(window.section_rows) == expected
+    assert [window.sections.get_row_at_index(i).section for i in range(len(expected))] == expected
+    assert window.sections.get_row_at_index(len(expected)) is None
+    assert window.sections.get_selected_row().section == window.active_section
+    assert bool(window.search.search('activate license')) == ('activate' in expected)
+    assert len(window.locks) == (5 if 'activate' in expected else 0)
+
+
+locked = ['model', 'input', 'run', 'analysis', 'ai']
+before = ['welcome', 'struct', 'scripts', 'support', 'activate'] + locked
+after = ['welcome', 'struct'] + locked + ['scripts', 'support']
+
+
 with tempfile.TemporaryDirectory() as folder:
     home = Path(folder) / 'issuer'
     init(home)
@@ -32,7 +46,19 @@ with tempfile.TemporaryDirectory() as folder:
         app = start_app(P4vaspApp(), legacy_panels=False)
         w = app.window
         assert w.community
+        assert_sidebar(w, before)
         if '--sidebar' in sys.argv:
+            from p4vasp.gtk4 import documents
+            path = Path(folder) / 'POSCAR'
+            path.write_text('Cu\n1\n3 0 0\n0 3 0\n0 0 3\nCu\n1\nDirect\n0 0 0\n')
+            documents.recent_file = lambda: path.parent / 'recent.json'
+            w.open_paths([str(path)])
+            for _ in range(100):
+                pump(.1)
+                if w.current_view() is not None and not w.loading:
+                    break
+            model = w.current_view()
+            assert model is not None
             w.search.search('activate license')[0].run()
             pump(.5)
             page = w.activation
@@ -45,14 +71,25 @@ with tempfile.TemporaryDirectory() as folder:
             page.submit.emit('clicked')
             pump(.2)
             assert w.community and page.error.get_mapped() and not page.code.get_text()
+            assert_sidebar(w, before)
             number, end = db.issue()
             page.code.set_text(register(home, number, page.registration.get_text()))
             page.submit.emit('clicked')
             pump(.5)
             assert not w.community and w.grant['license'] == number
-            assert page.status.get_mapped() and not page.code.get_text()
-            assert not P4vaspApp().community
+            assert_sidebar(w, after)
+            assert w.active_section == 'struct' and w.current_view() is model
+            assert not page.get_mapped() and not page.code.get_text()
+            if not sys.argv[1].startswith('--'):
+                screenshot(w, Path(sys.argv[1]) / 'v2-activated.png')
+            w.activate_action('win.close-tab', None)
+            pump(.3)
             app.close_all()
+            pump(.3)
+            restarted = start_app(P4vaspApp(), legacy_panels=False)
+            assert not restarted.community
+            assert_sidebar(restarted.window, after)
+            restarted.close_all()
             pump(.3)
             print('Activation page: OK')
             raise SystemExit(0)
@@ -73,7 +110,8 @@ with tempfile.TemporaryDirectory() as folder:
         dialog.close()
         pump(.6)
         assert not w.community and w.grant['license'] == number
-        assert not dialog.key.get_text() and all(not lock.get_visible() for lock in w.locks)
+        assert not dialog.key.get_text()
+        assert_sidebar(w, after)
         if not renewal:
             assert w.panel.get_visible_child_name() == 'model'
         for section in ('model', 'input', 'run', 'analysis', 'ai'):

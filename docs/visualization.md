@@ -31,7 +31,7 @@ quick preview use `--renderer fast --size 800x600`.
 
 ## Scripts
 
-Choose **Scripts** between AI Assistant and Support or search for Scripts
+Choose **Scripts** above Support or search for Scripts
 with Ctrl+K. Filter by action group or search for a command, file name,
 input or output. The list includes extensions and older command names.
 Usage is a syntax template. Replace placeholders before using it. For example,
@@ -149,8 +149,10 @@ The images are loaded locally only on this page.
 Open **Activate** directly below **Support**, or use Ctrl+K and search for
 Activate. Copy the registration ID, contact the issuer privately through
 Support, then paste the full `QR1-` code on the same computer. Select
-**Activate** to verify it offline. The page shows the expiry date after
-activation and accepts renewal codes. If activation is unavailable, follow
+**Activate** to verify it offline. The five locked features below Activate
+then return to their usual positions below Structure. Activate disappears.
+Use **Settings → General** to check the expiry date or renew.
+If activation is unavailable, follow
 the [pilot setup](licensing.md) or contact Support.
 
 ## Installation

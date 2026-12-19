@@ -143,28 +143,18 @@ class ActivationPage(Gtk.ScrolledWindow):
         self.connect('unmap', lambda *_: self.code.set_text(''))
 
     def refresh(self, *_):
-        from datetime import datetime, timezone
         from p4vasp.pilot import LicenseError
 
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12,
                           margin_top=26, margin_bottom=26, margin_start=18, margin_end=18)
         self.set_child(Adw.Clamp(child=content, maximum_size=700, tightening_threshold=540))
         self.get_vadjustment().set_value(0)
-        title = Gtk.Label(label=tr('Renew Professional') if self.window.grant else tr('Activate Q-Robot Professional'),
+        title = Gtk.Label(label=tr('Activate Q-Robot Professional'),
                           xalign=0, wrap=True)
         title.add_css_class('title-1')
         content.append(title)
         content.append(Gtk.Label(label=tr('One year of offline access for up to three installations.'),
                                  wrap=True, xalign=0))
-        self.status = Gtk.Label(wrap=True, xalign=0)
-        self.status.add_css_class('heading')
-        content.append(self.status)
-        if self.window.grant:
-            expiry = datetime.fromtimestamp(self.window.grant['expires'], timezone.utc)
-            self.status.set_text(tr('Expires %s') % expiry.strftime('%Y-%m-%d %H:%M UTC'))
-            self.status.add_css_class('success')
-        else:
-            self.status.set_visible(False)
 
         def step(number, heading, detail):
             card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -242,11 +232,8 @@ class ActivationPage(Gtk.ScrolledWindow):
             self.error.set_visible(True)
             self.code.grab_focus()
             return
-        first = self.window.community
         self.window.enable_professional(grant, None)
-        self.refresh()
-        if first:
-            self.window.toast(tr('Q-Robot Professional is active.'))
+        self.window.toast(tr('Q-Robot Professional is active.'))
 
 
 class SupportPage(Gtk.ScrolledWindow):

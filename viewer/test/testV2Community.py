@@ -81,7 +81,9 @@ window.upgrade_dialog.emit('response', 'support')
 window.upgrade_dialog.close()
 pump(.5)
 assert window.workspace.get_visible_child_name() == 'support'
-assert list(window.section_rows)[-2:] == ['support', 'activate']
+assert list(window.section_rows) == ['welcome', 'struct', 'scripts', 'support', 'activate',
+                                     'model', 'input', 'run', 'analysis', 'ai']
+assert len(window.locks) == 5
 window.select_section('activate')
 pump(.5)
 assert window.activation.get_mapped() and not window.activation.code.get_sensitive()

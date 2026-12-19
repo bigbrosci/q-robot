@@ -1,4 +1,10 @@
 # p4vasp maintenance memory
+## 2026-12-19 · Edition-specific sidebar
+
+Community lists locked panels last. Professional hides Activate and restores
+the workflow order. testV2Pilot.py --sidebar verified the switch with an
+open model and a fresh app instance on macOS.
+
 ## 2026-12-19 · Activate guide
 
 Activate below Support opens a three-step offline registration page. Run

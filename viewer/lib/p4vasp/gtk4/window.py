@@ -108,22 +108,8 @@ class MainWindow(Adw.ApplicationWindow):
         # Sections and their panel.
         self.sections = Gtk.ListBox(selection_mode=Gtk.SelectionMode.BROWSE, width_request=150)
         self.sections.add_css_class('navigation-sidebar')
-        self.locks = []
         self.active_section = 'welcome'
-        self.section_rows = {}
-        for name, label, icon in SECTIONS:
-            row = Gtk.ListBoxRow()
-            box = Gtk.Box(spacing=10, margin_top=4, margin_bottom=4)
-            box.append(Gtk.Image(icon_name=icon))
-            box.append(Gtk.Label(label=label, xalign=0))
-            if self.community and name in community.PREVIEWS:
-                box.append(Gtk.Image(icon_name='changes-prevent-symbolic', hexpand=True,
-                                     halign=Gtk.Align.END, tooltip_text='Q-Robot Professional'))
-                self.locks.append(box.get_last_child())
-            row.set_child(box)
-            row.section = name
-            self.sections.append(row)
-            self.section_rows[name] = row
+        self._build_sidebar()
         self.panel = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, width_request=300)
         self.panel.add_named(self._structure_panel(), 'struct')
         if not self.community:
@@ -142,11 +128,12 @@ class MainWindow(Adw.ApplicationWindow):
         self.scripts = None
         self.support = community.SupportPage(self)
         self.workspace.add_named(self.support, 'support')
-        self.activation = community.ActivationPage(self)
-        self.workspace.add_named(self.activation, 'activate')
+        if self.community:
+            self.activation = community.ActivationPage(self)
+            self.workspace.add_named(self.activation, 'activate')
         self.workspace.add_named(self.paned, 'work')
         body.append(self.workspace)
-        self.sections.connect('row-selected', self._section_selected)
+        self.section_handler = self.sections.connect('row-selected', self._section_selected)
 
         self.status = Gtk.Label(xalign=0, margin_start=12, margin_end=12, margin_top=4, margin_bottom=4,
                                 ellipsize=Pango.EllipsizeMode.END)
@@ -232,6 +219,28 @@ class MainWindow(Adw.ApplicationWindow):
         self.run_panel.register(s)
         self.analysis_panel.register(s)
 
+    def _build_sidebar(self):
+        if self.community:
+            # Stable partition keeps the normal relative order within each group.
+            self.sidebar_items = sorted(SECTIONS, key=lambda item: item[0] in community.PREVIEWS)
+        else:
+            self.sidebar_items = [item for item in SECTIONS if item[0] != 'activate']
+        self.locks = []
+        self.section_rows = {}
+        for name, label, icon in self.sidebar_items:
+            row = Gtk.ListBoxRow()
+            box = Gtk.Box(spacing=10, margin_top=4, margin_bottom=4)
+            box.append(Gtk.Image(icon_name=icon))
+            box.append(Gtk.Label(label=label, xalign=0))
+            if self.community and name in community.PREVIEWS:
+                box.append(Gtk.Image(icon_name='changes-prevent-symbolic', hexpand=True,
+                                     halign=Gtk.Align.END, tooltip_text='Q-Robot Professional'))
+                self.locks.append(box.get_last_child())
+            row.set_child(box)
+            row.section = name
+            self.sections.append(row)
+            self.section_rows[name] = row
+
     def renew_license(self):
         self._single('upgrade_dialog', lambda: community.upgrade_dialog(self, None))
 
@@ -241,22 +250,30 @@ class MainWindow(Adw.ApplicationWindow):
             self.toast(tr('License updated. See Settings for the expiry date.'))
             return
         self._professional_panels()
-        self._professional_commands(self.search)
         self.grant = grant
         self.community = False
         self.welcome.professional = True
         self.welcome.queue_draw()
-        for lock in self.locks:
-            lock.set_visible(False)
+        target = section or self.active_section
+        if target == 'activate':
+            target = 'struct' if self.current_view() is not None else 'welcome'
+        with self.sections.handler_block(self.section_handler):
+            for row in self.section_rows.values():
+                self.sections.remove(row)
+            self._build_sidebar()
+        self.search.clear()
+        self.search.commands.clear()
+        self._commands()
         self.refresh_panel()
-        if section is not None:
-            self.select_section(section)
+        self.select_section(target)
+        self.workspace.remove(self.activation)
+        self.activation = None
 
     def _commands(self):
         s = self.search
         s.add(tr('Open file…'), tr('File'), self.choose_files, 'open poscar contcar vasprun outcar xdatcar')
         keywords = {'scripts': 'scripts usage qr 脚本', 'activate': 'activate license registration renewal 激活 注册 续费'}
-        for name, label, _ in SECTIONS:
+        for name, label, _ in self.sidebar_items:
             s.add(label, tr('Sidebar'), lambda n=name: self.select_section(n),
                   keywords.get(name, ''))
         for name, label in VIEW_BUTTONS:
@@ -1018,6 +1035,8 @@ class MainWindow(Adw.ApplicationWindow):
         return toast
 
     def select_section(self, name):
+        if name == 'activate' and not self.community:
+            return self.show_settings()
         self.sections.select_row(self.section_rows[name])
 
     def _section_selected(self, sections, row):
