@@ -1,4 +1,9 @@
 # p4vasp maintenance memory
+## 2026-12-19 · Activation entry
+
+Step 5 permits typing and Paste without an issuer key. Mac Community and
+pilot sidebar tests passed. Missing key errors preserve the input.
+
 ## 2026-12-19 · Inline previews
 
 Community opens insensitive Professional panels with a bottom Activate

@@ -158,7 +158,7 @@ Activate.
 5. Select **Paste**, then **Activate** to verify the code offline.
 
 The registration ID is available before the issuer verification key is configured.
-Code entry requires the key. Use the same installation for all five steps.
+Typing and Paste work without a key. Activate checks for the key on submission. Use the same installation for all five steps.
 After activation the five unlocked features return to their usual positions
 below Structure and Activate disappears.
 Use **Settings → General** to check the expiry date or renew.

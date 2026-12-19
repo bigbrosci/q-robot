@@ -3,6 +3,7 @@ import gc
 import os
 import sys
 import tempfile
+from unittest.mock import Mock, patch
 from pathlib import Path
 
 from gtk4_harness import gtk4_or_skip, pump, screenshot, start_app
@@ -93,12 +94,32 @@ assert list(window.section_rows) == ['welcome', 'struct', 'scripts', 'support', 
 assert len(window.locks) == 5
 window.select_section('activate')
 pump(.5)
-assert window.activation.get_mapped() and not window.activation.code.get_sensitive()
-assert not window.activation.submit.get_sensitive() and not window.activation.paste.get_sensitive()
+page = window.activation
+assert page.get_mapped() and page.code.is_sensitive() and page.code.get_editable()
+assert page.paste.is_sensitive() and not page.submit.is_sensitive()
+page.code.set_text('  ')
+assert not page.submit.is_sensitive()
+page.code.set_text('QR1-typed')
+assert page.submit.is_sensitive() and not page.error.get_visible()
+page.submit.emit('clicked')
+assert page.error.get_visible() and page.code.get_text() == 'QR1-typed' and window.community
+clipboard = Mock()
+clipboard.read_text_finish.return_value = '  QR1-pasted  '
+clipboard.read_text_async.side_effect = lambda _, callback: callback(clipboard, None)
+with patch.object(page.paste, 'get_clipboard', return_value=clipboard):
+    page.paste.emit('clicked')
+assert page.code.get_text() == 'QR1-pasted' and not page.error.get_visible()
+assert page.submit.is_sensitive() and window.community
 assert window.activation.copy_id.get_sensitive()
 from p4vasp.pilot import Client
 client = Client(folder / 'example.pub', folder / 'test-client')
 assert window.activation.registration.get_text() == client.registration_id()
+window.pilot = client  # Configured verification path with no public key file.
+page.code.emit('activate')
+assert page.error.get_visible() and page.code.get_text() == 'QR1-pasted' and window.community
+window.pilot = None
+page.code.set_text('')
+assert not page.submit.is_sensitive() and not page.error.get_visible()
 if len(sys.argv) > 1:
     screenshot(window, Path(sys.argv[1]) / 'v2-activate-guide.png')
 window.activation.support.emit('clicked')

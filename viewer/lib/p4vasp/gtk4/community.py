@@ -195,13 +195,11 @@ class ActivationPage(Gtk.ScrolledWindow):
              tr('Send the registration ID privately to the person who issued your license.'))
         step(4, tr('Wait for your activation code'),
              tr('The issuer will send a separate code for each installation.'))
-        enabled = bool(registration and self.window.pilot and self.window.pilot.public.is_file())
         fifth = step(5, tr('Activate on this computer'),
-                     tr('Paste the full code beginning with QR1- below. Q-Robot verifies it offline.')
-                     if enabled else tr('Activation is not configured. Ask Support for the activation-enabled version.'))
+                     tr('Paste the full code beginning with QR1- below. Q-Robot verifies it offline.'))
         line = Gtk.Box(spacing=8)
-        self.code = Gtk.PasswordEntry(placeholder_text=tr('Activation code'), hexpand=True, sensitive=enabled)
-        self.paste = Gtk.Button(label=tr('Paste'), sensitive=enabled, tooltip_text=tr('Paste activation code'))
+        self.code = Gtk.PasswordEntry(placeholder_text=tr('Activation code'), hexpand=True)
+        self.paste = Gtk.Button(label=tr('Paste'), tooltip_text=tr('Paste activation code'))
         self.submit = Gtk.Button(label=tr('Activate'), sensitive=False)
         self.submit.add_css_class('suggested-action')
         self.error = Gtk.Label(xalign=0, wrap=True, visible=False)
@@ -209,7 +207,7 @@ class ActivationPage(Gtk.ScrolledWindow):
 
         def changed(entry):
             self.error.set_visible(False)
-            self.submit.set_sensitive(enabled and bool(entry.get_text().strip()))
+            self.submit.set_sensitive(bool(entry.get_text().strip()))
 
         self.code.connect('changed', changed)
         self.code.connect('activate', lambda *_: self.apply_code())
@@ -243,6 +241,11 @@ class ActivationPage(Gtk.ScrolledWindow):
     def apply_code(self):
         from p4vasp.pilot import LicenseError
         if not self.submit.get_sensitive():
+            return
+        if not self.window.pilot or not self.window.pilot.public.is_file():
+            self.error.set_text(tr('Activation is not configured. Ask Support for the activation-enabled version.'))
+            self.error.set_visible(True)
+            self.code.grab_focus()
             return
         code = self.code.get_text().strip()
         self.code.set_text('')

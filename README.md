@@ -6,7 +6,7 @@ The **Community Edition** desktop viewer includes Structure, Welcome,
 Support and Settings. Modeling, Inputs Prep., Run, Analysis and AI Assistant
 show disabled previews. Choose **Activate** at the bottom of a preview to
 open the registration guide.
-Activation is disabled by default. Try the [annual offline pilot](docs/licensing.md)
+Code verification requires the issuer’s public key. Try the [annual offline pilot](docs/licensing.md)
 with `python -m licensing demo` and a disposable activation code.
 
 This preview changes desktop navigation only. The existing command-line

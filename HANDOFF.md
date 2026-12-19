@@ -9,7 +9,7 @@ Check `qr --version` for v1.0.0. The Community desktop shows five
 Professional previews with disabled controls. Click **Activate** below a
 preview or in the sidebar below **Support** to open the
 five-step registration guide. Copy ID works before setup.
-Paste and Activate require the issuer verification key. After activation use Settings → General
+Typing and Paste are always available. Verification requires the issuer key. After activation use Settings → General
 for renewal. For the local pilot run
 `python -m licensing demo`. See [licensing](docs/licensing.md) for persistent
 offline registration and annual renewal. An active license can be updated

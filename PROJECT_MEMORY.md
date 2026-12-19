@@ -1,4 +1,13 @@
 # Q-Robot Project Memory
+## Step 5 code entry - 2026-12-19
+
+- GTK4 community.py enables typing and Paste before issuer setup. Activate
+  accepts nonblank input and checks key availability on submission. Updated
+  testV2Community.py, README, visualization guide and handoff.
+- 10 focused tests and both Mac UI scenarios passed with a mock clipboard,
+  missing key and temporary valid setup. Existing Vector exit warnings persist.
+  Open qr → Activate to check entry without unlocking the viewer.
+
 ## Inline Professional previews - 2026-12-19
 
 - GTK4 window, community, analysis and AI panels show disabled previews
