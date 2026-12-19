@@ -1,4 +1,10 @@
 # p4vasp maintenance memory
+## 2026-12-18 · Local Run panel
+
+gtk4/run_panel.py and vasp_run.py adapt the 1.19.0 local launcher.
+The seven-section sidebar and confirmation flow passed Linux GTK tests
+in run 50426484222. Use testVaspRun.py for mocked process checks.
+
 ## 2026-12-18 · Q-Robot help
 
 GTK4 Tutorial and F1 share qr examples and guide links in help_dialog.py.

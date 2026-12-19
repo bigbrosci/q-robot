@@ -1,1 +1,0 @@
-../actions/inputs/get_incar.py

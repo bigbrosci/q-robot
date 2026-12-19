@@ -1,1 +1,0 @@
-../actions/structure/delete_atoms.py

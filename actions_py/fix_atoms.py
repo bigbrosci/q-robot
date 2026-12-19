@@ -1,1 +1,0 @@
-../actions/structure/fix_atoms.py

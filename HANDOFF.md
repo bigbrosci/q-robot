@@ -3,6 +3,8 @@
 Run `qr FILE` to open a structure or `qr FILE -o image.png` to export.
 For GTK4 and headless PNGs, use [the bundled viewer](docs/visualization.md).
 Install dependencies per machine and use QROBOT_VIEWER_PYTHON when needed.
+For the viewer's Run sidebar, configure local VASP and MPI paths per machine
+under Settings → General → Local VASP. See [local runs](docs/visualization.md#run-vasp-locally).
 
 ## Start Here
 
@@ -32,9 +34,7 @@ its MKM parameters, model states, and instructions are not Q-Robot defaults.
 | actions/ | [All commands by function](actions/README.md), registry and launcher helpers |
 | extensions/ | Links to research tools available through `list --group extensions` |
 | docs/ | [Migration guide](docs/migration.md) and archive location |
-| actions_py/ | Python compatibility links. See actions/USAGE.md |
 | brain/ | Shared parsers, parameter data, and helpers |
-| actions_bash/ | Bash compatibility links. The Linux Bader binary lives in actions/analysis/ |
 | tests/ | Parser and analysis regression checks (`tests/test_upgrade_2026_12.py` covers the 2026-12 fixes) |
 | reports/ | Local, git-ignored Slurm job-record cache (`$QROB_JOB_REPORT` overrides) |
 | install/ | Shell setup snippets and qrob_env.yml |

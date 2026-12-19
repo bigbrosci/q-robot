@@ -1,1 +1,0 @@
-../actions/structure/get_dimer.py

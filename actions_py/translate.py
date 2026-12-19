@@ -1,1 +1,0 @@
-../actions/structure/translate.py

@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from brain import vasprun
-from actions_py import update_incar
+from actions.inputs import update_incar
 
 ROOT = Path(__file__).resolve().parents[1]
 ATOMINFO = '<atominfo><array name="atoms"><set><rc><c>H</c></rc></set></array></atominfo>'
@@ -63,7 +63,7 @@ def test_dcenter_numerical_result(tmp_path, spin):
     data = np.column_stack([energies, densities] + ([2 * densities] if spin == 2 else []))
     path = tmp_path / 'dos.dat'
     np.savetxt(path, data)
-    result = subprocess.run([sys.executable, str(ROOT / 'actions_py/dcenter.py'), str(path)],
+    result = subprocess.run([sys.executable, str(ROOT / 'actions/analysis/dcenter.py'), str(path)],
                             cwd=tmp_path, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     # Existing upper-bound-exclusive behavior is preserved: [-5, 4.5].
@@ -108,7 +108,7 @@ def test_md_streams_coordinates_and_first_break(tmp_path):
 <v>0.3 0 0</v>
 </varray>
 </modeling>''')
-    result = subprocess.run([sys.executable, str(ROOT / 'actions_py/md.py'), '1', '2'],
+    result = subprocess.run([sys.executable, str(ROOT / 'actions/analysis/md.py'), '1', '2'],
                             cwd=tmp_path, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == '2'
@@ -129,7 +129,7 @@ X Y Z dx dy dz
 0 0 0 1.0 1.1 1.2
 ''')
     for script in ['frequency_correction.py', 'get_dimer.py']:
-        result = subprocess.run([sys.executable, str(ROOT / 'actions_py' / script)],
+        result = subprocess.run([sys.executable, str(ROOT / 'actions/structure' / script)],
                                 cwd=tmp_path, capture_output=True, text=True)
         assert result.returncode == 0, result.stderr
     corrected = read(tmp_path / 'POSCAR_corrected', format='vasp')
@@ -149,7 +149,7 @@ X Y Z dx dy dz
 0 0 0 1 0 0
 1 0 0 0 4 0
 ''')
-    result = subprocess.run([sys.executable, str(ROOT / 'actions_py/get_dimer.py')],
+    result = subprocess.run([sys.executable, str(ROOT / 'actions/structure/get_dimer.py')],
                             cwd=tmp_path, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     lines = (tmp_path / 'POSCAR_dimer').read_text().splitlines()

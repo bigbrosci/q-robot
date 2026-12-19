@@ -1,1 +1,0 @@
-../actions/jobs/ej.sh

@@ -37,5 +37,4 @@ is listed under compatibility and lives beside `plot_dft` in visualization.
 Edit the grouped file. [registry.py](registry.py) defines the functional
 folders in `FUNCTIONS`, the research set in `EXTENSIONS` and old names in
 `REPLACEMENTS`. [catalog.py](catalog.py) formats the metadata for the launcher.
-Keep the original paths in `actions_py/`, `actions_bash/` and `extensions/`
-as relative links only. See [usage](USAGE.md) and the [migration guide](../docs/migration.md).
+Keep the four research links in `extensions/` pointing to the grouped files. See [usage](USAGE.md) and the [migration guide](../docs/migration.md).

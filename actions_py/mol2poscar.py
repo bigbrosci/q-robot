@@ -1,1 +1,0 @@
-../actions/structure/mol2poscar.py

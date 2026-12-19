@@ -1,1 +1,0 @@
-../actions/analysis/get_mass_center.py

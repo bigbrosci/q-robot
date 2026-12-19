@@ -5,9 +5,9 @@ import sys
 import pytest
 
 from brain import outcar
-from actions_py.check_converge import log_was_killed
-from actions_py.update_incar import extract_total_moments
-from actions_py.zpe import main as zpe_main
+from actions.jobs.check_converge import log_was_killed
+from actions.inputs.update_incar import extract_total_moments
+from actions.thermochemistry.zpe import main as zpe_main
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -117,7 +117,7 @@ def test_convergence_and_automation(tmp_path, nsw, ionic, electronic, markers, c
     assert summary.converged == converged
     assert summary.action == action
     assert summary.finished
-    command = [sys.executable, str(ROOT / 'actions_py/check_converge.py'),
+    command = [sys.executable, str(ROOT / 'actions/jobs/check_converge.py'),
                '--skip-slurm', '--automation', str(tmp_path)]
     result = subprocess.run(command, cwd=tmp_path, capture_output=True, text=True)
     expected = 12 if converged else (11 if action == 'rerun' else 10)

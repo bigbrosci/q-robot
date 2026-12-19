@@ -1,1 +1,0 @@
-../actions/structure/move_atoms.py

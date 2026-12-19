@@ -1,1 +1,0 @@
-../actions/visualization/plot_lienar.py

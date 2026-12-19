@@ -4,12 +4,7 @@
 set -euo pipefail
 
 readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if [[ -x "$SCRIPT_DIR/check_converge.py" ]]; then
-    readonly CHECK_CONVERGE="$SCRIPT_DIR/check_converge.py"
-else
-    # Invocation via the actions_bash compatibility path.
-    readonly CHECK_CONVERGE="$SCRIPT_DIR/../actions/jobs/check_converge.py"
-fi
+readonly CHECK_CONVERGE="$SCRIPT_DIR/check_converge.py"
 readonly SAVE_CALCULATIONS="$SCRIPT_DIR/save_calculations.sh"
 
 interval=1800

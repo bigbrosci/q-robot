@@ -5,7 +5,7 @@ description: Create, diagnose, or update QRob VASP input preparation tools for P
 
 # VASP input preparation
 
-Read the relevant command in `actions_py/`, its shared implementation in `brain/`, and the corresponding usage in `actions_py/USAGE.md` before editing. Use the current code when older manuals disagree with it.
+Read the relevant command in `actions/<group>/`, its shared implementation in `brain/`, and the corresponding usage in `actions/USAGE.md` before editing. Use the current code when older manuals disagree with it.
 
 Start from the repository AGENTS.md, PROJECT_MEMORY.md, and HANDOFF.md. Keep
 current task status and validation evidence in PROJECT_MEMORY.md, not this skill.
@@ -13,7 +13,7 @@ Reuse the existing implementation; inspect only task-related code and fixtures.
 
 - For POSCAR structure transformations, check lattice and coordinate mode, atom and species order, selective-dynamics flags, and whether ASE adds an unwanted velocity block. Preserve information the caller needs downstream. Treat atom indices as 0-based where the command uses ASE indices.
 - For INCAR defaults and magnetic moments, inspect `brain/incar.py` and the existing `get_incar.py` or `update_incar.py` path. Keep shared parameter data there rather than creating another copy.
-- For POTCAR creation, inspect `actions_py/pp.py` and `brain/potcar.py`. Automatic lookup prefers `./POSCAR`, then `./00/POSCAR` for NEB; the output belongs in the invocation directory. Keep element order consistent with the source POSCAR.
+- For POTCAR creation, inspect `actions/inputs/pp.py` and `brain/potcar.py`. Automatic lookup prefers `./POSCAR`, then `./00/POSCAR` for NEB; the output belongs in the invocation directory. Keep element order consistent with the source POSCAR.
 - For the separate portable POTCAR utility, locate the standalone
   `get_potcars.py` (outside this repository). Preserve its
   standard-library-only design and Python 3.5-3.10 requirement. Its editable

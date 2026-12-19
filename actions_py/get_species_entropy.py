@@ -1,1 +1,0 @@
-../actions/thermochemistry/get_species_entropy.py

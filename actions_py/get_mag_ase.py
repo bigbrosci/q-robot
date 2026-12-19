@@ -1,1 +1,0 @@
-../actions/analysis/get_mag_ase.py

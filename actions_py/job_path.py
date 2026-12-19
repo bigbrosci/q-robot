@@ -1,1 +1,0 @@
-../actions/jobs/job_path.py

@@ -32,19 +32,15 @@ def test_inventory(tmp_path):
     assert not list(tmp_path.iterdir())
 
 
-def test_legacy_action_links():
+def test_grouped_action_paths():
     from actions.registry import ACTION_REGISTRY, EXTENSIONS
     for name, record in ACTION_REGISTRY.items():
         script = record["script"]
-        old = "actions_bash" if name.endswith(".sh") else "actions_py"
-        assert (ROOT / old / script.name).resolve(strict=True) == script
+        assert script.is_relative_to(ROOT / "actions")
         if name in EXTENSIONS:
             assert (ROOT / "extensions" / script.name).resolve(strict=True) == script
-    for folder in ("actions_py", "actions_bash", "extensions"):
-        for path in (ROOT / folder).iterdir():
-            if path.name in {"__pycache__", ".DS_Store"}:
-                continue
-            assert path.is_symlink() and path.resolve(strict=True).is_relative_to(ROOT / "actions")
+    for folder in ("actions_py", "actions_bash"):
+        assert not (ROOT / folder).exists()
 
 
 def test_discovery(tmp_path):
@@ -177,7 +173,7 @@ def test_bader_cleanup_only_removes_generated_sum(tmp_path, monkeypatch):
         script.chmod(0o755)
     monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
     monkeypatch.setenv("BADER_BIN", str(tmp_path / "mock-bader"))
-    script = ROOT / "actions_bash/bader.sh"
+    script = ROOT / "actions/analysis/bader.sh"
     # Direct execution lets the fixture stand in for the bundled VTST command.
     subprocess.run(["bash", script, "--cleanup"], cwd=tmp_path, check=True)
     assert not (tmp_path / "CHGCAR_sum").exists()

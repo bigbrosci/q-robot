@@ -1,1 +1,0 @@
-../actions/structure/swap_atoms.py

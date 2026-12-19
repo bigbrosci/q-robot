@@ -8,7 +8,7 @@ description: Diagnose QRob VASP calculation status, OUTCAR convergence, and Slur
 Start from the repository AGENTS.md, PROJECT_MEMORY.md, and HANDOFF.md. Keep
 incident status in PROJECT_MEMORY.md rather than in this reusable procedure.
 
-Read `actions_py/check_converge.py`, `brain/outcar.py`, and `actions_bash/autocheck.sh` for the specific task. Review the calculation directory, its Slurm work directory, `OUTCAR`, log tail, and tracking lists before proposing a rerun.
+Read `actions/jobs/check_converge.py`, `brain/outcar.py`, and `actions/jobs/autocheck.sh` for the specific task. Review the calculation directory, its Slurm work directory, `OUTCAR`, log tail, and tracking lists before proposing a rerun.
 
 1. Check whether the calculation is still running or pending in Slurm. `check_converge.py` matches jobs by work directory; active jobs are left unclassified. If Slurm is unavailable, its `--skip-slurm` option classifies output off-cluster, but does not establish that a job is inactive.
 2. For a finished job, use the existing convergence summary and relevant log tail to distinguish completed, scratch-restart, and partial-rerun cases. Avoid reading a whole large OUTCAR merely to obtain final values; reuse the shared readers where they fit.

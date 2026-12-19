@@ -1,1 +1,0 @@
-../actions/structure/center_atoms.py

@@ -1,1 +1,0 @@
-../actions/structure/xyz2mol.py

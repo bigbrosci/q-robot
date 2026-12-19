@@ -1,4 +1,17 @@
 # Q-Robot Project Memory
+## Grouped actions and Run sidebar - 2026-12-18
+
+- Removed actions_py/ and actions_bash/ after resolving all 87 links to
+  actions/. Updated tests, actions/jobs/autocheck.sh, skills and guides.
+  Kept extensions/. Before and after JSON inventories matched byte for byte
+  (72 default, 80 total). Local pytest passed 142 tests and bash -n passed.
+- The GTK4 Run panel follows Input files. See docs/visualization.md for
+  local VASP, MPI and saved-file checks. Linux run 50426484222 passed
+  the viewer checks. Inspected its Run screenshot. Process tests used mocks.
+  No real VASP launch, Slurm job or live scheduler validation.
+- Next check for users migrating external scripts is qr show NAME for the
+  grouped path. Configure local executable paths separately per machine.
+
 ## Q-Robot help and identity - 2026-12-18
 
 - Viewer GTK4 Tutorials and F1 now use qr and Q-Robot guides. Community,

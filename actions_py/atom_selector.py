@@ -1,1 +1,0 @@
-../actions/structure/atom_selector.py

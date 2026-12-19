@@ -20,7 +20,10 @@ the repository and runs it in the specified calculation directory. Add only
 | `q-robot list --all --json` | All 80 names, with group and relative script path |
 
 All Python and Bash entry points live in six [functional folders](../actions/README.md).
-The old `actions_py/`, `actions_bash/` and `extensions/` contain relative links.
+The old `actions_py/` and `actions_bash/` directories have been removed.
+Replace direct paths in scripts with the grouped paths printed by `qr show NAME`.
+Replace the two old PATH entries with Q-Robot's `bin/` for the launcher.
+The four research links in `extensions/` remain available.
 For instance, `qr show in` points to `actions/inputs/in.py` and `qr show get_G_NxHy`
 points to `actions/thermochemistry/get_G_NxHy.py`.
 Keep symlinks enabled when cloning or copying the tree. The launcher accepts an

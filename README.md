@@ -88,7 +88,7 @@ should be replaced with bin/. See [installation](install/INSTALL.md).
 - [Python examples](actions/USAGE.md) and [Bash helpers](manual/bash_usage.md)
 
 For a new action, add the executable under its group, register its description,
-usage, inputs, outputs, dependencies, effects and group in actions/registry.py, and provide a relative link in the
-appropriate compatibility directory. Add tests and run `python -m pytest -q`.
+usage, inputs, outputs, dependencies, effects and group in `actions/registry.py`.
+Add tests and run `python -m pytest -q`.
 Tests use local fixtures. Verify scheduler behavior separately on the target
 cluster before relying on automation.

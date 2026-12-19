@@ -49,7 +49,7 @@ def test_mode_block_keeps_degenerate_and_drops_nwrite3_repeat(tmp_path, blocks):
 
 
 def test_zpe_counts_each_mode_once(tmp_path, capsys):
-    from actions_py.zpe import main as zpe_main
+    from actions.thermochemistry.zpe import main as zpe_main
     path = tmp_path / 'OUTCAR'
     modes = freq_outcar(path, blocks=2)
     assert zpe_main(['-i', str(path)]) == 0
@@ -60,13 +60,13 @@ def test_zpe_counts_each_mode_once(tmp_path, capsys):
 def test_zpe_shell_matches_python(tmp_path):
     path = tmp_path / 'OUTCAR'
     modes = freq_outcar(path, blocks=2)
-    result = subprocess.run(['bash', str(ROOT / 'actions_bash/zpe.sh'), str(path)],
+    result = subprocess.run(['bash', str(ROOT / 'actions/thermochemistry/zpe.sh'), str(path)],
                             capture_output=True, text=True, check=True)
     assert float(result.stdout) == pytest.approx(sum(m for _, m in modes) / 2000.0, abs=1e-3)
 
 
 def test_gs_species_keeps_degenerate_modes(tmp_path):
-    from actions_py.get_GS_species import vibrational_energies
+    from actions.thermochemistry.get_GS_species import vibrational_energies
     calc = tmp_path / 'CO2_gas'
     calc.mkdir()
     modes = freq_outcar(calc / 'OUTCAR_freq', blocks=2)
@@ -78,7 +78,7 @@ def test_gs_species_keeps_degenerate_modes(tmp_path):
 def test_entropy_cli(tmp_path):
     path = tmp_path / 'OUTCAR'
     freq_outcar(path)
-    result = subprocess.run([sys.executable, str(ROOT / 'actions_py/entropy.py'), '300', '-i', str(path)],
+    result = subprocess.run([sys.executable, str(ROOT / 'actions/thermochemistry/entropy.py'), '300', '-i', str(path)],
                             capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     assert 'Temperature (K):\t300.0' in result.stdout
@@ -86,14 +86,14 @@ def test_entropy_cli(tmp_path):
 
 def test_campbell_sellers_sign_and_units():
     from ase.units import kB
-    from actions_py.get_entropy import campbell_sellers_entropy
+    from actions.thermochemistry.get_entropy import campbell_sellers_entropy
     s_gas = 0.002  # eV/K
     assert campbell_sellers_entropy(s_gas) == pytest.approx(0.7 * s_gas - 3.3 * kB)
     assert campbell_sellers_entropy(s_gas) < 0.7 * s_gas
 
 
 def test_species_free_energy_subtracts_ts(tmp_path):
-    from actions_py.get_species_entropy import harmonic_terms
+    from actions.thermochemistry.get_species_entropy import harmonic_terms
     (tmp_path / 'freq').mkdir()
     (tmp_path / 'OUTCAR').write_text('energy(sigma->0) = -10.0\n')
     freq_outcar(tmp_path / 'freq' / 'OUTCAR')
@@ -110,7 +110,7 @@ def test_get_mag_reports_tot_column_once(tmp_path):
         ' 1 0.1 0.2 1.7 2.0\n 2 0.0 0.0 0.0 0.0\n----------------\ntot 0.1 0.2 1.7 2.0\n')
     write(tmp_path / 'POSCAR', Atoms('FeO', positions=[[0, 0, 0], [2, 0, 0]], cell=[5, 5, 5], pbc=True))
     assert outcar.get_total_magnetization(tmp_path / 'OUTCAR') == {1: 2.0, 2: 0.0}
-    result = subprocess.run([sys.executable, str(ROOT / 'actions_py/get_mag.py')],
+    result = subprocess.run([sys.executable, str(ROOT / 'actions/analysis/get_mag.py')],
                             cwd=tmp_path, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     assert '0,Fe,2.0' in result.stdout  # previously 4.0 (s+p+d+tot)
@@ -163,7 +163,7 @@ def test_magmom_follows_poscar_blocks():
 def test_xps_puts_excited_atom_in_own_block(tmp_path):
     atoms = Atoms('OCuCuO', positions=[[0, 0, 0], [2, 0, 0], [0, 2, 0], [2, 2, 2]], cell=[6, 6, 6], pbc=True)
     write(tmp_path / 'POSCAR', atoms)
-    result = subprocess.run([sys.executable, str(ROOT / 'actions_py/xps.py'), '3'],
+    result = subprocess.run([sys.executable, str(ROOT / 'actions/inputs/xps.py'), '3'],
                             cwd=tmp_path, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     lines = (tmp_path / 'POSCAR_xps').read_text().splitlines()
@@ -174,7 +174,7 @@ def test_xps_puts_excited_atom_in_own_block(tmp_path):
 
 
 def test_cssm_slab_is_valid_vasp5(tmp_path, monkeypatch):
-    from actions_py.cssm import main as cssm_main
+    from actions.structure.cssm import main as cssm_main
     monkeypatch.chdir(tmp_path)
     assert cssm_main(['Cu']) == 0
     lines = (tmp_path / 'POSCAR_Cu_2').read_text().splitlines()
@@ -222,7 +222,7 @@ def test_journal_module_imports():
 # --- shell helpers -----------------------------------------------------------
 
 def run_save(cwd, *args):
-    return subprocess.run(['bash', str(ROOT / 'actions_bash/save_calculations.sh'), *args],
+    return subprocess.run(['bash', str(ROOT / 'actions/jobs/save_calculations.sh'), *args],
                           cwd=cwd, capture_output=True, text=True)
 
 
@@ -259,8 +259,8 @@ def test_get_ts_picks_highest_energy_numerically(tmp_path):
         (tmp_path / name).mkdir()
         (tmp_path / name / 'OUTCAR').write_text(
             f'  energy  without entropy=  {energy}  energy(sigma->0) =  {energy}\n')
-    env = dict(os.environ, PATH=f"{ROOT / 'actions_bash'}:{os.environ['PATH']}")
-    result = subprocess.run(['bash', str(ROOT / 'actions_bash/get_ts.sh')], cwd=tmp_path,
+    env = dict(os.environ, PATH=f"{ROOT / 'actions/analysis'}:{os.environ['PATH']}")
+    result = subprocess.run(['bash', str(ROOT / 'actions/analysis/get_ts.sh')], cwd=tmp_path,
                             capture_output=True, text=True, env=env)
     assert result.stdout.strip() == '02'
 
@@ -288,7 +288,7 @@ def test_make_molecule_whole_rejoins_split_gas(tmp_path):
 def test_switch_atoms_swaps_and_checks(tmp_path):
     atoms = Atoms('MoCuNi', positions=[[0, 0, 0], [2, 0, 0], [4, 0, 0]], cell=[8, 8, 8], pbc=True)
     write(tmp_path / 'POSCAR', atoms, format='vasp')
-    script = [sys.executable, str(ROOT / 'actions_py/switch_atoms.py')]
+    script = [sys.executable, str(ROOT / 'actions/structure/switch_atoms.py')]
     run = lambda *a: subprocess.run(script + list(a), cwd=tmp_path, capture_output=True, text=True)
     assert run('0', 'Mo', '2', 'Ni').returncode == 0
     assert read(tmp_path / 'POSCAR_switched').get_chemical_symbols() == ['Ni', 'Cu', 'Mo']
