@@ -5,7 +5,7 @@ import sys
 import os
 import tempfile
 import time
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from gtk4_harness import gtk4_or_skip, pump, screenshot, start_app
 
@@ -73,7 +73,22 @@ with tempfile.TemporaryDirectory() as folder:
             assert w.community and page.error.get_mapped() and not page.code.get_text()
             assert_sidebar(w, before)
             number, end = db.issue()
-            page.code.set_text(register(home, number, page.registration.get_text()))
+            assert page.paste.get_mapped() and page.copy_id.get_mapped()
+            # Keep these checks isolated from the user's real clipboard.
+            clipboard = Mock()
+            clipboard.read_text_async.side_effect = lambda _, callback: callback(clipboard, None)
+            with patch.object(page.copy_id, 'get_clipboard', return_value=clipboard):
+                page.copy_id.emit('clicked')
+                clipboard.set.assert_called_once_with(client.registration_id())
+            code = register(home, number, page.registration.get_text())
+            with patch.object(page.paste, 'get_clipboard', return_value=clipboard):
+                clipboard.read_text_finish.return_value = ' '
+                page.paste.emit('clicked')
+                assert page.error.get_visible() and not page.submit.get_sensitive()
+                clipboard.read_text_finish.return_value = '  ' + code + '\n'
+                page.paste.emit('clicked')
+            assert page.code.get_text() == code and page.submit.get_sensitive()
+            assert w.community and not page.error.get_visible()
             page.submit.emit('clicked')
             pump(.5)
             assert not w.community and w.grant['license'] == number

@@ -6,9 +6,10 @@ Run `qr FILE` to open a structure or `qr FILE -o image.png` to export.
 For GTK4 and headless PNGs, use [the bundled viewer](docs/visualization.md).
 Install dependencies per machine and use QROBOT_VIEWER_PYTHON when needed.
 Check `qr --version` for v1.0.0. The Community desktop shows five
-Professional previews. **Activate** below **Support** shows the registration
-guide above the locked features. After activation use Settings → General
-for renewal. Code entry requires a configured verification key. For the local pilot run
+Professional previews. **Activate** below **Support** shows a
+five-step registration guide above the locked features. Copy ID works before setup.
+Paste and Activate require the issuer verification key. After activation use Settings → General
+for renewal. For the local pilot run
 `python -m licensing demo`. See [licensing](docs/licensing.md) for persistent
 offline registration and annual renewal. An active license can be updated
 from Settings → General → Renew Professional. Install cryptography>=41 in both Pythons.

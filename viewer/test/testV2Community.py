@@ -17,6 +17,7 @@ documents.recent_file = lambda: folder / 'recent.json'
 (folder / 'POSCAR').write_text('Cu\n1\n3 0 0\n0 3 0\n0 0 3\nCu\n1\nDirect\n0 0 0\n')
 
 os.environ.pop('QROBOT_PILOT_PUBLIC_KEY', None)
+os.environ['QROBOT_PILOT_CLIENT'] = str(folder / 'test-client')
 app = start_app(P4vaspApp(), legacy_panels=False)
 window = app.window
 assert window.workspace.get_visible_child_name() == 'welcome'
@@ -92,7 +93,11 @@ assert len(window.locks) == 5
 window.select_section('activate')
 pump(.5)
 assert window.activation.get_mapped() and not window.activation.code.get_sensitive()
-assert not window.activation.submit.get_sensitive()
+assert not window.activation.submit.get_sensitive() and not window.activation.paste.get_sensitive()
+assert window.activation.copy_id.get_sensitive()
+from p4vasp.pilot import Client
+client = Client(folder / 'example.pub', folder / 'test-client')
+assert window.activation.registration.get_text() == client.registration_id()
 if len(sys.argv) > 1:
     screenshot(window, Path(sys.argv[1]) / 'v2-activate-guide.png')
 window.activation.support.emit('clicked')

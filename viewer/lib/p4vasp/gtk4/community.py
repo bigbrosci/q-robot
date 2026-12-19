@@ -143,81 +143,106 @@ class ActivationPage(Gtk.ScrolledWindow):
         self.connect('unmap', lambda *_: self.code.set_text(''))
 
     def refresh(self, *_):
-        from p4vasp.pilot import LicenseError
+        from p4vasp import pilot
 
-        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12,
-                          margin_top=26, margin_bottom=26, margin_start=18, margin_end=18)
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10,
+                          margin_top=20, margin_bottom=20, margin_start=18, margin_end=18)
         self.set_child(Adw.Clamp(child=content, maximum_size=700, tightening_threshold=540))
         self.get_vadjustment().set_value(0)
-        title = Gtk.Label(label=tr('Activate Q-Robot Professional'),
-                          xalign=0, wrap=True)
+        title = Gtk.Label(label=tr('Activate Q-Robot Professional'), xalign=0, wrap=True)
         title.add_css_class('title-1')
         content.append(title)
         content.append(Gtk.Label(label=tr('One year of offline access for up to three installations.'),
                                  wrap=True, xalign=0))
 
-        def step(number, heading, detail):
+        def step(number, heading, detail=None):
             card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
             card.add_css_class('card')
-            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8,
-                          margin_start=18, margin_end=18, margin_top=14, margin_bottom=14)
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7,
+                          margin_start=18, margin_end=18, margin_top=12, margin_bottom=12)
             header = Gtk.Label(label=f'{number}   {heading}', xalign=0, wrap=True)
             header.add_css_class('heading')
             box.append(header)
-            box.append(Gtk.Label(label=detail, xalign=0, wrap=True))
+            if detail:
+                box.append(Gtk.Label(label=detail, xalign=0, wrap=True))
             card.append(box)
             content.append(card)
             return box
 
-        registration = None
-        message = tr('Activation is not configured. Ask Support for the activation-enabled version.')
-        if self.window.pilot:
-            try:
-                registration = self.window.pilot.registration_id()
-            except LicenseError as error:
-                message = license_message(str(error))
-        first = step(1, tr('Copy your registration ID'),
-                     tr('Each installation has its own ID. Repeat these steps on each computer.'))
-        self.registration = Gtk.Entry(editable=False, hexpand=True)
-        if registration:
-            line = Gtk.Box(spacing=8)
-            self.registration.set_text(registration)
-            line.append(self.registration)
-            copy = Gtk.Button(icon_name='edit-copy-symbolic', tooltip_text=tr('Copy registration ID'))
-            def copy_id(button):
-                button.get_clipboard().set(registration)
-                self.window.toast(tr('Copied'))
-            copy.connect('clicked', copy_id)
-            line.append(copy)
-            first.append(line)
-        else:
-            note = Gtk.Label(label=message, xalign=0, wrap=True)
-            note.add_css_class('heading')
-            first.append(note)
-
-        second = step(2, tr('Request an activation code'),
-                      tr('Contact Support to purchase or renew. Send your registration ID privately to the issuer.'))
+        first = step(1, tr('Purchase or renew your license'))
         self.support = Gtk.Button(label=tr('Support'), halign=Gtk.Align.START)
         self.support.connect('clicked', lambda *_: self.window.select_section('support'))
-        second.append(self.support)
+        first.append(self.support)
 
-        third = step(3, tr('Activate on this computer'),
-                     tr('Paste the full code beginning with QR1- below. Q-Robot verifies it offline.'))
+        second = step(2, tr('Copy your registration ID'))
+        try:
+            registration = (self.window.pilot.registration_id() if self.window.pilot
+                            else pilot.registration_id(pilot.client_home()))
+        except pilot.LicenseError as error:
+            registration = ''
+            second.append(Gtk.Label(label=license_message(str(error)), xalign=0, wrap=True))
         line = Gtk.Box(spacing=8)
-        self.code = Gtk.PasswordEntry(placeholder_text=tr('Activation code'), hexpand=True,
-                                      sensitive=bool(registration))
+        self.registration = Gtk.Entry(text=registration, editable=False, hexpand=True)
+        self.copy_id = Gtk.Button(label=tr('Copy ID'), sensitive=bool(registration),
+                                  tooltip_text=tr('Copy registration ID'))
+
+        def copy_id(button):
+            button.get_clipboard().set(registration)
+            self.window.toast(tr('Copied'))
+
+        self.copy_id.connect('clicked', copy_id)
+        line.append(self.registration)
+        line.append(self.copy_id)
+        second.append(line)
+
+        step(3, tr('Send your ID to the issuer'),
+             tr('Send the registration ID privately to the person who issued your license.'))
+        step(4, tr('Wait for your activation code'),
+             tr('The issuer will send a separate code for each installation.'))
+        enabled = bool(registration and self.window.pilot and self.window.pilot.public.is_file())
+        fifth = step(5, tr('Activate on this computer'),
+                     tr('Paste the full code beginning with QR1- below. Q-Robot verifies it offline.')
+                     if enabled else tr('Activation is not configured. Ask Support for the activation-enabled version.'))
+        line = Gtk.Box(spacing=8)
+        self.code = Gtk.PasswordEntry(placeholder_text=tr('Activation code'), hexpand=True, sensitive=enabled)
+        self.paste = Gtk.Button(label=tr('Paste'), sensitive=enabled, tooltip_text=tr('Paste activation code'))
         self.submit = Gtk.Button(label=tr('Activate'), sensitive=False)
         self.submit.add_css_class('suggested-action')
-        self.code.connect('changed', lambda entry: self.submit.set_sensitive(
-            bool(registration and entry.get_text().strip())))
-        self.code.connect('activate', lambda *_: self.apply_code())
-        self.submit.connect('clicked', lambda *_: self.apply_code())
-        line.append(self.code)
-        line.append(self.submit)
-        third.append(line)
         self.error = Gtk.Label(xalign=0, wrap=True, visible=False)
         self.error.add_css_class('error')
-        third.append(self.error)
+
+        def changed(entry):
+            self.error.set_visible(False)
+            self.submit.set_sensitive(enabled and bool(entry.get_text().strip()))
+
+        self.code.connect('changed', changed)
+        self.code.connect('activate', lambda *_: self.apply_code())
+        self.paste.connect('clicked', self.paste_code)
+        self.submit.connect('clicked', lambda *_: self.apply_code())
+        line.append(self.code)
+        line.append(self.paste)
+        line.append(self.submit)
+        fifth.append(line)
+        fifth.append(self.error)
+
+    def paste_code(self, button):
+        entry = self.code
+
+        def received(clipboard, result):
+            try:
+                text = (clipboard.read_text_finish(result) or '').strip()
+            except GLib.Error:
+                text = ''
+            if entry is not self.code or not entry.get_mapped():
+                return
+            if text:
+                entry.set_text(text)
+                entry.grab_focus()
+            else:
+                self.error.set_text(tr('Copy an activation code first.'))
+                self.error.set_visible(True)
+
+        button.get_clipboard().read_text_async(None, received)
 
     def apply_code(self):
         from p4vasp.pilot import LicenseError

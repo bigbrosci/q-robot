@@ -1,4 +1,9 @@
 # p4vasp maintenance memory
+## 2026-12-19 · Five-step registration
+
+Activate shows Copy ID in step 2, Paste and Activate in step 5. Mac tests
+used simulated clipboard data and temporary issuer files. See root memory.
+
 ## 2026-12-19 · Short action usage
 
 Scripts and Help use qr ACTION directly. Mac testV2Community and screenshot

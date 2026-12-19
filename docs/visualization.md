@@ -147,10 +147,18 @@ The images are loaded locally only on this page.
 ## Activate
 
 Open **Activate** directly below **Support**, or use Ctrl+K and search for
-Activate. Copy the registration ID, contact the issuer privately through
-Support, then paste the full `QR1-` code on the same computer. Select
-**Activate** to verify it offline. The five locked features below Activate
-then return to their usual positions below Structure. Activate disappears.
+Activate.
+
+1. Contact **Support** to purchase or renew a license.
+2. Select **Copy ID** below your registration ID.
+3. Send that ID to the issuer in a private message.
+4. Wait for a code for this installation. Copy the entire `QR1-` code.
+5. Select **Paste**, then **Activate** to verify the code offline.
+
+The registration ID is available before the issuer verification key is configured.
+Code entry requires the key. Use the same installation for all five steps.
+After activation the five unlocked features return to their usual positions
+below Structure and Activate disappears.
 Use **Settings → General** to check the expiry date or renew.
 If activation is unavailable, follow
 the [pilot setup](licensing.md) or contact Support.

@@ -17,11 +17,33 @@ def renewal_due(grant):
     return 0 < grant['expires'] - time.time() <= 30 * 86400
 
 
+def client_home():
+    return Path(os.environ.get('QROBOT_PILOT_CLIENT', Path.home() / '.qrobot-pilot-client'))
+
+
+def registration_id(home):
+    try:
+        home.mkdir(mode=0o700, parents=True, exist_ok=True)
+        path = home / 'installation'
+        try:
+            fd = os.open(path, os.O_WRONLY | os.O_EXCL | os.O_CREAT, 0o600)
+        except FileExistsError:
+            pass
+        else:
+            with os.fdopen(fd, 'w') as stream:
+                stream.write(secrets.token_hex(32))
+        token = path.read_text(encoding='ascii')
+        if len(token) != 64 or len(bytes.fromhex(token)) != 32:
+            raise LicenseError('configuration')
+        return hashlib.sha256(token.encode()).hexdigest()[:32]
+    except (OSError, ValueError):
+        raise LicenseError('configuration') from None
+
+
 def configured():
     path = os.environ.get('QROBOT_PILOT_PUBLIC_KEY')
     if path:
-        home = Path(os.environ.get('QROBOT_PILOT_CLIENT', Path.home() / '.qrobot-pilot-client'))
-        return Client(Path(path), home)
+        return Client(Path(path), client_home())
     return None
 
 
@@ -31,22 +53,7 @@ class Client:
         self.home = home
 
     def registration_id(self):
-        try:
-            self.home.mkdir(mode=0o700, parents=True, exist_ok=True)
-            path = self.home / 'installation'
-            try:
-                fd = os.open(path, os.O_WRONLY | os.O_EXCL | os.O_CREAT, 0o600)
-            except FileExistsError:
-                pass
-            else:
-                with os.fdopen(fd, 'w') as stream:
-                    stream.write(secrets.token_hex(32))
-            token = path.read_text(encoding='ascii')
-            if len(token) != 64 or len(bytes.fromhex(token)) != 32:
-                raise LicenseError('configuration')
-            return hashlib.sha256(token.encode()).hexdigest()[:32]
-        except (OSError, ValueError):
-            raise LicenseError('configuration') from None
+        return registration_id(self.home)
 
     def verify(self, code):
         try:

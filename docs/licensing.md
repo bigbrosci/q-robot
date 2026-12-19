@@ -9,7 +9,7 @@ the library nor a registration.
 
 From the checkout, run `python -m licensing demo`. Copy the entire temporary
 code beginning with `QR1-` from the terminal, open **Activate** below **Support** and
-paste the code. Settings → General shows the expiry in UTC. Normal demo exit
+choose **Paste**, then **Activate**. Settings → General shows the expiry in UTC. Normal demo exit
 removes the temporary purchase, issuer and client files. Use the steps below
 to test repeated launches.
 
@@ -29,7 +29,7 @@ to test repeated launches.
    bin/qr
    ```
 
-3. The customer opens **Activate**, copies the registration ID and
+3. The customer opens **Activate**, selects **Copy ID** in step 2 and
    sends it to the operator. The ID is derived from a random installation
    token and contains no hardware serial number or calculation data.
 4. After confirming payment separately, the operator runs
@@ -41,7 +41,7 @@ to test repeated launches.
    and ID with the customer's 32-character registration ID. Return the
    printed code privately. Repeating an ID reprints its code without
    consuming another slot. A fourth distinct ID is refused.
-6. The customer pastes the code and selects Activate. Restarting with the
+6. The customer selects **Paste** and then **Activate** in step 5. Restarting with the
    same verification file checks the stored registration offline. All three
    installations expire together at the next UTC anniversary. February 29
    purchases expire February 28 at the same time the following year.

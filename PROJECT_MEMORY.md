@@ -1,4 +1,16 @@
 # Q-Robot Project Memory
+## Five-step activation guide - 2026-12-19
+
+- GTK4 community.py presents purchase, ID copy, private contact, wait and
+  activation steps. pilot.py shares ID generation before and after setup.
+  Paste fills the field only. Activation still requires the issuer key.
+  Updated translations, docs, handoff and viewer tests.
+- 10 licensing/visualization tests passed. Mac English and Chinese screenshots
+  inspected. Temporary GUI tests used a mock clipboard and covered invalid
+  input, activation, restart, Community ID and renewal. Existing Vector exit
+  warnings persist. No live payment or permanent issuer.
+- Open Activate for the guide or python -m licensing demo for the test flow.
+
 ## Direct qr action invocation - 2026-12-19
 
 - bin/q-robot accepts qr ACTION ARGS and launcher flags before ACTION.
