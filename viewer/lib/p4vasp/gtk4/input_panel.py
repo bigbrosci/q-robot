@@ -686,6 +686,7 @@ class InputPanel(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.window = window
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, vexpand=True)
+        self.prepared_folder = None
         self.models_page = ModelsPage(window)
         self.stack.add_named(self.models_page, 'models')
         self.incar_page = IncarPage(window)
@@ -780,7 +781,8 @@ class InputPanel(Gtk.Box):
             return write_folders(contents, folder, name)
 
         def done(target):
-            self.window.toast(tr('In %s, generated %s') % (target, files), tr('Open POSCAR'), 'win.open-recent', str(target/'POSCAR'))
+            self.prepared_folder = Path(target)
+            self.window.toast(tr('In %s, generated %s') % (target, files), tr('Run'), 'win.section', 'run')
         self.dialog = InputFolderDialog(self.window, tr('Generate calculation folder'), name, parent,
                                         tr("Creates a folder with %s (POSCAR is the frame currently shown in tab %s; the rest follow each page's current settings).") % (
                                             files, document['title']), writer, done)
@@ -791,9 +793,9 @@ class InputPanel(Gtk.Box):
         def go(name):
             self.window.select_section('input')
             self.show(name)
-        search.add(tr('Models') + ' · POSCAR', tr('Input files'), lambda: go('models'), 'structure model preview')
-        search.add(tr('INCAR builder'), tr('Input files'), lambda: go('incar'), 'incar preset 预设 参数 functional 泛函')
-        search.add(tr('POTCAR builder'), tr('Input files'), lambda: go('potcar'), 'potcar pseudopotential paw 赝势 势')
-        search.add(tr('KPOINTS builder'), tr('Input files'), lambda: go('kpoints'), 'kpoints k 点 网格 monkhorst gamma kspacing 间距')
-        search.add(tr('Generate calculation folder (POSCAR + INCAR + KPOINTS + POTCAR)'), tr('Input files'),
+        search.add(tr('Models') + ' · POSCAR', tr('Inputs Prep.'), lambda: go('models'), 'structure model preview')
+        search.add(tr('INCAR builder'), tr('Inputs Prep.'), lambda: go('incar'), 'incar preset 预设 参数 functional 泛函')
+        search.add(tr('POTCAR builder'), tr('Inputs Prep.'), lambda: go('potcar'), 'potcar pseudopotential paw 赝势 势')
+        search.add(tr('KPOINTS builder'), tr('Inputs Prep.'), lambda: go('kpoints'), 'kpoints k 点 网格 monkhorst gamma kspacing 间距')
+        search.add(tr('Generate calculation folder (POSCAR + INCAR + KPOINTS + POTCAR)'), tr('Inputs Prep.'),
                    lambda: (self.window.select_section('input'), self.generate()), 'folder calculation 文件夹 计算 输入')

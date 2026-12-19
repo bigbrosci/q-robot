@@ -10,7 +10,7 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT/'lib'))
+sys.path[:0] = [str(ROOT/'lib'), str(ROOT.parent)]
 os.environ.setdefault('P4VASP_HOME', str(ROOT))
 # V2 tests check the Chinese interface they were written for; the English source
 # text is checked separately (testV2Language).

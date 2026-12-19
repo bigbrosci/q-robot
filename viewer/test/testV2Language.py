@@ -90,7 +90,7 @@ if LANGUAGE == 'en':
     left = chinese(found)
     assert not left, 'Chinese left in the English window:\n' + '\n'.join('  %s: %r' % item for item in left[:40])
     labels = {text for _, text in found}
-    for english in ('Welcome', 'Structure', 'Modeling', 'Input files', 'Run', 'Analysis'):
+    for english in ('Welcome', 'Structure', 'Modeling', 'Inputs Prep.', 'Run', 'Analysis'):
         assert english in labels, english
     assert Gtk.Widget.get_default_direction() != Gtk.TextDirection.RTL
     if SHOTS:
@@ -106,7 +106,7 @@ if LANGUAGE == 'en':
 else:
     assert Gtk.Widget.get_default_direction() == Gtk.TextDirection.RTL
     labels = {text for _, text in found}
-    for english in ('Welcome', 'Structure', 'Modeling', 'Input files', 'Run', 'Analysis'):
+    for english in ('Welcome', 'Structure', 'Modeling', 'Inputs Prep.', 'Run', 'Analysis'):
         assert i18n.tr(english) != english and i18n.tr(english) in labels, english
     arabic = sum(1 for text in labels if re.search(r'[؀-ۿ]', text))
     assert arabic > 200, arabic

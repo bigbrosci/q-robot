@@ -26,6 +26,8 @@ ENTRIES = (
                   'k-points brillouin zone reciprocal ibzkpt kpoints path K 点 布里渊区 倒空间 倒格子 高对称点'))),
     (tr('Structure relaxation'), (('convergence', tr('Energy and force convergence'), ('vasprun.xml',), None,
                   'convergence energy forces relax 收敛 能量 力 离子步'),)),
+    ('NEB', (('neb_results', tr('NEB results'), ('00/OUTCAR',), None,
+              'neb results image barrier activation energy 势垒 反应路径'),)),
     (tr('Vibrations'), (('vibrations', tr('Vibrational modes and thermochemistry'), ('OUTCAR',), None,
               'vibrations frequency thermochemistry zpe 振动 频率 热化学 零点能'),)),
     (tr('Potential and dielectric'), (('locpot', tr('Local potential (planar average)'), ('LOCPOT',), None, 'local potential locpot work function 局域势 功函数'),
@@ -84,9 +86,10 @@ class AnalysisPage(ModelPage):
     def set_ready(self, ready):
         """Enable the page's buttons (data loaded) or not."""
 
-    def load(self, force=False):
+    def load(self, force=False, document=None):
         """Read the current document's data in a worker thread."""
-        document = self.window.analysis_document()
+        if document is None:
+            document = self.window.analysis_document()
         if document is None:
             self.document, self.data = None, None
             self.source.set_text(tr('Open the vasprun.xml of a calculation first (or the POSCAR / CONTCAR in its folder).'))
@@ -282,6 +285,9 @@ class AnalysisPanel(Gtk.Box):
         self.stack.add_named(self.list_page, 'list')
         self.convergence_page = ConvergencePage(window, self)
         self.stack.add_named(self.convergence_page, 'convergence')
+        from p4vasp.gtk4.neb_results import NebResultsPage
+        self.neb_results = NebResultsPage(window, self)
+        self.stack.add_named(self.neb_results, 'neb_results')
         from p4vasp.gtk4.electronic_page import DbandPage, DosBandsPage
         self.dos_page = DosBandsPage(window, self)
         self.stack.add_named(self.dos_page, 'dos')
@@ -334,6 +340,9 @@ class AnalysisPanel(Gtk.Box):
                              tr('The current tab has no calculation folder; open a vasprun.xml or a structure file in a calculation folder first.'))
         for key, row in self.rows.items():
             _, files, batch = row.entry
+            if key == 'neb_results':
+                row.set_subtitle('00/OUTCAR, 01/OUTCAR, …')
+                continue
             present = [name for name in files if name in names or any(n.startswith(name+'.') for n in names)]
             if not names:
                 hint = tr('Needs %s') % tr(' or ').join(files)

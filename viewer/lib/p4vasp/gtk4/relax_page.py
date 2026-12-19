@@ -6,7 +6,7 @@ relaxed in the background by bin/mlip_relax.py with the model's own environment
 优化步), and 保存到新文件夹 writes the relaxed POSCAR, the input and the relax record.
 Model energies are not VASP energies; the page says so.
 """
-from io import StringIO
+from pathlib import Path
 from p4vasp.i18n import tr
 import re
 import time
@@ -43,7 +43,8 @@ class RelaxPage(WorkerPage):
 
         self.heading(tr('Structure'))
         self.source = Gtk.DropDown.new_from_strings([])
-        self.source.connect('notify::selected', lambda *_: self._syncing or self.changed())
+        self.manual_view = None
+        self.source.connect('notify::selected', self.source_changed)
         self.box.append(self.source)
         self.box.append(caption(tr('Uses the frame currently shown in this tab; atoms fixed in the POSCAR (F F F) stay in place.')))
 
@@ -102,18 +103,24 @@ class RelaxPage(WorkerPage):
         self.set_busy(False)
 
     # ---- inputs ------------------------------------------------------------------------
+    def source_changed(self, *_):
+        if not self._syncing:
+            view = self.chosen_view()
+            self.manual_view = None if isinstance(view, Path) else view
+            self.changed()
+
     def refresh_tabs(self):
-        """Offer the open structure tabs; the current tab is chosen when nothing is."""
-        from p4vasp.gtk4.structure_view import StructureView
-        current = self.chosen_view()
-        views, titles = [], []
+        views = self.window.structure_views()
         tabs = self.window.tabs
-        for index in range(tabs.get_n_pages()):
-            page = tabs.get_nth_page(index)
-            child = page.get_child()
-            if isinstance(child, StructureView):
-                views.append(child)
-                titles.append(page.get_title())
+        titles = [tabs.get_page(view).get_title() for view in views]
+        if self.manual_view not in views:
+            self.manual_view = None
+        current = self.manual_view or self.chosen_view()
+        prepared = self.window.input_panel.prepared_folder
+        if prepared:
+            views.insert(0, prepared/'POSCAR')
+            titles.insert(0, tr('Inputs Prep.') + ' · ' + prepared.name + '/POSCAR')
+            current = self.manual_view or views[0]
         if current not in views:
             current = self.window.current_view()
         self._syncing = True
@@ -140,9 +147,12 @@ class RelaxPage(WorkerPage):
         request = options(self.models[self.model.get_selected()][0], TASKS[self.task_choice.get_selected()][0],
                           self.fmax.get_text(), self.steps.get_text(), OPTIMIZERS[self.optimizer.get_selected()],
                           self.cell.get_active(), self.single.get_active(), DEVICES[self.device.get_selected()])
-        stream = StringIO()
-        self.window.frame_structure(view).write(stream, newformat=1)
-        return request, stream.getvalue(), view
+        if isinstance(view, Path):
+            poscar = view.read_text(encoding='utf-8')
+        else:
+            from p4vasp.gtk4.input_panel import frame_poscar
+            poscar = frame_poscar(self.window, view)
+        return request, poscar, view
 
     # ---- worker ------------------------------------------------------------------------
     def set_busy(self, busy):
@@ -159,7 +169,7 @@ class RelaxPage(WorkerPage):
             return None
         try:
             request, poscar, view = self.request()
-        except ValueError as error:
+        except (ValueError, OSError) as error:
             self.set_status(str(error), error=True)
             return None
         self.dependency = BACKENDS[request['backend']]
@@ -167,8 +177,12 @@ class RelaxPage(WorkerPage):
             self.install_script, self.install_args = 'install-science.sh', ''
         else:
             self.install_script, self.install_args = 'install-mlip.sh', '%s --cpu' % install_target(request['backend'])
-        self.source_title = view.document['title']
-        self.source_folder = self.window._folder(view.document) if view.document['path'] else None
+        if isinstance(view, Path):
+            self.source_title = view.parent.name + '/POSCAR'
+            self.source_folder = str(view.parent)
+        else:
+            self.source_title = view.document['title']
+            self.source_folder = self.window._folder(view.document) if view.document['path'] else None
         if self.result is not None:
             self.discard()
             self.result = None

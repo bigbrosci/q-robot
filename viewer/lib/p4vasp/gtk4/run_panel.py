@@ -74,6 +74,7 @@ class VaspPage(Gtk.ScrolledWindow):
         self.window = window
         self.session = vasp_run.RunSession()
         self.folder = None
+        self.manual_folder = None
         self.default_cores = None
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin_start=12,
                       margin_end=12, margin_top=12, margin_bottom=12)
@@ -96,6 +97,9 @@ class VaspPage(Gtk.ScrolledWindow):
         refresh.connect('clicked', lambda *_: self.refresh())
         controls.append(refresh)
         box.append(controls)
+        self.use_prepared = Gtk.Button(label=tr('Inputs Prep.') + ' → ' + tr('Run'))
+        self.use_prepared.connect('clicked', lambda *_: self.select_folder(None))
+        box.append(self.use_prepared)
         self.check = caption()
         box.append(self.check)
         row = Gtk.Box(spacing=6)
@@ -135,9 +139,15 @@ class VaspPage(Gtk.ScrolledWindow):
     def enter(self):
         self.load_defaults()
         doc = self.window.current_document()
-        if self.folder is None and doc and (doc.get('path') or doc.get('folder')):
-            self.folder = Path(self.window._folder(doc))
+        if not self.session.running():
+            self.folder = self.manual_folder or self.window.input_panel.prepared_folder
+            if self.folder is None and doc and (doc.get('path') or doc.get('folder')):
+                self.folder = Path(self.window._folder(doc))
         self.refresh()
+
+    def select_folder(self, folder):
+        self.manual_folder = folder
+        self.enter()
 
     def choose(self, *_):
         dialog = Gtk.FileDialog(title=tr('Choose folder…'), modal=True)
@@ -150,13 +160,16 @@ class VaspPage(Gtk.ScrolledWindow):
             except GLib.Error:
                 return
             if selected and selected.get_path():
-                self.folder = Path(selected.get_path())
-                self.refresh()
+                self.select_folder(Path(selected.get_path()))
         dialog.select_folder(self.window, None, chosen)
 
     def refresh(self):
         self.path.set_text(str(self.folder) if self.folder else tr('Choose folder…'))
         active = self.session.running()
+        prepared = self.window.input_panel.prepared_folder
+        self.use_prepared.set_visible(bool(prepared and (self.manual_folder or self.folder != prepared)))
+        self.use_prepared.set_tooltip_text(str(prepared) if prepared else '')
+        self.use_prepared.set_sensitive(not active)
         self.browse.set_sensitive(not active)
         self.cores.set_sensitive(not active)
         self.start.set_sensitive(False)

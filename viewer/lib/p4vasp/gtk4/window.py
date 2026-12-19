@@ -40,7 +40,7 @@ SECTIONS = (
     ('welcome', tr('Welcome'), 'go-home-symbolic'),
     ('struct', tr('Structure'), 'view-grid-symbolic'),
     ('model', tr('Modeling'), 'applications-engineering-symbolic'),
-    ('input', tr('Input files'), 'text-x-generic-symbolic'),
+    ('input', tr('Inputs Prep.'), 'text-x-generic-symbolic'),
     ('run', tr('Run'), 'media-playback-start-symbolic'),
     ('analysis', tr('Analysis'), 'x-office-spreadsheet-symbolic'),
     ('ai', tr('AI assistant'), 'chat-message-new-symbolic'),
@@ -117,6 +117,8 @@ class MainWindow(Adw.ApplicationWindow):
         self.panel = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, width_request=300)
         self.panel.add_named(self._structure_panel(), 'struct')
         self.model_panel = ModelPanel(self)
+        self.model_prepare = self.prepare_button()
+        self.model_panel.append(self.model_prepare)
         self.panel.add_named(self.model_panel, 'model')
         self.input_panel = InputPanel(self)
         self.panel.add_named(self.input_panel, 'input')
@@ -438,7 +440,21 @@ class MainWindow(Adw.ApplicationWindow):
                                      halign=Gtk.Align.CENTER)
         page.append(switcher)
         page.append(self.struct_stack)
+        self.struct_prepare = self.prepare_button()
+        page.append(self.struct_prepare)
         return page
+
+    def prepare_button(self):
+        button = Gtk.Button(margin_start=12, margin_end=12, margin_top=6, margin_bottom=8)
+        button.set_child(Gtk.Label(ellipsize=Pango.EllipsizeMode.END, max_width_chars=35))
+        button.connect('clicked', self.prepare_inputs)
+        return button
+
+    def prepare_inputs(self, *_):
+        if self.current_view() is not None:
+            self.stop_play()
+            self.input_panel.show('models')
+            self.select_section('input')
 
     def show_struct_page(self, name):
         self.select_section('struct')
@@ -490,6 +506,13 @@ class MainWindow(Adw.ApplicationWindow):
             page.refresh()
         self.iso_panel.refresh()
         self.update_selection(view)
+        for button in (self.struct_prepare, self.model_prepare):
+            button.set_sensitive(view is not None)
+            label = tr('Inputs Prep.')
+            if view is not None:
+                label = document['title'] + ' → ' + label
+            button.get_child().set_text(label)
+            button.set_tooltip_text(label)
         self.input_panel.refresh()
         self.analysis_panel.refresh()
         if self.ai_panel.get_mapped():

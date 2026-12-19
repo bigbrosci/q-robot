@@ -27,7 +27,7 @@ def visualize(command, args):
     local = home / ".venv-macos/bin/python3"
     python = os.environ.get("QROBOT_VIEWER_PYTHON") or (
         str(local) if local.is_file() else sys.executable)
-    env = dict(os.environ, P4VASP_HOME=str(home), PYTHONPATH=str(home / "lib"),
+    env = dict(os.environ, P4VASP_HOME=str(home), PYTHONPATH=os.pathsep.join((str(home / "lib"), str(ROOT))),
                P4VASP_NO_UPDATE_CHECK="1")
     # GTK and scientific libraries can live in different Python environments.
     science = os.environ.get("QROBOT_SCIENCE_PYTHON")

@@ -40,7 +40,7 @@ def test_view_dispatch(tmp_path):
         assert result.returncode == 7
         home = ROOT / "viewer"
         assert result.stdout.splitlines() == list(map(str, [
-            home, home / "lib", home / "p4v.py", *expected]))
+            home, os.pathsep.join((str(home / "lib"), str(ROOT))), home / "p4v.py", *expected]))
 
 
 def test_render_png(tmp_path):

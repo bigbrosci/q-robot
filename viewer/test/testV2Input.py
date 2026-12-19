@@ -21,7 +21,7 @@ from gtk4_harness import gtk4_or_skip, pump, screenshot, start_app
 
 gtk4 = gtk4_or_skip('V2 input files: INCAR and POTCAR')
 from p4vasp import potcar, structure_ops  # noqa: E402
-from p4vasp.gtk4 import Adw, documents, input_panel  # noqa: E402
+from p4vasp.gtk4 import Adw, GLib, documents, input_panel  # noqa: E402
 from p4vasp.gtk4.app import P4vaspApp  # noqa: E402
 from p4vasp.resource_data import ResourceStore  # noqa: E402
 
@@ -71,7 +71,7 @@ window = app.window
 window.set_default_size(1280, 900)
 window.open_paths([str(source)]); wait_loaded(window)
 view = window.current_view()
-window.select_section('input'); pump(.4)
+window.struct_prepare.emit('clicked'); pump(.4)
 panel = window.input_panel
 models = panel.models_page
 assert models.get_mapped() and 'Cu2O test' in input_panel.text_of(models.preview)
@@ -182,6 +182,17 @@ dialog.folder.set_text(str(library))
 assert dialog.create() is None and dialog.error.get_visible()  # never inside the POTCAR library
 dialog.folder.set_text(str(work/'runs'))
 target = dialog.create(); pump(.2)
+run = window.run_panel
+window.activate_action('win.section', GLib.Variant('s', 'run')); pump(.4)
+assert run.vasp.folder == target and run.vasp.start.get_sensitive()
+shot(window, 'v2-prepared.png')
+run.show('uff'); pump(.3)
+uff = run.pages['uff']
+assert uff.request()[1] == (target/'POSCAR').read_text()
+uff.source.set_selected(uff.views.index(view))
+run.show('vasp'); pump(.3)
+run.vasp.select_folder(source.parent)
+window.select_section('input'); pump(.3)
 assert sorted(p.name for p in target.iterdir()) == ['INCAR', 'KPOINTS', 'POSCAR', 'POTCAR']
 assert (target/'KPOINTS').read_text() == kt() and (target/'POTCAR').read_bytes().startswith(
     (library/'Cu_pv'/'POTCAR').read_bytes())  # the choice made on the POTCAR page
@@ -191,8 +202,16 @@ panel.include['POTCAR'].set_active(False); panel.include['INCAR'].set_active(Fal
 dialog = panel.generate(); pump(.2)
 dialog.folder.set_text(str(work/'runs'))
 assert dialog.create() is None and dialog.error.get_visible()  # cuo_vasp exists: never overwritten
+assert panel.prepared_folder == target
 dialog.name.set_text('cuo_k')
 target = dialog.create(); pump(.2)
+window.select_section('run'); pump(.3)
+assert run.vasp.folder == source.parent and run.vasp.use_prepared.get_visible()
+run.vasp.use_prepared.emit('clicked')
+assert run.vasp.folder == target and not run.vasp.start.get_sensitive()
+run.show('uff'); pump(.3)
+assert uff.chosen_view() is view
+window.select_section('input'); pump(.3)
 assert sorted(p.name for p in target.iterdir()) == ['KPOINTS', 'POSCAR'] and 'DESCRIPTION' not in str(list(target.iterdir()))
 panel.include['POTCAR'].set_active(True); panel.include['INCAR'].set_active(True)
 print('PASS generate folder: POSCAR of the current frame + INCAR / KPOINTS / POTCAR as on the pages, no DESCRIPTION, '
@@ -201,7 +220,10 @@ print('PASS generate folder: POSCAR of the current frame + INCAR / KPOINTS / POT
 # Unsaved structure: no folder to write beside; following the current tab.
 window.open_structure(structure_ops.parse_poscar('O2\n1.0\n10 0 0\n0 10 0\n0 0 10\nO\n2\nCartesian\n5 5 5\n5 5 6.2\n'),
                       'O2 气相')
-window.select_section('input'); panel.show('potcar'); pump(.4)
+window.select_section('model'); pump(.2)
+window.model_prepare.emit('clicked'); pump(.4)
+assert models.get_mapped() and 'O2' in input_panel.text_of(models.preview)
+panel.show('potcar'); pump(.4)
 assert page.species == ['O'] and not page.beside_button.get_sensitive() and page.save_button.get_sensitive()
 panel.show('models'); pump(.3)
 assert 'O2' in input_panel.text_of(models.preview)
