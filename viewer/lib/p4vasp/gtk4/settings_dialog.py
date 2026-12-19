@@ -10,6 +10,7 @@ AI 助手 (p4vasp.ai.settings, ~/.p4vasp/ai_settings.json, no key in it) also ap
 import json
 import math
 import os
+import sys
 from pathlib import Path
 
 from p4vasp.gtk4 import Adw, Gdk, Gio, GLib, Gtk
@@ -114,6 +115,27 @@ class GeneralPage(Adw.PreferencesPage):
         group.add(self.cell_width_row)
         self.add(group)
 
+        from p4vasp import vasp_run
+        group = Adw.PreferencesGroup(title=tr('Local VASP'))
+        self.run_paths = {}
+        for key, title in [('vasp_executable', 'VASP'), ('mpi_executable', 'mpiexec')]:
+            row = Adw.ActionRow(title=title, subtitle_selectable=True)
+            choose = Gtk.Button(label=tr('Browse…'), valign=Gtk.Align.CENTER)
+            choose.connect('clicked', lambda _, k=key: self.choose_program(k))
+            row.add_suffix(choose)
+            auto = Gtk.Button(label=tr('Auto'), valign=Gtk.Align.CENTER)
+            auto.connect('clicked', lambda _, k=key: self.set_program(k, ''))
+            row.add_suffix(auto)
+            group.add(row)
+            self.run_paths[key] = row
+        self.run_cores = Adw.SpinRow.new_with_range(1, vasp_run.MAX_CORES, 1)
+        self.run_cores.set_title(tr('Cores'))
+        self.run_cores.connect('notify::value', self.save_cores)
+        group.add(self.run_cores)
+        _, url = vasp_run.mpi_help(sys.platform)
+        group.add(Gtk.LinkButton.new_with_label(url, 'MPI'))
+        self.add(group)
+
         group = Adw.PreferencesGroup(title='POTCAR', description=tr('Pseudopotential library used by default when writing POTCAR; Auto = search under database/.'))
         self.library_row = Adw.ActionRow(title=tr('Library folder'), subtitle_selectable=True)
         browse = Gtk.Button(label=tr('Browse…'), valign=Gtk.Align.CENTER)
@@ -142,7 +164,35 @@ class GeneralPage(Adw.PreferencesPage):
         self.load()
 
     # ---- values ------------------------------------------------------------------------
+    def save_cores(self, row, *_):
+        if not self._loading:
+            self.save(vasp_cores=int(row.get_value()))
+
+    def choose_program(self, key):
+        dialog = Gtk.FileDialog(title=self.run_paths[key].get_title(), modal=True)
+
+        def chosen(dialog, result):
+            try:
+                file = dialog.open_finish(result)
+            except GLib.Error:
+                return
+            if file and file.get_path():
+                self.set_program(key, file.get_path())
+        dialog.open(self.owner.parent_window(), None, chosen)
+
+    def set_program(self, key, path):
+        from p4vasp.vasp_run import executable
+        if path:
+            try:
+                executable(path, key)
+            except ValueError as error:
+                self.owner.toast(str(error))
+                return
+        if self.save(**{key: path}):
+            self.run_paths[key].set_subtitle(GLib.markup_escape_text(path or tr('Auto')))
+
     def load(self):
+        from p4vasp.vasp_run import DEFAULT_CORES
         from p4vasp import general_settings, mp_key
         self._loading = True
         try:
@@ -156,6 +206,9 @@ class GeneralPage(Adw.PreferencesPage):
             codes = [code for code, _ in LANGUAGES]
             language = values.get('language', 'en')
             self.language_row.set_selected(codes.index(language) if language in codes else 0)
+            for key, row in self.run_paths.items():
+                row.set_subtitle(GLib.markup_escape_text(values.get(key) or tr('Auto')))
+            self.run_cores.set_value(values.get('vasp_cores', DEFAULT_CORES))
             self.sphere_row.set_value(float(values.get('sphere_size', general_settings.DEFAULT_SPHERE_SIZE)))
             self.marks_row.set_active(bool(values.get('suggestion_marks', True)))
             self.cell_width_row.set_value(general_settings.cell_line_width(values))

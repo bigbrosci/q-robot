@@ -71,6 +71,8 @@ if len(sys.argv) > 1:
     pump(.5)
     screenshot(window, sys.argv[1])
 
+window.select_section('run'); pump(.4)
+assert window.run_panel.get_mapped() and not window.run_panel.start.get_sensitive()
 app.activate_action('quit', None); pump()
 assert app.get_windows() == [] and app.window is None
 

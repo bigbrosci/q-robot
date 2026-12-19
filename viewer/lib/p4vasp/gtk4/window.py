@@ -2,7 +2,7 @@
 
   header bar:  [打开 ▾ recent]   [搜索功能（Ctrl+K）]   [main menu]
   document area: tab bar above open files and plots
-  body:        sections (欢迎 结构 建模 输入文件 分析 AI 助手) | welcome or (view | section panel)
+  body:        sections (欢迎 结构 建模 输入文件 运行 分析 AI 助手) | welcome or (view | section panel)
   bottom:      status line
 
 结构 has five pages: 显示 (view, selection, frames, display options, information),
@@ -41,6 +41,7 @@ SECTIONS = (
     ('struct', tr('Structure'), 'view-grid-symbolic'),
     ('model', tr('Modeling'), 'applications-engineering-symbolic'),
     ('input', tr('Input files'), 'text-x-generic-symbolic'),
+    ('run', tr('Run'), 'media-playback-start-symbolic'),
     ('analysis', tr('Analysis'), 'x-office-spreadsheet-symbolic'),
     ('ai', tr('AI assistant'), 'chat-message-new-symbolic'),
 )
@@ -119,6 +120,9 @@ class MainWindow(Adw.ApplicationWindow):
         self.panel.add_named(self.model_panel, 'model')
         self.input_panel = InputPanel(self)
         self.panel.add_named(self.input_panel, 'input')
+        from p4vasp.gtk4.run_panel import RunPanel
+        self.run_panel = RunPanel(self)
+        self.panel.add_named(self.run_panel, 'run')
         self.analysis_panel = AnalysisPanel(self)
         self.panel.add_named(self.analysis_panel, 'analysis')
         from p4vasp.gtk4.ai_panel import AiPanel
@@ -937,6 +941,8 @@ class MainWindow(Adw.ApplicationWindow):
         if home:
             self.stop_play()
         else:
+            if row.section == 'run':
+                self.run_panel.enter()
             self.panel.set_visible_child_name(row.section)
         self.workspace.set_visible_child_name('welcome' if home else 'work')
         self._sync_documents()

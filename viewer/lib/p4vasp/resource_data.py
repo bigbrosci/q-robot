@@ -63,6 +63,13 @@ def validate(key, text):
     if key == 'general':
         if not isinstance(data, dict) or type(data.get('version')) is not int or data['version'] != 1:
             raise ValueError('Unsupported general settings version.')
+        from p4vasp.vasp_run import DEFAULT_CORES, MAX_CORES
+        cores = data.get('vasp_cores', DEFAULT_CORES)
+        if type(cores) is not int or not 1 <= cores <= MAX_CORES:
+            raise ValueError('Invalid VASP core count.')
+        for field in ('vasp_executable', 'mpi_executable'):
+            if not isinstance(data.get(field, ''), str):
+                raise ValueError('Expected an executable path.')
         size = data.get('sphere_size')
         low, high = SPHERE_SIZE_RANGE
         if isinstance(size, bool) or not isinstance(size, (int, float)) or not math.isfinite(size) or not low <= size <= high:

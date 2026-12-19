@@ -79,8 +79,8 @@ assert window.welcome.quote[0], 'daily quote missing'
 shot(window, 'v2-welcome.png')
 
 labels = [window.sections.get_row_at_index(i).get_child().get_last_child().get_label() for i in range(6)]
-assert labels == ['欢迎', '结构', '建模', '输入文件', '分析', 'AI 助手'], labels
-for name in ('struct', 'model', 'input', 'analysis', 'ai'):
+assert labels == ['欢迎', '结构', '建模', '输入文件', '运行', '分析', 'AI 助手'], labels
+for name in ('struct', 'model', 'input', 'run', 'analysis', 'ai'):
     window.sections.select_row(window.section_rows[name])
     pump(.3)
     assert window.panel.get_visible_child_name() == name and window.panel.get_mapped(), name
@@ -112,6 +112,36 @@ assert window.view_buttons['top'].get_sensitive()
 assert documents.recent() == [str(calc)]
 assert window.open_button.get_menu_model().get_n_items() == 1
 shot(window, 'v2-structure.png')
+
+# Run uses saved files and leaves the document intact. No real process.
+from unittest.mock import patch
+from p4vasp.gtk4.input_panel import text_of
+window.select_section('run'); pump(.4)
+run = window.run_panel
+assert run.folder == calc and run.get_mapped()
+assert not run.start.get_sensitive() and 'POTCAR' in run.check.get_text()
+for name, text in [('INCAR', 'ENCUT = 400\nKSPACING = 0.2'), ('POTCAR', 'TITEL = Cu\nprivate')]:
+    (calc/name).write_text(text)
+run.refresh(); pump(.3)
+assert run.start.get_sensitive() and run.start.get_mapped()
+assert 'ENCUT' in text_of(run.preview) and window.current_view() is view
+shot(window, 'v2-run.png')
+run.files.set_selected(3)
+assert text_of(run.preview) == 'TITEL = Cu'
+run.cores.set_value(1)
+with patch('p4vasp.vasp_run.command', return_value=['/mock/vasp_std']), patch.object(run.session, 'start') as start:
+    dialog = run.confirm(); pump(.3)
+    assert str(calc) in dialog.get_body()
+    dialog.emit('response', 'cancel'); dialog.force_close(); pump(.3)
+    start.assert_not_called()
+    dialog = run.confirm(); pump(.3)
+    with patch.object(run, 'poll', return_value=False):
+        dialog.emit('response', 'start'); dialog.force_close(); pump(.3)
+    start.assert_called_once()
+    assert start.call_args.args[0] == calc and start.call_args.args[2] == 1
+for name in ('INCAR', 'POTCAR'):
+    (calc/name).unlink()
+window.select_section('struct'); pump(.3)
 
 # Switching to Welcome preserves the open tab, without showing its controls.
 assert window.tabs.get_mapped() and window.tab_bar.get_mapped() and not window.welcome.get_mapped()

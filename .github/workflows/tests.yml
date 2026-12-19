@@ -62,6 +62,7 @@ jobs:
         P4VASP_NO_UPDATE_CHECK: "1"
       run: |
         set -o pipefail
+        PYTHONPATH=viewer/lib /usr/bin/python3 viewer/test/testVaspRun.py
         timeout 120s xvfb-run -a -s "-screen 0 1440x1000x24" /usr/bin/python3 viewer/test/testV2MainWindow.py "$RUNNER_TEMP/screens" | grep -F 'V2 main window: OK'
         timeout 90s xvfb-run -a /usr/bin/python3 viewer/test/testV2Update.py
         timeout 120s xvfb-run -a /usr/bin/python3 viewer/test/testV2Help.py "$RUNNER_TEMP/screens"
@@ -86,3 +87,4 @@ jobs:
           ${{ runner.temp }}/screens/v2-structure.png
           ${{ runner.temp }}/screens/v2-community.png
           ${{ runner.temp }}/screens/v2-tutorial.png
+          ${{ runner.temp }}/screens/v2-run.png
