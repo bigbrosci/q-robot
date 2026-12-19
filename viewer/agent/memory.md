@@ -1,4 +1,10 @@
 # p4vasp maintenance memory
+## 2026-12-19 · Activate guide
+
+Activate below Support opens a three-step offline registration page. Run
+testV2Pilot.py --sidebar for activation and testV2Community.py for the
+unconfigured guide. Mac tests passed with temporary data.
+
 ## 2026-12-19 · Scripts sidebar
 
 Scripts opens a standalone, read-only action reference. The Community

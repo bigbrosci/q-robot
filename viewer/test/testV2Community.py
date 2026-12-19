@@ -81,6 +81,16 @@ window.upgrade_dialog.emit('response', 'support')
 window.upgrade_dialog.close()
 pump(.5)
 assert window.workspace.get_visible_child_name() == 'support'
+assert list(window.section_rows)[-2:] == ['support', 'activate']
+window.select_section('activate')
+pump(.5)
+assert window.activation.get_mapped() and not window.activation.code.get_sensitive()
+assert not window.activation.submit.get_sensitive()
+if len(sys.argv) > 1:
+    screenshot(window, Path(sys.argv[1]) / 'v2-activate-guide.png')
+window.activation.support.emit('clicked')
+pump(.4)
+assert window.support.get_mapped() and window.current_view() is structure
 settings = window.show_settings()
 pump(.4)
 assert settings.get_mapped() and settings.ai is None

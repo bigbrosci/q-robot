@@ -43,6 +43,7 @@ SECTIONS = (
     ('ai', tr('AI assistant'), 'chat-message-new-symbolic'),
     ('scripts', tr('Scripts'), 'utilities-terminal-symbolic'),
     ('support', tr('Support'), 'help-browser-symbolic'),
+    ('activate', tr('Activate'), 'dialog-password-symbolic'),
 )
 VIEW_BUTTONS = (('top', tr('View from top')), ('side', tr('View from side')), ('front', tr('View from front')))
 
@@ -141,6 +142,8 @@ class MainWindow(Adw.ApplicationWindow):
         self.scripts = None
         self.support = community.SupportPage(self)
         self.workspace.add_named(self.support, 'support')
+        self.activation = community.ActivationPage(self)
+        self.workspace.add_named(self.activation, 'activate')
         self.workspace.add_named(self.paned, 'work')
         body.append(self.workspace)
         self.sections.connect('row-selected', self._section_selected)
@@ -252,9 +255,10 @@ class MainWindow(Adw.ApplicationWindow):
     def _commands(self):
         s = self.search
         s.add(tr('Open file…'), tr('File'), self.choose_files, 'open poscar contcar vasprun outcar xdatcar')
+        keywords = {'scripts': 'scripts usage qr 脚本', 'activate': 'activate license registration renewal 激活 注册 续费'}
         for name, label, _ in SECTIONS:
             s.add(label, tr('Sidebar'), lambda n=name: self.select_section(n),
-                  'scripts usage qr 脚本' if name == 'scripts' else '')
+                  keywords.get(name, ''))
         for name, label in VIEW_BUTTONS:
             s.add(label, tr('Structure · View'), lambda n=name: self.set_view(n), 'view '+name)
         s.add(tr('Fit to window'), tr('Structure · View'), self.fit_view, 'fit zoom')
@@ -1028,7 +1032,7 @@ class MainWindow(Adw.ApplicationWindow):
             from p4vasp.gtk4.scripts_page import ScriptsPage
             self.scripts = ScriptsPage(self)
             self.workspace.add_named(self.scripts, 'scripts')
-        standalone = row.section in ('welcome', 'scripts', 'support')
+        standalone = row.section in ('welcome', 'scripts', 'support', 'activate')
         if standalone:
             self.stop_play()
         else:

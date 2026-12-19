@@ -140,9 +140,18 @@ run can represent different ionic steps. The plot tab exports CSV and figures.
 
 ## Support
 
-Open **Support** below **AI Assistant** for QQ groups VI and I, WeChat and
+Open **Support** below **Scripts** for QQ groups VI and I, WeChat and
 the WeChat public account. Click a code to enlarge it or copy a group number.
 The images are loaded locally only on this page.
+
+## Activate
+
+Open **Activate** directly below **Support**, or use Ctrl+K and search for
+Activate. Copy the registration ID, contact the issuer privately through
+Support, then paste the full `QR1-` code on the same computer. Select
+**Activate** to verify it offline. The page shows the expiry date after
+activation and accepts renewal codes. If activation is unavailable, follow
+the [pilot setup](licensing.md) or contact Support.
 
 ## Installation
 

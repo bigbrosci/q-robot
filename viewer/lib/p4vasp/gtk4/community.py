@@ -133,6 +133,122 @@ class WelcomeView(Gtk.DrawingArea):
         return bool(text)
 
 
+class ActivationPage(Gtk.ScrolledWindow):
+    """Offline registration instructions, also available without a configured issuer."""
+
+    def __init__(self, window):
+        super().__init__(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True, hexpand=True)
+        self.window = window
+        self.connect('map', self.refresh)
+        self.connect('unmap', lambda *_: self.code.set_text(''))
+
+    def refresh(self, *_):
+        from datetime import datetime, timezone
+        from p4vasp.pilot import LicenseError
+
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12,
+                          margin_top=26, margin_bottom=26, margin_start=18, margin_end=18)
+        self.set_child(Adw.Clamp(child=content, maximum_size=700, tightening_threshold=540))
+        self.get_vadjustment().set_value(0)
+        title = Gtk.Label(label=tr('Renew Professional') if self.window.grant else tr('Activate Q-Robot Professional'),
+                          xalign=0, wrap=True)
+        title.add_css_class('title-1')
+        content.append(title)
+        content.append(Gtk.Label(label=tr('One year of offline access for up to three installations.'),
+                                 wrap=True, xalign=0))
+        self.status = Gtk.Label(wrap=True, xalign=0)
+        self.status.add_css_class('heading')
+        content.append(self.status)
+        if self.window.grant:
+            expiry = datetime.fromtimestamp(self.window.grant['expires'], timezone.utc)
+            self.status.set_text(tr('Expires %s') % expiry.strftime('%Y-%m-%d %H:%M UTC'))
+            self.status.add_css_class('success')
+        else:
+            self.status.set_visible(False)
+
+        def step(number, heading, detail):
+            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            card.add_css_class('card')
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8,
+                          margin_start=18, margin_end=18, margin_top=14, margin_bottom=14)
+            header = Gtk.Label(label=f'{number}   {heading}', xalign=0, wrap=True)
+            header.add_css_class('heading')
+            box.append(header)
+            box.append(Gtk.Label(label=detail, xalign=0, wrap=True))
+            card.append(box)
+            content.append(card)
+            return box
+
+        registration = None
+        message = tr('Activation is not configured. Ask Support for the activation-enabled version.')
+        if self.window.pilot:
+            try:
+                registration = self.window.pilot.registration_id()
+            except LicenseError as error:
+                message = license_message(str(error))
+        first = step(1, tr('Copy your registration ID'),
+                     tr('Each installation has its own ID. Repeat these steps on each computer.'))
+        self.registration = Gtk.Entry(editable=False, hexpand=True)
+        if registration:
+            line = Gtk.Box(spacing=8)
+            self.registration.set_text(registration)
+            line.append(self.registration)
+            copy = Gtk.Button(icon_name='edit-copy-symbolic', tooltip_text=tr('Copy registration ID'))
+            def copy_id(button):
+                button.get_clipboard().set(registration)
+                self.window.toast(tr('Copied'))
+            copy.connect('clicked', copy_id)
+            line.append(copy)
+            first.append(line)
+        else:
+            note = Gtk.Label(label=message, xalign=0, wrap=True)
+            note.add_css_class('heading')
+            first.append(note)
+
+        second = step(2, tr('Request an activation code'),
+                      tr('Contact Support to purchase or renew. Send your registration ID privately to the issuer.'))
+        self.support = Gtk.Button(label=tr('Support'), halign=Gtk.Align.START)
+        self.support.connect('clicked', lambda *_: self.window.select_section('support'))
+        second.append(self.support)
+
+        third = step(3, tr('Activate on this computer'),
+                     tr('Paste the full code beginning with QR1- below. Q-Robot verifies it offline.'))
+        line = Gtk.Box(spacing=8)
+        self.code = Gtk.PasswordEntry(placeholder_text=tr('Activation code'), hexpand=True,
+                                      sensitive=bool(registration))
+        self.submit = Gtk.Button(label=tr('Activate'), sensitive=False)
+        self.submit.add_css_class('suggested-action')
+        self.code.connect('changed', lambda entry: self.submit.set_sensitive(
+            bool(registration and entry.get_text().strip())))
+        self.code.connect('activate', lambda *_: self.apply_code())
+        self.submit.connect('clicked', lambda *_: self.apply_code())
+        line.append(self.code)
+        line.append(self.submit)
+        third.append(line)
+        self.error = Gtk.Label(xalign=0, wrap=True, visible=False)
+        self.error.add_css_class('error')
+        third.append(self.error)
+
+    def apply_code(self):
+        from p4vasp.pilot import LicenseError
+        if not self.submit.get_sensitive():
+            return
+        code = self.code.get_text().strip()
+        self.code.set_text('')
+        try:
+            grant = self.window.pilot.activate(code)
+        except LicenseError as error:
+            self.error.set_text(license_message(str(error)))
+            self.error.set_visible(True)
+            self.code.grab_focus()
+            return
+        first = self.window.community
+        self.window.enable_professional(grant, None)
+        self.refresh()
+        if first:
+            self.window.toast(tr('Q-Robot Professional is active.'))
+
+
 class SupportPage(Gtk.ScrolledWindow):
     """The contact images are decoded only when Support is opened."""
 

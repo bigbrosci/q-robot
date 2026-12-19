@@ -1,4 +1,17 @@
 # Q-Robot Project Memory
+## Activate sidebar - 2026-12-19
+
+- GTK4 community.py and window.py add Activate below Support and Ctrl+K
+  access. Includes instructions, issuer contact, registration ID, local
+  code verification and expiry. No issuer configuration changes. Updated
+  translations, docs, handoff, GUI tests and screenshot workflow.
+- 10 licensing and visualization tests passed. Mac GTK4 tests covered
+  English and Chinese activation, invalid codes, renewal, Community fallback
+  and preserving a structure. Existing Vector shutdown errors persist.
+  Windows and Linux not exercised.
+- Open qr → Activate for instructions or use the configured test launcher
+  to enter a disposable code. This Mac remains test-only.
+
 ## Scripts sidebar - 2026-12-19
 
 - GTK4 scripts_page.py and window.py expose read-only catalog usage in both

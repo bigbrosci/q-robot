@@ -8,7 +8,7 @@ the library nor a registration.
 ## Try it on one computer
 
 From the checkout, run `python -m licensing demo`. Copy the entire temporary
-code beginning with `QR1-` from the terminal, select a locked feature and
+code beginning with `QR1-` from the terminal, open **Activate** below **Support** and
 paste the code. Settings → General shows the expiry in UTC. Normal demo exit
 removes the temporary purchase, issuer and client files. Use the steps below
 to test repeated launches.
@@ -29,7 +29,7 @@ to test repeated launches.
    bin/qr
    ```
 
-3. The customer clicks a locked feature, copies the registration ID and
+3. The customer opens **Activate**, copies the registration ID and
    sends it to the operator. The ID is derived from a random installation
    token and contains no hardware serial number or calculation data.
 4. After confirming payment separately, the operator runs

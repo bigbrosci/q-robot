@@ -32,6 +32,30 @@ with tempfile.TemporaryDirectory() as folder:
         app = start_app(P4vaspApp(), legacy_panels=False)
         w = app.window
         assert w.community
+        if '--sidebar' in sys.argv:
+            w.search.search('activate license')[0].run()
+            pump(.5)
+            page = w.activation
+            assert page.get_mapped() and not page.submit.get_sensitive()
+            assert page.registration.get_text() == client.registration_id()
+            if not sys.argv[1].startswith('--'):
+                Path(sys.argv[1]).mkdir(parents=True, exist_ok=True)
+                screenshot(w, Path(sys.argv[1]) / 'v2-activate.png')
+            page.code.set_text('invalid')
+            page.submit.emit('clicked')
+            pump(.2)
+            assert w.community and page.error.get_mapped() and not page.code.get_text()
+            number, end = db.issue()
+            page.code.set_text(register(home, number, page.registration.get_text()))
+            page.submit.emit('clicked')
+            pump(.5)
+            assert not w.community and w.grant['license'] == number
+            assert page.status.get_mapped() and not page.code.get_text()
+            assert not P4vaspApp().community
+            app.close_all()
+            pump(.3)
+            print('Activation page: OK')
+            raise SystemExit(0)
         if not renewal:
             w.select_section('model')
         pump(.5)
