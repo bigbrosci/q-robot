@@ -60,3 +60,24 @@ def test_offline_year(tmp_path):
         renewal, new_end = db.issue()
         assert client.activate(register(home, renewal, client.registration_id()))['expires'] == new_end
         assert client.check()['license'] == renewal
+
+
+def test_early_renewal(tmp_path):
+    from p4vasp.pilot import renewal_due
+    home = tmp_path / 'issuer'
+    init(home)
+    db = Store(home / 'licenses.sqlite3')
+    client = Client(home / 'pilot.pub', tmp_path / 'client')
+    installation = client.registration_id()
+    first, end = db.issue()
+    original = register(home, first, installation)
+    grant = client.activate(original)
+    with patch('time.time', return_value=end - 30 * 86400 - 1):
+        assert not renewal_due(grant)
+    with patch('time.time', return_value=end - 30 * 86400):
+        assert renewal_due(grant)
+        second, extended = db.issue()
+        client.activate(register(home, second, installation))
+        with pytest.raises(LicenseError, match='shorter'):
+            client.activate(original)
+        assert client.check()['expires'] == extended

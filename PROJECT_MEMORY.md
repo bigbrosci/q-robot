@@ -1,4 +1,27 @@
 # Q-Robot Project Memory
+## License Manager compatibility - 2026-12-19
+
+- Test Mac only per user. Separate local q-robot-license project contains
+  the dashboard, sample-data launchers and source-only zip. No permanent
+  issuer created. No GitHub push. Viewer adds a 30-day startup reminder,
+  early renewal in Settings and protection against earlier expiry codes.
+  Updated GTK4, client, translations, tests, licensing guide and handoff.
+- Local pytest 149 passed. Three manager tests, Tk smoke test, initial
+  and extended code verification and macOS GTK4 activation and renewal
+  passed. No physical-device enforcement, Windows or Linux validation.
+- Open the manager's test launcher, then Test Q-Robot.command. Use fake
+  records only. Private issuer setup remains for the owner's computer.
+
+
+## First persistent registration planning - 2026-12-19
+
+- User reports the demo works. Inspected the issuer, client, and license
+  notices. Neither default persistent directory existed on this Mac.
+  Only PROJECT_MEMORY.md changed. No purchase, signing key, or release created.
+- Choose a privately controlled issuer machine before running
+  `python -m licensing init`. See docs/licensing.md. Review GPL distribution
+  rights and package the verification key before a customer rollout.
+
 ## Annual offline pilot - 2026-12-19
 
 - Replaced launch-time networking with annual offline registration in

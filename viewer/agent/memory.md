@@ -1,4 +1,9 @@
 # p4vasp maintenance memory
+## 2026-12-19 · Renewal reminders
+
+GTK4 displays a startup reminder within 30 days of expiry. Settings supports
+early renewal. Mac testV2Pilot and --renew passed with temporary data.
+
 ## 2026-12-19 · Annual offline pilot
 
 GTK4 now checks the annual code locally and prompts for renewal on the

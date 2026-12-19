@@ -6,7 +6,8 @@ Install dependencies per machine and use QROBOT_VIEWER_PYTHON when needed.
 Check `qr --version` for v1.0.0. The Community desktop shows five
 Professional previews. Activation is off by default. For the local pilot run
 `python -m licensing demo`. See [licensing](docs/licensing.md) for persistent
-offline registration and annual renewal. Install cryptography>=41 in both Pythons.
+offline registration and annual renewal. An active license can be updated
+from Settings → General → Renew Professional. Install cryptography>=41 in both Pythons.
 Run `viewer/.venv-macos/bin/python viewer/test/testV2Community.py` on a Mac
 with the viewer installed to check navigation with a temporary structure.
 

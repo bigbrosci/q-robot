@@ -3,6 +3,10 @@
  "name": "繁體中文",
  "note": "Generated from zh_CN.json with OpenCC s2twp (Taiwan phrases); mathematical 函式 changed to 函數 and 影象 to 影像, 常規 to 一般, “” to 「」.",
  "strings": {
+  "Your license expires within 30 days. Renew in Settings.": "授權將在 30 天內到期。請在設定中續訂。",
+  "License updated. See Settings for the expiry date.": "授權已更新。請在設定中查看到期時間。",
+  "This code expires earlier than your current license.": "此啟用碼比現有授權更早到期。",
+  "Enter a renewal code to extend your license.": "請輸入續訂啟用碼以延長使用期限。",
   "This code belongs to another installation.": "此啟用碼屬於另一台裝置。",
   "Check the computer date and time.": "請檢查電腦日期和時間。",
   "Your annual license has expired. Register for another year to continue.": "年度授權已到期。請重新註冊以繼續使用一年。",

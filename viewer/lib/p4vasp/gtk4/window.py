@@ -162,6 +162,10 @@ class MainWindow(Adw.ApplicationWindow):
         self._commands()
         self.update_recent()
         self.select_section('welcome')
+        if self.grant:
+            from p4vasp.pilot import renewal_due
+            if renewal_due(self.grant):
+                self.toast(tr('Your license expires within 30 days. Renew in Settings.'))
         if app.license_error and app.license_error not in ('inactive', 'expired'):
             self.toast(community.license_message(app.license_error))
         self.set_status(tr('Ready. Open POSCAR, CONTCAR, vasprun.xml, OUTCAR or XDATCAR, or drag a folder into the window.'))
@@ -228,6 +232,8 @@ class MainWindow(Adw.ApplicationWindow):
 
     def enable_professional(self, grant, section):
         if not self.community:
+            self.grant = grant
+            self.toast(tr('License updated. See Settings for the expiry date.'))
             return
         self._professional_panels()
         self._professional_commands(self.search)

@@ -23,6 +23,7 @@ def license_message(code):
         'configuration': tr('Check the pilot verification file and local permissions.'),
         'dependency': tr('Install cryptography in the viewer environment.'),
         'device': tr('This code belongs to another installation.'),
+        'shorter': tr('This code expires earlier than your current license.'),
         'clock': tr('Check the computer date and time.'),
         'expired': tr('Your annual license has expired. Register for another year to continue.'),
     }.get(code, tr('Invalid activation code.'))
@@ -33,7 +34,7 @@ def upgrade_dialog(window, section):
     enabled = window.pilot is not None
     if section is None:
         heading = tr('Renew Professional')
-        body = license_message('expired')
+        body = tr('Enter a renewal code to extend your license.') if window.grant else license_message('expired')
     else:
         heading = 'Q-Robot Professional'
         body = '\n'.join(PREVIEWS[section])

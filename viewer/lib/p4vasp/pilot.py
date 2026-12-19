@@ -13,6 +13,10 @@ class LicenseError(Exception):
     pass
 
 
+def renewal_due(grant):
+    return 0 < grant['expires'] - time.time() <= 30 * 86400
+
+
 def configured():
     path = os.environ.get('QROBOT_PILOT_PUBLIC_KEY')
     if path:
@@ -87,6 +91,12 @@ class Client:
     def activate(self, code):
         code = code.strip()
         grant = self.verify(code)
+        try:
+            previous = self.check()
+        except LicenseError:
+            previous = None
+        if previous and previous['expires'] > grant['expires']:
+            raise LicenseError('shorter')
         try:
             with tempfile.NamedTemporaryFile(dir=self.home, delete=False) as tmp:
                 tmp.write(code.encode('ascii'))

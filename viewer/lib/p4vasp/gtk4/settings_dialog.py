@@ -70,6 +70,13 @@ class GeneralPage(Adw.PreferencesPage):
                 note = (tr('Select a locked feature to register for one year.')
                         if window.pilot else tr('License activation is coming soon. Contact Support for updates.'))
             self.license_row = Adw.ActionRow(title=title + ' · v' + VERSION, subtitle=note)
+            if window.grant:
+                self.renew = Gtk.Button(label=tr('Renew Professional'), valign=Gtk.Align.CENTER)
+                def renew(_):
+                    owner.connect('closed', lambda *_: window.renew_license())
+                    owner.close()
+                self.renew.connect('clicked', renew)
+                self.license_row.add_suffix(self.renew)
             edition.add(self.license_row)
             self.add(edition)
 

@@ -48,10 +48,16 @@ to test repeated launches.
 
 ## Renewal and limits
 
-The first launch at or after expiry shows Renew Professional. Cancel keeps
-Structure available. After the next payment, issue one new purchase and
-repeat registration for each installation. Issue it at renewal time because
-unused time does not roll over. An open session continues until closed.
+A startup reminder appears in the final 30 days. Use Settings → General →
+Renew Professional to paste an updated code. The first launch at or after
+expiry shows the renewal dialog. Cancel keeps Structure available. An open
+session continues until closed.
+
+The separate License Manager extends an active subscription from its existing
+expiry and keeps the same registered IDs. Regenerate a code per installation.
+After expiry, the manager starts a fresh term. The standalone pilot command
+`python -m licensing issue` always starts a separate term immediately.
+Do not mix the two ledgers for a customer.
 
 Keep the client directory `~/.qrobot-pilot-client` private. Deleting it
 loses the installation identity. Copying it can duplicate that identity.
