@@ -5,7 +5,7 @@ example before interpreting a calculation. See also the [DFT software comparison
 
 ## Inspect an adsorption geometry
 
-1. Run `qr web`. The example contains four Pt(111) layers and an upright CO
+1. Run `qr web` and select **Structure**. The example contains four Pt(111) layers and an upright CO
    molecule. The bottom two layers are fixed. The 1.850 Å Pt–C separation
    and 1.150 Å C–O distance are **illustrative starting values**. No relaxation
    or energy calculation was performed.

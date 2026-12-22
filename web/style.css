@@ -64,3 +64,67 @@ aside section {padding:16px 0}
 #slabDetails .heading {margin-top:12px}
 #clear {color:#007e80;font-size:13px;padding:3px 8px}
 #pair {background:#eef7f6;border-radius:8px;padding:10px;color:#18555b}
+
+/* Community navigation and pages */
+#workspace {display:grid;grid-template-columns:205px minmax(0,1fr);height:calc(100dvh - 72px)}
+#rail {display:flex;flex-direction:column;padding:16px 10px;overflow:auto;border-right:1px solid #dfe8ed;background:#f8fafb}
+#rail button {width:100%;justify-content:flex-start;background:none;border:none;color:#365164;padding:11px 13px;font-weight:500;margin:2px 0}
+#rail button:hover {background:#edf3f6}
+#rail button[aria-current=page] {color:#006864;background:#daf2ef;font-weight:650}
+#rail svg:last-child:not(:first-child) {margin-left:auto;width:14px;color:#758b99}
+#rail #settings {margin-top:auto}
+#sections {padding-bottom:16px}
+#sections button:nth-child(8) {margin-top:16px;position:relative}
+#sections button:nth-child(8)::before {content:"";position:absolute;left:12px;right:12px;top:-8px;height:1px;background:#dce7ec}
+#menu {display:none}
+#page {overflow:auto;min-width:0}
+#welcome {display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:40px 20px;min-height:100%;background:radial-gradient(ellipse at 50% 38%,#edfafa,transparent 64%)}
+#welcome h1 {font-size:42px;font-weight:700;letter-spacing:-2px}
+.edition {color:#147573;font-size:14px;letter-spacing:.4px}
+blockquote {max-width:510px;font-size:20px;margin:32px auto;color:#344f62}
+cite {display:block;color:#607989;font:14px/1.5 system-ui;margin-top:10px}
+.primary {background:#007e80;color:white;border:0;padding:12px 30px}
+.primary:hover {background:#006365}
+.textLink {border:0;background:transparent;color:#007275;margin-top:10px;font-weight:500}
+.content {max-width:950px;padding:clamp(20px,4vw,58px);margin:auto}
+.content h1 {white-space:normal;font-size:30px;font-weight:650}
+.content h3 {font-size:14px;margin-bottom:2px}
+.content p {margin:6px 0 18px}
+.content label {margin-top:18px;flex-wrap:wrap}
+.filters,.keyRow,.strip {display:flex;gap:10px;align-items:center}
+.filters {margin:24px 0 12px}
+.filters select {margin:0;width:36%}
+.content input:not([type=checkbox]) {font:inherit;border:1px solid #ccdbe1;border-radius:9px;padding:10px;min-width:0;width:100%;background:white;color:inherit}
+.content details,.keyRow {border-bottom:1px solid #e3eaef;padding:14px 0;overflow-wrap:anywhere}
+summary {cursor:pointer;font-weight:600}
+summary small {color:#627988;font-weight:400;margin-left:14px}
+.content details a {display:inline-block;margin:5px 14px 5px 0}
+.content pre {white-space:pre-wrap;background:#eff6f7;padding:16px;border-radius:9px}
+.keyRow {justify-content:space-between}
+kbd {padding:4px 10px;border:1px solid #d1dfe6;border-radius:6px;background:#f7fbfc}
+.guide {padding-left:26px;margin:30px 0}
+.guide li {padding:8px}
+.guide li::marker {font-weight:bold;color:#007e80}
+fieldset {min-width:0;padding:20px;border:1px solid #dae4e9;border-radius:12px;opacity:.55;background:#f5f8fa}
+fieldset button {cursor:default}
+fieldset>.primary {margin-top:20px}
+.strip {flex-wrap:wrap}
+.upgrade {margin-top:32px;text-align:center}
+.upgrade button {margin:auto}
+.contacts {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px}
+.contacts div {text-align:center;padding:18px;border:1px solid #e1eaee;border-radius:12px}
+.contacts img {max-width:100%;height:220px;object-fit:contain}
+body.drag #workspace {outline:4px solid #64dfd1;outline-offset:-5px}
+@media(max-width:1020px) {
+ #menu {display:flex}
+ #workspace {grid-template-columns:minmax(0,1fr);position:relative}
+ #rail {display:none;position:absolute;z-index:5;top:0;bottom:0;left:0;width:214px;box-shadow:10px 10px 30px #1232}
+ #workspace.expanded #rail {display:flex}
+}
+@media(max-width:760px) {
+ #workspace {height:calc(100dvh - 60px)}
+ #structure {height:100%;overflow:auto}
+ #rail button svg {display:block}
+ .filters {flex-wrap:wrap}
+ .filters select {width:100%}
+}

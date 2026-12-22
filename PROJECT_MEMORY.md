@@ -1,5 +1,18 @@
 # Q-Robot Project Memory
 
+## Community web navigation - 2026-12-21
+
+- Added desktop Community sidebar order, Welcome, offline catalogs, support
+  contacts, settings, shortcuts, activation instructions and five locked
+  previews in web/. Updated bin/q-robot, docs/{web,catalysis,migration}.md,
+  README, HANDOFF and tests/{test_web.py,web_navigation.js}.
+- 57 focused web and CLI tests passed. Headless Chrome checked navigation,
+  search, synthetic pointer events and model retention at two widths.
+  The reported cursor-following “Connecting…” popup did not reproduce.
+  Safari inspection timed out. Guest launch requested successfully, visual
+  confirmation pending. Next compare qr web and qr web --guest on the Mac.
+  Regenerate library.js with python web/build_library.py after catalog edits.
+
 ## Integrated catalysis update for main - 2026-12-21
 
 - User requested all Q-Robot work on main, including the earlier Community

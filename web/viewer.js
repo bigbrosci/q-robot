@@ -169,6 +169,7 @@ async function readFile(file) {
     const id = ++request;
     try {
         if (file.size > 8 * 1024 * 1024) throw new Error("Open a file smaller than 8 MB.");
+        if (!await ensureRenderer()) return;
         const text = await file.text();
         if (id === request) load(text, file.name);
     } catch (error) {
@@ -176,7 +177,7 @@ async function readFile(file) {
     }
 }
 
-function start() {
+function startRenderer() {
     const engine = window.$3Dmol || window["3Dmol"];
     viewer = engine.createViewer(el("scene"), {backgroundColor:"#102234", antialias:true});
     viewer.setProjection("orthographic");
@@ -184,21 +185,6 @@ function start() {
     el("example").onchange = event => {
         request++;
         load(samples[event.target.value], event.target.value, true);
-    };
-    el("open").onclick = () => el("file").click();
-    el("file").onchange = event => {
-        readFile(event.target.files[0]);
-        event.target.value = "";
-    };
-    document.ondragover = event => {
-        event.preventDefault();
-        document.body.classList.add("drag");
-    };
-    document.ondragleave = () => document.body.classList.remove("drag");
-    document.ondrop = event => {
-        event.preventDefault();
-        document.body.classList.remove("drag");
-        readFile(event.dataTransfer.files[0]);
     };
     el("slab").onchange = () => {
         el("slabDetails").hidden = !el("slab").checked;
@@ -231,13 +217,31 @@ function start() {
         link.download = "Q-Robot.png";
         link.click();
     };
-    new ResizeObserver(() => viewer.resize()).observe(el("scene"));
+    new ResizeObserver(() => {
+        if (el("scene").clientWidth) viewer.resize();
+    }).observe(el("scene"));
     load(samples["CO on Pt(111)"], "CO on Pt(111)", true);
 }
 
-try {
-    start();
-} catch (error) {
-    console.error(error);
-    showError("Unable to start the 3D viewer. Open the complete web folder in a browser with WebGL enabled. " + error.message);
+// A missing local library or unavailable WebGL must never block navigation.
+let rendererReady;
+function ensureRenderer() {
+    if (rendererReady) return rendererReady;
+    rendererReady = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        const timeout = setTimeout(() => reject(new Error("Renderer timed out. Reopen the complete web folder.")), 8000);
+        script.src = "vendor/3Dmol-min.js";
+        script.onload = () => { clearTimeout(timeout); resolve(); };
+        script.onerror = () => { clearTimeout(timeout); reject(new Error("Missing local 3Dmol.js library.")); };
+        document.head.append(script);
+    }).then(() => {
+        startRenderer();
+        el("scene").querySelector("canvas")?.addEventListener("webglcontextlost", () =>
+            showError("3D graphics stopped. Reload this page to restore the viewer."));
+        return true;
+    }).catch(error => {
+        showError("The 3D viewer requires WebGL and the full web folder. " + error.message);
+        return false;
+    });
+    return rendererReady;
 }

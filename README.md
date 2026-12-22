@@ -18,7 +18,7 @@ Read [the DFT software comparison](docs/dft-software.md) for supported workflows
 and proposed extensions. `qr dft vaspout.h5 --quantity energy` uses the optional
 py4vasp reader. `qr dft CONTCAR --slab` uses ASE.
 
-Run `qr web` to open the [offline 3D web viewer](docs/web.md) for POSCAR,
+Run `qr web` to open the [offline Community web interface](docs/web.md) for POSCAR,
 CONTCAR and XYZ files. You can also open [web/index.html](web/index.html)
 from a local checkout in a WebGL browser.
 

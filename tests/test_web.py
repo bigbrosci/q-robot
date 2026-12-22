@@ -66,3 +66,29 @@ def test_xyz_and_invalid_input():
     assert model["cell"][1] == [1, 3, 0]
     for data in ("2\n\nO 0 0 0", "1\n\nH 0 Inf 0", "10001\n\n", "1\n\nXx 1 2 3"):
         assert parse(data, "test.xyz").returncode != 0
+
+
+def test_community_navigation_and_offline_data():
+    import re
+    from web.build_library import bundle
+    assert (ROOT / "web/library.js").read_text() == bundle()
+    gui = (ROOT / "viewer/lib/p4vasp/gtk4/window.py").read_text().split("SECTIONS = (")[1].split("\n)")[0]
+    desktop = re.findall(r"\('([a-z]+)', tr\('([^']+)'\)", gui)
+    web = (ROOT / "web/navigation.js").read_text()
+    sidebar = re.findall(r'\["([a-z]+)","([^"]+)",', web.split("const professional")[0])
+    assert len(sidebar) == 12
+    assert sidebar == sorted(desktop, key=lambda item: item[0] in {"model", "input", "run", "analysis", "ai"})
+    for filename in ("QQgroup_I.jpg", "QQgroup_VI.jpg", "WeChat.jpg", "public-account.jpg"):
+        assert (ROOT / "web/support" / filename).read_bytes() == (ROOT / "viewer/data/support" / filename).read_bytes()
+
+
+def test_guest_window(monkeypatch):
+    import runpy
+    calls = []
+    monkeypatch.setattr(subprocess, "Popen", lambda args, **kwargs: calls.append(args))
+    monkeypatch.setattr(shutil, "which", lambda _: "google-chrome")
+    monkeypatch.setattr(sys, "argv", ["qr", "web", "--guest"])
+    with pytest.raises(SystemExit) as done:
+        runpy.run_path(str(ROOT / "bin/q-robot"), run_name="__main__")
+    assert done.value.code == 0
+    assert calls[0][1:] == ["--guest", "--new-window", (ROOT / "web/index.html").as_uri()]

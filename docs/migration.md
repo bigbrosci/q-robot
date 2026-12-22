@@ -4,7 +4,7 @@ Use the launcher from this checkout. It resolves the selected script relative to
 the repository and runs it in the specified calculation directory. Add only
 `bin/` to PATH for the standard interface.
 
-Use `qr web` for the offline browser viewer. The name web is now reserved.
+Use `qr web` for the offline browser viewer. Use `qr web --guest` for a Chrome guest window. The name web is now reserved.
 For a local folder named web, use `qr ./web` or `qr view web`.
 
 The new read-only action `qr dft FILE` returns JSON. Use `qr view ./dft`

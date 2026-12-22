@@ -66,7 +66,9 @@ def main():
     )
     commands = parser.add_subparsers(dest="command", required=True)
     web = commands.add_parser("web", help="open the offline structure viewer in a browser")
-    web.add_argument("--path", action="store_true", help="print the HTML file location without opening it")
+    mode = web.add_mutually_exclusive_group()
+    mode.add_argument("--guest", action="store_true", help="open in a Chrome guest window to check for browser overlays")
+    mode.add_argument("--path", action="store_true", help="print the HTML file location without opening it")
     view = commands.add_parser("view", help="open crystals, molecules or calculation directories in GTK4")
     view.add_argument("paths", nargs="*", type=Path)
     commands.add_parser("render", help="export a structure to PNG without a display")
@@ -109,6 +111,23 @@ def main():
             web.error(f"Missing web viewer at {page}")
         if opts.path:
             print(page)
+        elif opts.guest:
+            import shutil
+            candidates = [Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
+                          Path.home() / "Applications/Google Chrome.app/Contents/MacOS/Google Chrome"]
+            if sys.platform == "win32":
+                for key in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"):
+                    if os.getenv(key):
+                        candidates.append(Path(os.environ[key]) / "Google/Chrome/Application/chrome.exe")
+            browser = next((str(p) for p in candidates if p.is_file()), None)
+            browser = browser or shutil.which("google-chrome") or shutil.which("chromium")
+            if not browser:
+                web.error("Chrome or Chromium was not found. Use qr web in your default browser.")
+            try:
+                subprocess.Popen([browser, "--guest", "--new-window", page.as_uri()],
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except OSError as error:
+                web.error(f"Cannot start the guest window: {error}")
         elif not webbrowser.open(page.as_uri()):
             print(f"Open {page} in a web browser.", file=sys.stderr)
             return 1

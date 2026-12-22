@@ -4,7 +4,7 @@ Use `qr dft CONTCAR --slab` or desktop Structure → Measure for surface geometr
 See [catalysis](docs/catalysis.md) before importing HDF5 or transferring JSON
 between devices. Install py4vasp-core in the scientific interpreter for HDF5.
 
-Open the browser viewer with `qr web`. For a standalone copy, transfer the
+Open Welcome with `qr web`, then select Structure. Try `qr web --guest` for a Chrome guest window. For a standalone copy, transfer the
 complete `web/` folder including vendor files and open index.html. See
 [Q-Robot Web](docs/web.md) for format limits and checks.
 

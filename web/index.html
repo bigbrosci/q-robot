@@ -4,28 +4,46 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
-<title>Q-Robot · Structure</title>
+<title>Q-Robot · Welcome</title>
 <link rel="icon" href="robot.svg">
 <link rel="stylesheet" href="style.css">
-<script defer src="vendor/3Dmol-min.js"></script>
+<script defer src="library.js"></script>
 <script defer src="samples.js"></script>
 <script defer src="structure.js"></script>
 <script defer src="surface.js"></script>
 <script defer src="viewer.js"></script>
+<script defer src="navigation.js"></script>
 </head>
 <body>
 <header>
+  <button id="menu" aria-label="Toggle navigation" aria-controls="rail" aria-expanded="false">☰</button>
   <img src="robot.svg" alt="" width="38" height="38"><strong>Q-Robot</strong>
-  <span class="section">Structure</span>
+  <span id="section" class="section">Welcome</span>
   <span class="spacer"></span>
-  <button id="save" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>PNG</button>
+  <button id="save" hidden disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>PNG</button>
   <button id="open"><svg viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h8v3M3 19l3-8h16l-3 8Z"/></svg>Open file</button>
   <input type="file" id="file" hidden>
 </header>
-<main>
+<div id="workspace">
+<nav id="rail" aria-label="Q-Robot sections">
+  <div id="sections"></div>
+  <button data-page="settings" id="settings">Settings</button>
+</nav>
+<div id="page">
+  <section id="welcome">
+    <img src="robot.svg" alt="" width="110" height="110">
+    <h1>Q-Robot</h1>
+    <span class="edition">Community Edition</span>
+    <blockquote id="quote"></blockquote>
+    <button data-open class="primary">Open file</button>
+    <button id="welcomeExample" data-page="struct" class="textLink">Explore CO on Pt(111) →</button>
+  </section>
+  <noscript>Enable JavaScript to open local files and explore the library.</noscript>
+</div>
+<main id="structure" hidden>
   <section id="stage" aria-label="Structure viewer">
     <div id="scene" aria-label="Interactive 3D structure"></div>
-    <div class="title"><span id="source">EXAMPLE</span><h1 id="name">Fullerene</h1></div>
+    <div class="title"><span id="source">EXAMPLE</span><h1 id="name">CO on Pt(111)</h1></div>
     <div class="tools">
       <button id="fit" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="3"/></svg></button>
       <button id="plus" aria-label="Zoom in" title="Zoom in">+</button>
@@ -71,5 +89,6 @@
     <footer>Rendered with <a href="vendor/LICENSE-3Dmol" download>3Dmol.js</a></footer>
   </aside>
 </main>
+</div>
 </body>
 </html>
