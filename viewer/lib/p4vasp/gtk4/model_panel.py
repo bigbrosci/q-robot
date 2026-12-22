@@ -17,10 +17,11 @@ from pathlib import Path
 
 from p4vasp.gtk4 import Adw, Gio, GLib, Gtk
 from p4vasp import structure_ops
-from p4vasp.element_data import NUMBERS, PERIODS, SYMBOLS
+from p4vasp.element_data import NUMBERS, SYMBOLS
+from p4vasp.gtk4.layout import periodic_table
 
-PAGES = (('atom', tr('monatomic')), ('molecule', tr('Molecule')), ('bulk', tr('Bulk')), ('surface', tr('surface')),
-         ('adsorption', tr('adsorption')), ('neb', 'NEB'))
+PAGES = (('atom', tr('monatomic').capitalize()), ('molecule', tr('Molecule')), ('bulk', tr('Bulk')), ('surface', tr('surface').capitalize()),
+         ('adsorption', tr('adsorption').capitalize()), ('neb', 'NEB'))
 LIBRARY_STATUS = {'Ready': tr('Ready'), 'Confirm charge / multiplicity': tr('Please check the charge and multiplicity')}
 
 
@@ -149,21 +150,17 @@ class PeriodicDialog(Adw.Dialog):
 
     def __init__(self, chosen, current=None):
         super().__init__(title=tr('Choose an element'), content_width=760)
-        self.buttons = {}
-        grid = Gtk.Grid(column_spacing=2, row_spacing=2, column_homogeneous=True, row_homogeneous=True,
-                        margin_top=8, margin_bottom=12, margin_start=12, margin_end=12)
-        for row, period in enumerate(PERIODS):
-            for symbol, column in period:
-                label = Gtk.Label(use_markup=True, justify=Gtk.Justification.CENTER,
-                                  label='<span size="small">%d</span>\n<b>%s</b>' % (NUMBERS[symbol], symbol))
-                button = Gtk.Button(child=label, tooltip_text=tr('%s (No. %d)') % (symbol, NUMBERS[symbol]),
-                                    width_request=38, height_request=40)
-                if symbol == current:
-                    button.add_css_class('suggested-action')
-                button.connect('clicked', lambda b, s=symbol: (self.close(), chosen(s)))
-                grid.attach(button, column, row + (1 if row >= 7 else 0), 1, 1)
-                self.buttons[symbol] = button
-        grid.attach(Gtk.Label(label=''), 0, 7, 1, 1)  # gap before lanthanides / actinides
+        def select(symbol):
+            self.close()
+            chosen(symbol)
+
+        grid, self.buttons = periodic_table(select)
+        grid.set_margin_top(8)
+        grid.set_margin_bottom(12)
+        grid.set_margin_start(12)
+        grid.set_margin_end(12)
+        if current in self.buttons:
+            self.buttons[current].add_css_class('suggested-action')
         view = Adw.ToolbarView(content=grid)
         view.add_top_bar(Adw.HeaderBar())
         self.set_child(view)
@@ -259,7 +256,7 @@ class ModelPage(Gtk.Box):
 
 class SingleAtomPage(ModelPage):
     """单原子 (1.x single atom + Single atom dialog): element, NIST reference, settings, inputs."""
-    title = tr('monatomic')
+    title = tr('monatomic').capitalize()
 
     def __init__(self, window):
         super().__init__(window)
@@ -800,7 +797,7 @@ class ModelPanel(Gtk.Box):
         def go(name):
             self.window.select_section('model')
             self.show(name)
-        search.add(tr('monatomic'), tr('Modeling'), lambda: go('atom'), 'single atom isolated element periodic 孤立原子 周期表 元素')
+        search.add(tr('monatomic').capitalize(), tr('Modeling'), lambda: go('atom'), 'single atom isolated element periodic 孤立原子 周期表 元素')
         search.add(tr('Molecule / SMILES'), tr('Modeling'), lambda: go('molecule'), 'molecule gas phase smiles xyz rdkit 气相 分子库')
         search.add(tr('Generate calculation folder (single atom / molecule)'), tr('Modeling'), lambda: go('atom'), 'incar kpoints poscar inputs 输入')
         search.add(tr('Bulk (ASE crystals)'), tr('Modeling'), lambda: go('bulk'), 'bulk crystal ase fcc bcc hcp 晶体 体相')

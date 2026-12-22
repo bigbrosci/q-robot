@@ -1,0 +1,66 @@
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+body {margin:0;color:#162e40;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header,.heading,button,label,footer {display:flex;align-items:center;gap:10px}
+header {padding:0 24px;height:72px;border-bottom:1px solid #e3eaef}
+strong {font-size:21px;letter-spacing:-.8px}
+.section {margin-left:12px;padding-left:20px;border-left:1px solid #d4dfe6;color:#506877}
+.spacer {flex:1}
+button,select {background:white;border:1px solid #d7e0e7;border-radius:9px;color:inherit;font:inherit;cursor:pointer;padding:9px 14px}
+button {font-weight:600;justify-content:center;font-size:14px}
+button:hover,select:hover {border-color:#088e92;background:#effafa}
+button:disabled {opacity:.5}
+button svg {fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:18px;height:18px}
+#open {background:#007e80;color:white;border-color:transparent}
+#open:hover {background:#006365}
+main {display:grid;grid-template-columns:minmax(0,1fr) 310px;height:calc(100dvh - 72px)}
+#stage {position:relative;background:#102234;color:#f3fbff;overflow:hidden}
+#scene {position:absolute;inset:0;touch-action:none}
+.title,#hint,.tools,#error {position:absolute;z-index:2}
+.title {top:28px;left:32px;pointer-events:none;max-width:70%}
+#source {color:#64dfd1;font-size:11px;font-weight:700;letter-spacing:1.8px}
+h1 {font-weight:550;font-size:26px;letter-spacing:-.6px;margin:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tools {right:22px;top:22px;display:grid;gap:6px}
+.tools button {width:38px;height:38px;padding:0;color:white;background:#20384d;border-color:#365063;font-size:19px}
+.tools button:hover {background:#33576a}
+#hint {bottom:22px;text-align:center;width:100%;color:#bccedc;font-size:13px;pointer-events:none}
+#error {bottom:60px;left:8%;right:8%;background:#ffe8df;color:#842c11;border-radius:10px;padding:14px}
+body.drag #stage {outline:4px solid #64dfd1;outline-offset:-5px}
+aside {padding:0 24px;overflow:auto}
+aside section {padding:22px 0;border-bottom:1px solid #e4eaef}
+.heading {justify-content:space-between}
+h2 {font-size:16px;margin:0;letter-spacing:-.25px}
+#count {background:#e2f6f3;color:#006f69;font-size:12px;border-radius:20px;padding:4px 10px}
+#formula {font-size:30px;margin:10px 0;overflow-wrap:anywhere;letter-spacing:-.7px}
+#elements {display:flex;gap:12px;flex-wrap:wrap}
+#elements span {display:flex;align-items:center;gap:6px;font-size:13px}
+i {width:12px;height:12px;border-radius:50%;border:1px solid #0002}
+p,#lattice {font-size:14px;color:#536979;margin:10px 0 0;white-space:pre-line;font-variant-numeric:tabular-nums}
+label {font-size:14px;color:#364e60}
+h2+label,select+label,label+label {margin-top:15px}
+input {accent-color:#007e80;width:17px;height:17px;margin:0}
+select {width:100%;margin-top:7px;font-size:14px}
+footer {padding:16px 0;font-size:12px;color:#627787;gap:4px}
+a {color:#007e80}
+@media(max-width:760px) {
+  header {padding:0 12px;height:60px;gap:7px}
+  header img {width:30px}
+  strong {font-size:18px}
+  .section,button svg:not(.tools svg) {display:none}
+  button {padding:8px 10px;font-size:13px}
+  main {display:block;height:auto}
+  #stage {height:58dvh;min-height:320px}
+  .title {top:14px;left:16px}
+  h1 {font-size:20px}
+  #hint {display:none}
+  .tools {right:12px;top:12px}
+  aside {overflow:visible}
+}
+aside section {padding:16px 0}
+#slabSection>label {font-weight:600}
+.views {display:flex;gap:8px;margin-top:12px}
+.views button {flex:1;padding:6px}
+#stats,#pair,#quantities {font-size:13px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#slabDetails .heading {margin-top:12px}
+#clear {color:#007e80;font-size:13px;padding:3px 8px}
+#pair {background:#eef7f6;border-radius:8px;padding:10px;color:#18555b}

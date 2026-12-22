@@ -382,7 +382,7 @@ class BulkPage(WorkerPage):
 
 class SurfacePage(WorkerPage):
     """表面: slab from a metal preset, the current tab or a bulk file (ASE)."""
-    title = tr('surface')
+    title = tr('surface').capitalize()
     SOURCES = (('preset', tr('Metal preset')), ('poscar', tr('Current tab')), ('file', tr('Open file…')))
 
     def __init__(self, window):

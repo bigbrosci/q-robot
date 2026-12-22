@@ -176,6 +176,11 @@ class MeasurePage(ToolPage):
         self.result = Gtk.Label(xalign=0, wrap=True, selectable=True)
         self.result.add_css_class('title-4')
         self.box.append(self.result)
+        self.slab = Gtk.CheckButton(label=tr('Slab geometry (periodic along a and b)'))
+        self.slab.connect('toggled', lambda *_: self.refresh())
+        self.box.append(self.slab)
+        self.surface = Gtk.Label(xalign=0, wrap=True, selectable=True, visible=False)
+        self.box.append(self.surface)
         self.box.append(caption(tr('Measures in selection order: 2 atoms give a distance, 3 an angle, 4 a dihedral (signed per IUPAC, trans = 180°). Periodic copies count as the one circled in the view. Any structure frame can be measured.')))
         self.kind = Gtk.DropDown.new_from_strings([tr('Z-matrix (distances, angles, dihedrals)'), tr('Distance table')])
         self.kind.connect('notify::selected', lambda *_: self.refresh())
@@ -197,6 +202,24 @@ class MeasurePage(ToolPage):
         super().refresh()
         view = self.view()
         images = view.selected_images() if view is not None and view.data else []
+        show_slab = bool(self.slab.get_active() and view is not None and view.data)
+        self.surface.set_visible(show_slab)
+        if show_slab:
+            try:
+                from brain.surface import surface_report
+                pair = [i for i, _ in images] if len(images) == 2 else None
+                info = surface_report(view.data['cell'], view.data['positions'], pair)
+                message = tr('Surface area %.3f Å² · Largest normal gap %.3f Å') % (
+                    info['area_A2'], info['largest_gap_A'])
+                if pair:
+                    values = info['pair']
+                    message += '\n' + tr('Nearest a,b image · Distance %.3f Å · Height Δ %.3f Å · Lateral %.3f Å') % (
+                        values['distance_A'], values['signed_height_A'], values['lateral_A'])
+                else:
+                    message += '\n' + tr('Select a reference atom and then an adsorbate atom.')
+            except (ValueError, TypeError, ImportError, ArithmeticError) as error:
+                message = str(error)
+            self.surface.set_text(message)
         grid = Gtk.Grid(column_spacing=14, row_spacing=4, margin_top=6, margin_bottom=6, margin_start=8, margin_end=8)
         self.text = ''
         if not images:

@@ -26,8 +26,8 @@ def assert_sidebar(window, expected):
 
 
 locked = ['model', 'input', 'run', 'analysis', 'ai']
-before = ['welcome', 'struct', 'scripts', 'support', 'activate'] + locked
-after = ['welcome', 'struct'] + locked + ['scripts', 'support']
+before = ['welcome', 'struct', 'scripts', 'shortcuts', 'resources', 'support', 'activate'] + locked
+after = ['welcome', 'struct'] + locked + ['scripts', 'shortcuts', 'resources', 'support']
 
 
 with tempfile.TemporaryDirectory() as folder:

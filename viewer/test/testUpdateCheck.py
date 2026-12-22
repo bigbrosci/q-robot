@@ -72,6 +72,7 @@ class Versions(Home):
         self.assertIn('## [1.6.0]', found.changes)
         self.assertTrue(found.page.endswith('/releases/tag/v1.6.0'))
         self.assertEqual(uc.load().latest, '1.6.0')
+        self.assertTrue(all('bigbrosci/q-robot' in url for url in asked))
         asked.clear()
         self.assertIsNone(uc.check(uc.load(), '1.5.0', fetch, now=1000.0+3600))   # checked today
         self.assertEqual(asked, [])
@@ -87,9 +88,9 @@ class Versions(Home):
             return {'name': name, 'browser_download_url': 'https://x/'+name}
         releases = [{'tag_name': 'v1.8.0', 'assets': []},                                   # tag, no ZIP yet
                     {'tag_name': 'v1.7.1', 'prerelease': True,
-                     'assets': [asset('p4vasp-1.7.1-a.zip'), asset('p4vasp-1.7.1-a.zip.sha256')]},
-                    {'tag_name': 'v1.7.0', 'assets': [asset('p4vasp-1.7.0-a.zip'), asset('p4vasp-1.7.0-a.zip.sha256')]},
-                    {'tag_name': 'v1.6.5', 'assets': [asset('p4vasp-1.6.5-a.zip')]}]          # no .sha256
+                     'assets': [asset('q-robot-1.7.1-a.zip'), asset('q-robot-1.7.1-a.zip.sha256')]},
+                    {'tag_name': 'v1.7.0', 'assets': [asset('q-robot-1.7.0-a.zip'), asset('q-robot-1.7.0-a.zip.sha256')]},
+                    {'tag_name': 'v1.6.5', 'assets': [asset('q-robot-1.6.5-a.zip')]}]          # no .sha256
         self.assertEqual(uc.packaged_tags(releases), ['v1.7.0'])
         asked = []
 
@@ -99,7 +100,7 @@ class Versions(Home):
         found = uc.check(uc.load(), '1.6.0', fetch, force=True, packaged=True)
         self.assertEqual(found.version, '1.7.0')
         self.assertIn('/releases?', asked[0])
-        self.assertEqual(uc.install_kind(), 'git' if (Path(__file__).parents[1]/'.git').exists() else 'other')
+        self.assertEqual(uc.install_kind(), 'git' if (Path(__file__).resolve().parents[2]/'.git').exists() else 'other')
 
     def test_announce_once_and_skip(self):
         settings = uc.UpdateSettings()
@@ -130,7 +131,7 @@ class GitUpdate(Home):
         base = Path(self.tmp.name)
         self.server = base/'server'
         self.server.mkdir()
-        git(self.server, 'init', '-q', '-b', 'p4vasp-py3')
+        git(self.server, 'init', '-q', '-b', 'main')
         git(self.server, 'config', 'user.email', 't@example.invalid')
         git(self.server, 'config', 'user.name', 't')
         (self.server/'README').write_text('1\n')
@@ -147,17 +148,27 @@ class GitUpdate(Home):
         git(self.server, 'commit', '-qm', path)
 
     def update(self, **kwargs):
-        return uc.update_checkout(self.home, current='1.5.0', urls=self.urls, **kwargs)
+        return uc.update_checkout(self.home, urls=self.urls, **kwargs)
+
+    def test_release_stops_at_tag(self):
+        self.commit('release.txt', 'published')
+        git(self.server, 'tag', '-a', 'v1.9.0', '-m', 'Release')
+        self.commit('later.txt', 'unreleased')
+        self.update(version='1.9.0')
+        self.assertTrue((self.home/'release.txt').exists())
+        self.assertFalse((self.home/'later.txt').exists())
+        with self.assertRaises(uc.UpdateError):
+            self.update(version='1.9.0')
 
     def test_fast_forward_and_rebuild_note(self):
         self.commit('lib/p4vasp/new.py', 'x')
         result = self.update()
         self.assertTrue((self.home/'lib/p4vasp/new.py').is_file())
         self.assertFalse(result['rebuild'])
-        self.commit('src/Structure.cpp', 'y')
+        self.commit('viewer/src/Structure.cpp', 'y')
         result = self.update()
         self.assertTrue(result['rebuild'])
-        self.assertEqual(result['command'], 'bash install/install.sh --skip-deps')
+        self.assertIn('bash viewer/install/build-', result['command'])
         self.assertEqual(self.update()['files'], 0)   # already up to date
 
     def test_stops_on_local_changes_branch_and_divergence(self):
@@ -169,9 +180,9 @@ class GitUpdate(Home):
         self.commit('a.txt', 'a')
         self.update()
         git(self.home, 'checkout', '-q', '-b', 'mine')
-        with self.assertRaisesRegex(uc.UpdateError, 'not on branch p4vasp-py3'):
+        with self.assertRaisesRegex(uc.UpdateError, 'not on branch main'):
             self.update()
-        git(self.home, 'checkout', '-q', 'p4vasp-py3')
+        git(self.home, 'checkout', '-q', 'main')
         git(self.home, 'config', 'user.email', 't@example.invalid')
         git(self.home, 'config', 'user.name', 't')
         (self.home/'local.txt').write_text('l')
@@ -182,7 +193,7 @@ class GitUpdate(Home):
             self.update()
         self.urls = {'github': str(self.server)+'-missing'}
         with self.assertRaisesRegex(uc.UpdateError, 'Cannot reach'):
-            self.update(server='github')
+            self.update()
 
     def test_kind(self):
         self.assertEqual(uc.install_kind(self.home), 'git')
@@ -191,10 +202,11 @@ class GitUpdate(Home):
 
     def test_automatic_off(self):
         # This file lives in test/, so a window it starts never checks by itself.
-        self.assertTrue(uc.automatic_off())
         main = sys.modules['__main__']
         saved = getattr(main, '__file__', None)
         try:
+            main.__file__ = __file__
+            self.assertTrue(uc.automatic_off())
             main.__file__ = os.path.join(self.home, 'p4v.py')
             os.environ.pop('P4VASP_NO_UPDATE_CHECK', None)
             self.assertFalse(uc.automatic_off())

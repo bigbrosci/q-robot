@@ -2,8 +2,8 @@
 
 # Q-Robot v1.0.0
 
-The **Community Edition** desktop viewer includes Structure, Welcome,
-Support and Settings. Modeling, Inputs Prep., Run, Analysis and AI Assistant
+The **Community Edition** desktop viewer includes Welcome, Structure,
+Scripts, Shortcuts, Resources, Support and Settings. Modeling, Inputs Prep., Run, Analysis and AI Assistant
 show disabled previews. Choose **Activate** at the bottom of a preview to
 open the registration guide.
 Code verification requires the issuer’s public key. Try the [annual offline pilot](docs/licensing.md)
@@ -13,6 +13,15 @@ This preview changes desktop navigation only. The existing command-line
 tools, previously published source and their licenses remain available.
 Check the product version with `qr --version`.
 
+Inspect catalyst slabs with [Structure → Measure, qr dft and the web viewer](docs/catalysis.md).
+Read [the DFT software comparison](docs/dft-software.md) for supported workflows
+and proposed extensions. `qr dft vaspout.h5 --quantity energy` uses the optional
+py4vasp reader. `qr dft CONTCAR --slab` uses ASE.
+
+Run `qr web` to open the [offline 3D web viewer](docs/web.md) for POSCAR,
+CONTCAR and XYZ files. You can also open [web/index.html](web/index.html)
+from a local checkout in a WebGL browser.
+
 Run `qr` to open the viewer, `qr crystal.cif` to open a file, or
 `qr molecule.xyz -o preview.png` to export a PNG.
 The longer `q-robot` command remains available.
@@ -20,7 +29,7 @@ The viewer also reads POSCAR, CONTCAR and other structure formats.
 See [viewer setup and GPL license](docs/visualization.md).
 
 VASP tools for preparing structures and inputs, reading calculation outputs,
-and managing jobs. The launcher lists 72 core actions in six groups. Four
+and managing jobs. The launcher lists 74 core actions in six groups. Four
 research extensions and four compatibility names are available on request.
 
 ## Start here
@@ -37,6 +46,10 @@ qr list --group extensions
 qr show reformat
 qr get_incar --list
 ```
+
+Inspect a calculation without updating job lists with
+`qr --read-only --json job_status DIR`. Add `--skip-slurm` for local files only.
+See the [agent guide](docs/agents.md#job-inspection).
 
 Run scripts directly with `qr NAME ARGS`, for example `qr check_converge DIR`.
 Preview with `qr --dry-run check_converge DIR --skip-slurm`. The older

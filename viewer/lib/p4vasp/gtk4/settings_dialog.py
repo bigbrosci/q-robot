@@ -15,6 +15,7 @@ from pathlib import Path
 
 from p4vasp.gtk4 import Adw, Gdk, Gio, GLib, Gtk
 from p4vasp.i18n import punct, tr
+from p4vasp.gtk4.layout import periodic_table, use_dialog_width
 
 APPEARANCES = (('light', tr('Light')), ('dark', tr('Dark')), ('system', tr('Follow system')))
 ACCENT_NAMES = {'blue': tr('Blue'), 'pink': tr('Pink'), 'purple': tr('Purple'), 'green': tr('Green'), 'orange': tr('Orange'), 'teal': tr('Teal')}
@@ -50,7 +51,7 @@ def chinese_error(error):
 
 class GeneralPage(Adw.PreferencesPage):
     def __init__(self, owner):
-        super().__init__(title=tr('General'), icon_name='preferences-system-symbolic')
+        super().__init__(title=tr('General'), icon_name='emblem-system-symbolic')
         self.owner, self.store = owner, owner.store
         self._loading = False
         self._sphere_timer = 0
@@ -443,7 +444,6 @@ class ElementsPage(Adw.PreferencesPage):
         super().__init__(title=tr('Elements'), icon_name='view-grid-symbolic')
         self.owner, self.store = owner, owner.store
         self.editor = None
-        self.buttons = {}
         self.colors = {}
         self.provider = Gtk.CssProvider()
         group = Adw.PreferencesGroup(title=tr('Elements'),
@@ -451,22 +451,10 @@ class ElementsPage(Adw.PreferencesPage):
         self.status = Gtk.Label(xalign=0, wrap=True, margin_bottom=6)
         self.status.add_css_class('dim-label')
         group.add(self.status)
-        from p4vasp.element_data import NUMBERS, PERIODS
-        self.grid = Gtk.Grid(column_spacing=2, row_spacing=2, column_homogeneous=True, row_homogeneous=True,
-                             halign=Gtk.Align.CENTER)
-        for row, period in enumerate(PERIODS):
-            for symbol, column in period:
-                label = Gtk.Label(use_markup=True, justify=Gtk.Justification.CENTER,
-                                  label='<span size="small">%d</span>\n<b>%s</b>' % (NUMBERS[symbol], symbol))
-                button = Gtk.Button(child=label, width_request=40, height_request=42)
-                button.add_css_class('p4v-element-%s' % symbol)
-                button.connect('clicked', lambda b, s=symbol: self.open_element(s))
-                self.grid.attach(button, column, row + (1 if row >= 7 else 0), 1, 1)
-                self.buttons[symbol] = button
-        self.grid.attach(Gtk.Label(label=''), 0, 7, 1, 1)  # gap before lanthanides / actinides
-        # Keep the wide periodic table accessible in narrower settings dialogs.
-        group.add(Gtk.ScrolledWindow(child=self.grid, hscrollbar_policy=Gtk.PolicyType.AUTOMATIC,
-                                     vscrollbar_policy=Gtk.PolicyType.NEVER))
+        self.grid, self.buttons = periodic_table(self.open_element)
+        for symbol, button in self.buttons.items():
+            button.add_css_class('p4v-element-%s' % symbol)
+        group.add(self.grid)
         self.add(group)
         display = Gdk.Display.get_default()
         if display is not None:
@@ -486,6 +474,7 @@ class ElementsPage(Adw.PreferencesPage):
         except Exception as error:
             for button in self.buttons.values():
                 button.set_sensitive(False)
+            self.status.set_visible(True)
             self.status.set_text(tr('Cannot read element data: %s') % error)
             return False
         css = []
@@ -504,7 +493,7 @@ class ElementsPage(Adw.PreferencesPage):
         self.provider.load_from_string('\n'.join(css)) if hasattr(self.provider, 'load_from_string') \
             else self.provider.load_from_data('\n'.join(css), -1)
         self.data = data
-        self.status.set_text(tr('118 elements; the cell color is the atom color in structures. After saving, new structures and open tabs use the new colors and radii.'))
+        self.status.set_visible(False)
         return True
 
     def open_element(self, symbol):
@@ -956,10 +945,14 @@ class SettingsDialog(Adw.PreferencesDialog):
         self.general = GeneralPage(self)
         self.elements = ElementsPage(self)
         self.ai = None if getattr(window, "community", False) else AiPage(self)
+        use_dialog_width(self.general.theme_row)
+        use_dialog_width(self.elements.grid)
         self.add(self.general)
         self.add(self.elements)
         if self.ai is not None:
             self.add(self.ai)
+        self.notice = None
+        self.connect('notify::visible-page', lambda *_: self.clear_notice())
         self.connect('closed', lambda *_: self.general.flush_sphere())
 
     def parent_window(self):
@@ -968,8 +961,16 @@ class SettingsDialog(Adw.PreferencesDialog):
     def show_page(self, name):
         self.set_visible_page({'elements': self.elements, 'ai': self.ai or self.general}.get(name, self.general))
 
+    def clear_notice(self):
+        if self.notice is not None:
+            self.notice.dismiss()
+            self.notice = None
+
     def toast(self, text):
-        self.add_toast(Adw.Toast(title=text, timeout=4))
+        # Old notifications must not cover the actinides after switching pages.
+        self.clear_notice()
+        self.notice = Adw.Toast(title=text, timeout=3)
+        self.add_toast(self.notice)
 
     def apply_theme(self):
         from p4vasp.gtk4.app import apply_appearance, apply_accent

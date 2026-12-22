@@ -1,15 +1,4 @@
-"""Find a newer p4vasp version and update a source checkout (no GTK; shared by V1 and V2).
-
-- Versions are the repository's tags vX.Y.Z.  The 1.x interface looks only at 1.x tags and
-  V2 only at 2.x, so the two lines never offer each other.
-- Server: GitHub (user decision 2026-12-15: no Gitee mirror).  Only public tags,
-  CHANGELOG.md and release files are read; nothing about the user is sent.
-- At most one automatic check a day (manual checks always run); state and choices live in
-  ~/.p4vasp/update.json (enabled, last check, notified and skipped versions).
-- Update now: a Git checkout pulls fast-forward only (stops on local changes or another
-  branch) and says when the native extension must be rebuilt; the Windows package downloads
-  and swaps its folder (package_update.py); other installs get the download page.
-"""
+"""Check Q-Robot release tags and fast-forward a clean main checkout on request."""
 from dataclasses import asdict, dataclass, field
 import json
 import os
@@ -20,7 +9,7 @@ import sys
 import time
 import urllib.request
 
-OWNER_REPO = 'p4vasp/p4vasp'
+OWNER_REPO = 'bigbrosci/q-robot'
 SERVERS = {
     'github': dict(tags='https://api.github.com/repos/%s/tags?per_page=100' % OWNER_REPO,
                    changelog='https://raw.githubusercontent.com/%s/%%s/CHANGELOG.md' % OWNER_REPO,
@@ -31,10 +20,10 @@ SERVERS = {
 CHOICES = ('github',)
 DAY = 24*3600
 TIMEOUT = 6
-NATIVE = ('src/', 'include/', 'ext/', 'odpdom/', 'install/build-')   # changed -> rebuild
-BRANCHES = {1: 'p4vasp-py3', 2: 'gtk4'}
+NATIVE = ('viewer/src/', 'viewer/include/', 'viewer/ext/', 'viewer/odpdom/', 'viewer/install/build-')   # changed -> rebuild
+BRANCH = 'main'
 TAG = re.compile(r'^v(\d+)\.(\d+)\.(\d+)$')
-PACKAGE = re.compile(r'^p4vasp-(\d+\.\d+\.\d+)-.+\.zip$')   # Windows release ZIP (install/windows/update_build.py)
+PACKAGE = re.compile(r'^q-robot-(\d+\.\d+\.\d+)-.+\.zip$')   # Windows release ZIP (install/windows/update_build.py)
 
 
 def parse(version):
@@ -43,7 +32,7 @@ def parse(version):
 
 
 def current_version():
-    from p4vasp.version import VERSION
+    from p4vasp.qrobot_version import VERSION
     return VERSION
 
 
@@ -58,7 +47,7 @@ class UpdateSettings:
 
 
 def settings_path():
-    return Path.home()/'.p4vasp'/'update.json'
+    return Path.home()/'.q-robot'/'update.json'
 
 
 def load():
@@ -80,7 +69,7 @@ def save(settings):
 
 
 def _get(url):
-    request = urllib.request.Request(url, headers={'User-Agent': 'p4vasp-update-check', 'Accept': 'application/json'})
+    request = urllib.request.Request(url, headers={'User-Agent': 'q-robot-update-check', 'Accept': 'application/json'})
     with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
         return response.read().decode('utf-8', errors='replace')
 
@@ -142,8 +131,11 @@ def check(settings=None, current=None, fetch=None, force=False, now=None, packag
     settings = settings or load()
     current = current or current_version()
     now = time.time() if now is None else now
-    if not force and (not settings.enabled or (settings.last_check and 0 <= now-settings.last_check < DAY)):
-        return None
+    if not force:
+        if not settings.enabled or (settings.last_check and 0 <= now-settings.last_check < DAY):
+            return None
+        settings.last_check = now
+        save(settings)  # Offline starts should not retry on every launch.
     fetch = fetch or _get
     for server in CHOICES:
         urls = SERVERS[server]
@@ -175,14 +167,13 @@ def should_announce(settings, found):
 # ---- updating -------------------------------------------------------------------------------
 def install_kind(home=None):
     if getattr(sys, 'frozen', False):
-        return 'windows-package'
+        return 'other'
     home = Path(home or _home())
     return 'git' if (home/'.git').exists() else 'other'
 
 
 def _home():
-    import p4vasp
-    return p4vasp.p4vasp_home
+    return Path(__file__).resolve().parents[3]
 
 
 class UpdateError(Exception):
@@ -196,16 +187,18 @@ def _git(home, *args, timeout=300):
     return done.stdout.strip()
 
 
-def update_checkout(home=None, server='github', current=None, urls=None):
-    """git pull --ff-only on the line's branch.  Returns dict(old, new, rebuild, command).
+def update_checkout(home=None, urls=None, version=None):
+    """Fast-forward main to the selected release (or main for a maintenance check).  Returns dict(old, new, rebuild, command).
 
     urls: {server: git URL} overrides (tests)."""
     urls = urls or {}
     home = Path(home or _home())
-    major = parse(current or current_version())[0]
-    branch = BRANCHES.get(major)
+    branch = BRANCH
+    if version is not None and (not version or newest(['v' + version], current_version()) != version):
+        raise UpdateError('Invalid Q-Robot release.')
+    target = 'refs/tags/v' + version if version else branch
     if not (home/'.git').exists():
-        raise UpdateError('This p4vasp is not a Git checkout.')
+        raise UpdateError('This Q-Robot is not a Git checkout.')
     if _git(home, 'rev-parse', '--abbrev-ref', 'HEAD') != branch:
         raise UpdateError('The checkout is not on branch %s; switch with: git checkout %s' % (branch, branch))
     if _git(home, 'status', '--porcelain', '--untracked-files=no'):
@@ -214,25 +207,33 @@ def update_checkout(home=None, server='github', current=None, urls=None):
     errors = []
     for name in CHOICES:
         try:
-            _git(home, 'fetch', '--tags', urls.get(name, SERVERS[name]['git']), branch, timeout=120)
+            _git(home, 'fetch', '--no-tags', urls.get(name, SERVERS[name]['git']), target, timeout=120)
             break
         except (UpdateError, subprocess.TimeoutExpired) as error:
             errors.append('%s: %s' % (name, error))
     else:
         raise UpdateError('Cannot reach GitHub. ' + ' | '.join(errors))
+    commit = _git(home, 'rev-parse', 'FETCH_HEAD^{commit}')
+    if (_git(home, 'rev-parse', '--abbrev-ref', 'HEAD') != branch
+            or _git(home, 'rev-parse', 'HEAD') != old
+            or _git(home, 'status', '--porcelain', '--untracked-files=no')):
+        raise UpdateError('The checkout changed while downloading. Check your work and try again.')
+    if version and (old == commit or _git(home, 'merge-base', old, commit) != old):
+        raise UpdateError('Cannot fast-forward to this release. Check the current branch and restart Q-Robot.')
     try:
-        _git(home, 'merge', '--ff-only', 'FETCH_HEAD')
+        _git(home, 'merge', '--ff-only', commit)
     except UpdateError as error:
         raise UpdateError('Your branch has commits that are not on the server; update by hand (git pull). %s' % error)
     new = _git(home, 'rev-parse', 'HEAD')
     changed = _git(home, 'diff', '--name-only', old, new).splitlines() if old != new else []
     rebuild = any(path.startswith(NATIVE) for path in changed)
+    platform = 'macos' if sys.platform == 'darwin' else 'windows' if sys.platform == 'win32' else 'ubuntu'
     return dict(old=old, new=new, files=len(changed), rebuild=rebuild,
-                command='bash install/install.sh --skip-deps' if rebuild else '')
+                command=f'bash viewer/install/build-{platform}-py3.sh' if rebuild else '')
 
 
 def restart_command():
-    """How to start this p4vasp again (same Python, same arguments)."""
+    """How to start Q-Robot again (same Python, same arguments)."""
     return [sys.executable, *sys.argv] if not getattr(sys, 'frozen', False) else [sys.executable, *sys.argv[1:]]
 
 
@@ -242,7 +243,7 @@ def restart():
 
 def automatic_off():
     """No automatic check: P4VASP_NO_UPDATE_CHECK is set, or a script in test/ started the window."""
-    if os.environ.get('P4VASP_NO_UPDATE_CHECK'):
+    if os.environ.get('QROBOT_NO_UPDATE_CHECK') or os.environ.get('P4VASP_NO_UPDATE_CHECK'):
         return True
     main = getattr(sys.modules.get('__main__'), '__file__', '') or ''
     return os.path.basename(os.path.dirname(os.path.abspath(main))) == 'test' if main else False

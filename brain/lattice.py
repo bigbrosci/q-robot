@@ -8,6 +8,7 @@ import numpy as np
 import math 
 import ase 
 from ase.io import read, write
+from ase.geometry import find_mic
 from io import StringIO
 
 try:
@@ -173,15 +174,11 @@ def get_angle(u,v):
     return angle
 
 def get_distance(lines, a, b):
-    '''
-    a and b are the cartesian coordinates of atom_A and atom_B
-    This functions solves the periodic probelmes by default.
-    '''
+    """Minimum-image distance in Å between two Cartesian points, including skew cells."""
     model = _atoms_from_lines(lines)
-    delta_frac = np.linalg.solve(model.cell.array.T, np.asarray(a, dtype=float) - np.asarray(b, dtype=float))
-    delta_frac -= np.round(delta_frac)
-    delta = np.dot(delta_frac, model.cell.array)
-    return np.linalg.norm(delta)
+    displacement = np.asarray(a, dtype=float) - np.asarray(b, dtype=float)
+    _, distance = find_mic(displacement, model.cell, pbc=model.pbc)
+    return float(distance)
 
 
 def get_distance_ase(model, a, b):
@@ -587,7 +584,6 @@ def make_molecule_whole(atoms, bond_scale=1.3):
     atoms not reached through bonds are placed at their minimum-image
     position relative to atom 0.  Only meant for isolated molecules.
     """
-    from ase.geometry import find_mic
     from ase.neighborlist import NeighborList, natural_cutoffs
 
     mol = atoms.copy()

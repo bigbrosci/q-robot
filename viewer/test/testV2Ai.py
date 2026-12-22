@@ -16,6 +16,7 @@ from pathlib import Path
 import sys
 import tempfile
 import threading
+from unittest.mock import patch
 
 # Keep the display sockets (Broadway puts its socket in the runtime dir, which
 # falls back to ~/.cache) before HOME moves to the test's own folder.
@@ -27,7 +28,7 @@ from gtk4_harness import gtk4_or_skip, pump, screenshot, start_app  # noqa: E402
 gtk4_or_skip('testV2Ai')
 from p4vasp.ai import settings as ai_settings  # noqa: E402
 from p4vasp.ai.providers import AnthropicProvider, OllamaProvider  # noqa: E402
-from p4vasp.gtk4 import documents  # noqa: E402
+from p4vasp.gtk4 import Gtk, documents  # noqa: E402
 from p4vasp.gtk4.ai_panel import AiPanel, anthropic_missing  # noqa: E402
 from p4vasp.gtk4.app import P4vaspApp  # noqa: E402
 
@@ -106,6 +107,21 @@ panel = window.ai_panel
 window.select_section('ai')
 pump(.4)
 check(panel.get_mapped() and window.ai_summary_button.get_mapped(), 'AI page and summary button shown')
+check(panel.summary_button.get_next_sibling() is panel.copy_button
+      and panel.copy_button.get_next_sibling() is panel.save_button, 'copy controls beside save')
+check(panel.summary_button.get_sensitive() and not panel.copy_button.get_sensitive(), 'empty chat with structure')
+icons = Gtk.IconTheme.get_for_display(window.get_display())
+check(icons.has_icon(panel.summary_button.get_icon_name()), 'structure copy icon missing')
+panel.summary_button.emit('clicked')
+pump(.3)
+summary = window.ai_summary_dialog
+with patch.object(summary, 'get_clipboard') as clipboard:
+    summary.copy_button.emit('clicked')
+    clipboard.return_value.set.assert_called_once_with(summary.text)
+    check('Composition: Cu: 1' in summary.text, summary.text)
+summary.close()
+pump(.4)
+check(panel.enabled_row.get_parent() is panel.provider_row.get_parent(), 'switch and model share a row')
 check(not ai_settings.load().enabled and not panel.enabled_row.get_active(), 'off by default')
 check(not panel.entry.get_sensitive(), 'question box on while off')
 check('关闭' in panel.state.get_text() or 'Off' in panel.state.get_text(), 'state %r' % panel.state.get_text())
@@ -143,7 +159,6 @@ check('INCAR' in panel.conversation.entries[1][1], 'tool note %r' % panel.conver
 check(panel.entry.get_sensitive() and not panel.spinner.get_spinning(), 'panel idle after the reply')
 
 # Who says what (user right, AI left), Copy all and Save conversation (p4vasp_ai/chats/chat-*.md).
-from p4vasp.gtk4 import Gtk  # noqa: E402
 bubbles = []
 child = panel.transcript.get_first_child()
 while child is not None:
@@ -153,12 +168,15 @@ check([b.kind for b in bubbles] == ['user', 'tool', 'assistant'], [b.kind for b 
 check(bubbles[0].get_halign() == Gtk.Align.END and bubbles[2].get_halign() == Gtk.Align.START
       and bubbles[0].has_css_class('p4v-chat-user') and bubbles[2].has_css_class('p4v-chat-ai'), 'bubble sides and colours')
 check(panel.copy_button.get_sensitive() and panel.save_button.get_sensitive(), 'copy/save off')
-copied = panel.copy_all()
+screenshot(window, SHOTS/'ai_bubbles.png')
+with patch.object(panel, 'get_clipboard') as clipboard:
+    panel.copy_button.emit('clicked')
+    clipboard.return_value.set.assert_called_once()
+    copied = clipboard.return_value.set.call_args.args[0]
 check('What does my INCAR do?' in copied and 'ENCUT is 400 eV' in copied, copied)
 saved = panel.save_conversation()
 check(saved is not None and saved.parent == first/'p4vasp_ai'/'chats' and 'ENCUT is 400 eV' in saved.read_text(encoding='utf-8'), saved)
 check(str(saved) in panel.last_message, panel.last_message)
-screenshot(window, SHOTS/'ai_bubbles.png')
 
 # An INCAR change, confirmed.
 script[:] = [calls(('set_incar_tag', {'tag': 'isif', 'value': '2', 'reason': 'slab: keep the cell'})), text('ISIF is now 2.')]
@@ -237,7 +255,7 @@ ids = [c['id'] for c in box.get('commands', [])]
 check(len(ids) > 40, 'Ctrl+K functions: %d' % len(ids))
 state = box['state']
 check(state['current_tab']['folder'] == str(first) and state['atoms'] == 1 and state['sidebar'] == 'ai', state)
-sidebar = next(c for c in box['commands'] if c['group'] == tr('Sidebar'))  # the first section (structure)
+sidebar = next(c for c in box['commands'] if c['group'] == tr('Sidebar') and c['label'] == tr('Structure'))
 script[:] = [calls(('find_interface_functions', {'query': sidebar['label']})),
              calls(('open_interface_function', {'id': sidebar['id']})), calls(('get_window_state', {})), text('Opened.')]
 ask('Open %s' % sidebar['label'])

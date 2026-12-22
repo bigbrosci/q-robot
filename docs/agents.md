@@ -13,6 +13,41 @@ q-robot show --json get_abc
 qr --json --read-only --cwd ./calculation get_abc
 ```
 
+## DFT inspection
+
+Use `qr --read-only dft CONTCAR --pair 0 1` with zero-based indices.
+Plain dft stdout is JSON. With launcher --json, parse the stdout field of the
+successful envelope once more. See [catalysis](catalysis.md). Record the
+original path and file hash separately. A report contains only the basename.
+Avoid loading grids or all bands into a prompt. Never treat a geometry
+measurement as convergence evidence.
+
+## Job inspection
+
+```bash
+qr --read-only --json job_status ./calculation
+qr --read-only --json job_status ./calculation --skip-slurm
+```
+
+Check the exit code first. On success read `data.schema_version` (currently 1),
+`directory`, `user`, `queue`, `jobs` and `output` inside the launcher’s `data` object.
+A successful inspection can describe an unfinished or failed calculation.
+
+| queue | Meaning |
+| --- | --- |
+| active | Matching jobs appear in jobs with job_id and state. Output is null and files are left unread. |
+| not_listed | No matching job was listed under the selected user. Check output evidence separately. |
+| skipped | Local files only. Queue activity is unknown. |
+
+Output includes the OUTCAR path, existence, mode, NSW, NELM, ionic and
+electronic steps, reason, converged, finished_marker and killed_marker.
+Null means unknown. A killed log can coexist with an OUTCAR convergence
+marker. Escalate conflicting evidence for review. Never infer permission to
+restart from this report. A failed queue query returns a nonzero status.
+Keep the error and stop instead of retrying with --skip-slurm.
+
+See the [job and module review](job-brain-review.md) for remaining limits.
+
 ## Discovery
 
 `list --json` returns an array. `show --json NAME` returns a single record.

@@ -1,4 +1,101 @@
 # Q-Robot Project Memory
+
+## Integrated catalysis update for main - 2026-12-21
+
+- User requested all Q-Robot work on main, including the earlier Community
+  licensing, desktop, job tools and web changes. This supersedes the earlier
+  web-only publishing scope. No deployment, release tag or live calculation.
+- New brain/{dft,surface}.py, actions/analysis/dft.py, registry and launcher,
+  viewer ase_import and GTK Measure, web slab/report controls and ASE CO/Pt
+  example. See docs/{catalysis,dft-software,web,agents,migration}.md,
+  README and HANDOFF. Updated environment, CI, usage, counts and tests.
+- Local tests/ suite with temporary py4vasp-core 1.0.0 passed 181 tests.
+  Synthetic HDF5 verified energy history, force and geometry. Other quantities
+  depend on the source file and reader. Checked 24 rotated skew cells against
+  explicit image enumeration and ASE with the nonperiodic vector removed.
+  GTK testV2Tools passed, with existing cmatrix finalizer warnings on exit.
+  Chrome exercised pair selection, view buttons and imported JSON.
+- Next check representative real HDF5 outputs with `qr dft vaspout.h5 --quantity energy`.
+  Scientific environment required. No external solvers or live scheduler tested.
+
+## Browser structure viewer - 2026-12-21
+
+- Added `qr web` and `qr web --path` in bin/q-robot, static web/ assets with
+  bundled 3Dmol.js 3.0.0 and license, ASE-generated examples, tests/test_web.py,
+  docs/web.md and updates to README.md, docs/migration.md and HANDOFF.md.
+- Local Chrome rendered C60 and silicon. A temporary test page exercised styles,
+  cell toggles, the atom callback and PNG decoding. Web and CLI tests passed
+  (55), including ASE comparisons of skewed Direct and Cartesian inputs.
+- Isolated codex/web-viewer branch from origin/main for GitHub publication.
+  All 154 tests in tests/ passed on that branch. Unpublished desktop and
+  licensing commits and the local scientific changes were excluded.
+- Local Community viewer only. No hosting, paid features, remote execution or
+  data uploads. First XYZ frame or element-labeled POSCAR/CONTCAR only.
+  Next run `qr web` and check representative user files in Safari and Firefox.
+
+## Job scripts and scientific helpers - 2026-12-20
+
+- Reviewed seven existing job scripts and all 16 brain modules. See
+  [the review](docs/job-brain-review.md) for decisions and limitations.
+  Added read-only job_status in actions/jobs, bin/q-robot and actions/registry.py.
+  Updated check_converge, job_path, ej.sh, rmall.sh and save_calculations.sh.
+  Preserved autocheck.sh submission behavior and legacy checker codes.
+- Updated brain/{job,outcar,data,data_analysis,doscar,eigenval,kpoints,lattice,vasprun,xdatcar}.py
+  and actions/analysis/{pbeband,hseband}.py. Added ASE minimum-image geometry,
+  optional pymatgen band parsing, versioned caches and explicit missing evidence.
+  Updated README.md, actions/{README,USAGE}.md, docs/{agents,migration}.md and HANDOFF.md.
+- Local evidence from tests/test_job_inspection.py, tests/test_brain_modernization.py,
+  tests/test_cli.py and the full tests directory (165 passed). All five job shell
+  scripts passed bash -n. Python compilation, diff checks, all 16 imports and
+  a read-only JSON inspection in an empty temporary directory passed. Simulated
+  Slurm and synthetic files only. No live scheduler, submission or resubmission.
+- Next use `qr --read-only --json job_status DIR --skip-slurm` for offline evidence.
+  Add mocked retry and duplicate-submission tests before automating autocheck.sh.
+
+## Sidebar references and desktop layout - 2026-12-19
+
+- Added GTK4 reference_pages.py and data/resources/learning.json. Shortcuts
+  shares F1 bindings. Resources adapts the requested qrob data into 382
+  entries with expandable categories, lesson steps and offline search.
+  No sibling checkout edits or runtime dependency. Updated README,
+  docs/visualization.md, HANDOFF, i18n and icons.
+- GTK4 layout.py, app, window, settings, modeling, scripts, help, run and
+  update views use wider preferences, shared element grids, compact headers
+  and sidebar grouping. Test coverage in viewer/test/testV2References,
+  Settings, MainWindow, Community, Pilot and Language.
+- Mac checks passed for both editions, Chinese and English references,
+  Arabic/English interface, activation, settings and update dialogs.
+  Visible bounds and zero scroll range checked for all 118 elements at
+  900×680 and 620×520. Parsed changed source, JSON and SVG. Existing
+  Vector exit warnings remain. No Linux/Windows UI or external URL checks.
+  Next run qr → Settings → Elements or Resources → ENCUT.
+
+## AI assistant controls - 2026-12-19
+
+- GTK4 ai_panel.py combines the switch, model and settings. The new
+  data/icons/structure-copy-symbolic.svg opens summary options beside
+  conversation copy and save. Updated testV2Ai.py and HANDOFF.md.
+- Mac English and Chinese UI tests passed with mock clipboard and provider.
+  Inspected both screenshots. 12 context/layout tests passed. Optional
+  supercell case skipped without a science interpreter. Existing Vector
+  exit warnings persist. No live provider contacted.
+- Run qr with a structure and open AI Assistant to see the toolbar.
+
+## Open controls and Q-Robot updates - 2026-12-19
+
+- GTK4 community.py, window.py, welcome_art.py and i18n move Open below
+  the quote. Structure has a centered empty prompt and a compact left
+  folder button with a model. Mac screenshots inspected in English.
+- Compared the maintenance updater locally. Adapted update_check.py and
+  gtk4/update_ui.py to Q-Robot tags, daily checks and explicit fast-forward
+  on main. Kept legacy package_update.py independent. Updated CHANGELOG,
+  visualization guide, HANDOFF and testUpdateCheck/testV2Community/testV2Update.
+- 27 tests passed, five PowerShell cases skipped. Mac Community (EN/ZH),
+  MainWindow, Update and SuggestionMarks passed. Existing Vector shutdown
+  warnings persist. Tested mocked GitHub and temporary Git repositories only.
+  Next, run qr and open Q-Robot updates. Verify with a published tag on
+  a disposable main clone before distribution. No release or push performed.
+
 ## Step 5 code entry - 2026-12-19
 
 - GTK4 community.py enables typing and Paste before issuer setup. Activate

@@ -1,4 +1,4 @@
-"""Draw the Q-Robot welcome logo, quote and opening instructions."""
+"""Draw the Q-Robot welcome logo, edition and quote."""
 import math
 from functools import lru_cache
 from p4vasp.branding import APP_ID, ICON_DIR
@@ -48,15 +48,14 @@ def _size(layout):
 
 
 def draw_welcome(widget, cr, quote_body='', quote_source='',
-                 hint='Open a structure: File › Open, drag files here, or run qr POSCAR',
+                 *, width,
                  subtitle_text='Crystal and molecular visualization', quote_mark=False):
-    """Draw logo, subtitle, daily quote and hint centred in the widget; returns the logo box.
+    """Measure the artwork height when cr is None, otherwise draw and return the logo box.
 
     quote_mark: draw a ⓘ after the quote's source (developed from a user's suggestion); its box is
     widget.welcome_mark_box (x, y, width, height) or None, for the tooltip.
     """
-    width, height = widget.get_allocated_width(), widget.get_allocated_height()
-    scale = max(.55, min(1.25, min(width/640., height/480.)))
+    scale = max(.55, min(1.25, width/760.))
     text_width = max(160., min(560.*scale, width-48.))
 
     from p4vasp.branding import NAME
@@ -65,7 +64,6 @@ def draw_welcome(widget, cr, quote_body='', quote_source='',
     subtitle = _layout(widget, tr(subtitle_text), 13*scale, width=text_width)
     quote = _layout(widget, quote_body, 16*scale, italic=True, width=text_width) if quote_body else None
     source = _layout(widget, quote_source, 13*scale, width=text_width) if quote_source else None
-    tip = _layout(widget, tr(hint), 12*scale, width=text_width)
     icon_size = 96*scale
     tw, th = _size(title)
     mark_width = icon_size + 18*scale + tw
@@ -73,8 +71,9 @@ def draw_welcome(widget, cr, quote_body='', quote_source='',
     blocks = [mark_height, 10*scale, _size(subtitle)[1]]
     if quote: blocks += [34*scale, _size(quote)[1]]
     if source: blocks += [8*scale, _size(source)[1]]
-    blocks += [30*scale, _size(tip)[1]]
-    top = max(12., (height-sum(blocks))/2)
+    if cr is None:
+        return math.ceil(sum(blocks)) + 8
+    top = 4.
 
     # Logo: robot + wordmark on one line.
     left = (width-mark_width)/2
@@ -112,8 +111,4 @@ def draw_welcome(widget, cr, quote_body='', quote_source='',
             cr.restore()
             widget.welcome_mark_box = (cx-r-3, cy-r-3, 2*r+6, 2*r+6)
         y += _size(layout)[1]
-    y += 30*scale
-    cr.set_source_rgb(*MUTED)
-    cr.move_to((width-text_width)/2, y)
-    PangoCairo.show_layout(cr, tip)
     return logo

@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from itertools import islice
+from tempfile import NamedTemporaryFile
 from pathlib import Path
 import getpass
 import re
@@ -13,9 +15,9 @@ import os
 from typing import Iterable
 
 try:
-    from .outcar import summarize_convergence
+    from .outcar import ConvergenceSummary, reverse_lines, summarize_convergence
 except ImportError:
-    from outcar import summarize_convergence
+    from outcar import ConvergenceSummary, reverse_lines, summarize_convergence
 
 
 LEGACY_REPORT = Path.home() / "bin" / "Q_robot" / "reports" / "job_list.txt"
@@ -64,7 +66,10 @@ class JobCalcStatus:
 
 
 def _run_command(command: list[str]) -> str:
-    process = subprocess.run(command, capture_output=True, text=True)
+    try:
+        process = subprocess.run(command, capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise RuntimeError(f"{command[0]} unavailable: {error}") from error
     if process.returncode != 0:
         raise RuntimeError(process.stderr.strip() or f"Command failed: {' '.join(command)}")
     return process.stdout
@@ -90,7 +95,7 @@ def _extract_incar_int(lines: Iterable[str], key: str, default: int) -> int:
     pattern = re.compile(rf"^\s*{re.escape(key)}\s*=\s*([-+]?\d+(?:\.\d+)?)", re.IGNORECASE)
     for raw_line in lines:
         line = raw_line.split("#", 1)[0].split("!", 1)[0].strip()
-        match = pattern.search(line)
+        match = next((m for field in line.split(";") if (m := pattern.search(field))), None)
         if match:
             try:
                 return int(float(match.group(1)))
@@ -111,20 +116,18 @@ def cycles_in(path: str = ".") -> tuple[int, int]:
 def cycles_osz(path: str = ".") -> tuple[int, int]:
     """Return the last electronic and ionic step counts from OSZICAR."""
     file_in = Path(path) / "OSZICAR"
-    nelm_osz = 0
-    nsw_osz = 0
-    if not file_in.exists():
-        return nelm_osz, nsw_osz
-
-    lines = _read_text_lines(file_in)
-    for num, line in enumerate(lines):
-        if "F=" in line:
-            try:
-                nelm_osz = int(lines[num - 1].rstrip().split()[1])
-                nsw_osz = int(line.rstrip().split()[0])
-            except (IndexError, ValueError):
-                continue
-    return nelm_osz, nsw_osz
+    if not file_in.is_file():
+        return 0, 0
+    ionic = None
+    for line in reverse_lines(file_in):
+        step = re.match(r"\s*(\d+)\s+.*?\bF\s*=", line)
+        if step:
+            ionic = int(step[1])
+        elif ionic is not None:
+            electronic = re.match(r"\s*[A-Za-z0-9_-]+:\s*(\d+)\b", line)
+            if electronic:
+                return int(electronic[1]), ionic
+    return 0, 0
 
 
 def converge_and_finish(path: str = ".") -> list[str]:
@@ -177,14 +180,14 @@ def check_one_job(path: str = ".") -> None:
 def list_slurm_jobs(user_id: str | None = None) -> list[SlurmJob]:
     """Return current Slurm jobs for a user using a parseable squeue format."""
     user = user_id or getpass.getuser()
-    output = _run_command(["squeue", "-h", "-u", user, "-o", "%A|%T|%j|%Z"])
+    output = _run_command(["squeue", "-h", "-u", user, "-o", "%i|%T|%j|%Z"])
     jobs: list[SlurmJob] = []
     for line in output.splitlines():
         if not line.strip():
             continue
         parts = line.split("|", 3)
-        while len(parts) < 4:
-            parts.append("")
+        if len(parts) != 4 or not re.match(r"^\d", parts[0].strip()) or not parts[1].strip() or not Path(parts[3].strip()).is_absolute():
+            raise RuntimeError("Invalid squeue record. Job cache not updated.")
         job_id, state, name, work_dir = parts
         jobs.append(SlurmJob(job_id=job_id.strip(), state=state.strip(), name=name.strip(), work_dir=work_dir.strip() or None))
     return jobs
@@ -196,7 +199,7 @@ def get_slurm_job(job_id: str) -> SlurmJob:
     flat = output.replace("\n", " ")
 
     def extract(field: str) -> str | None:
-        match = re.search(rf"\b{field}=([^\s]+)", flat)
+        match = re.search(rf"\b{field}=(.*?)(?=\s+\w+=|$)", flat.strip())
         return match.group(1) if match else None
 
     return SlurmJob(
@@ -269,16 +272,24 @@ def load_job_record(report: str | Path = DEFAULT_REPORT) -> dict[str, str]:
 def write_job_record(records: dict[str, str], report: str | Path = DEFAULT_REPORT) -> None:
     record_path = Path(report)
     record_path.parent.mkdir(parents=True, exist_ok=True)
-    with record_path.open("w", encoding="utf-8") as handle:
-        for job_id, job_path in sorted(records.items(), key=lambda item: int(item[0])):
-            handle.write(f"{job_id}:{job_path}\n")
+    def order(job_id: str):
+        return (0, int(job_id)) if job_id.isdecimal() else (1, job_id)
+
+    tmp = NamedTemporaryFile(mode="w", dir=record_path.parent, encoding="utf-8", delete=False)
+    try:
+        with tmp:
+            for job_id in sorted(records, key=order):
+                tmp.write(f"{job_id}:{records[job_id]}\n")
+        Path(tmp.name).replace(record_path)
+    finally:
+        Path(tmp.name).unlink(missing_ok=True)
 
 
 def update_record(user_id: str | None = None, report: str | Path = DEFAULT_REPORT) -> dict[str, str]:
     """Refresh the local cache of Slurm job IDs to working directories."""
     records = load_job_record(report)
     for job in list_slurm_jobs(user_id):
-        if job.job_id not in records and job.work_dir:
+        if job.work_dir:
             records[job.job_id] = job.work_dir
     write_job_record(records, report)
     return records
@@ -288,11 +299,14 @@ def get_path(job_id: str | int, report: str | Path = DEFAULT_REPORT) -> str | No
     """Return the cached job path, allowing partial numeric job IDs."""
     records = update_record(report=report)
     job_id_str = str(job_id)
+    if job_id_str in records:
+        return records[job_id_str]
     matches = [key for key in records if key.startswith(job_id_str)]
     if not matches:
         return None
-    best_match = max(matches, key=len)
-    return records.get(best_match)
+    if len(matches) > 1:
+        raise ValueError(f"Ambiguous job prefix {job_id_str!r}. Specify the full job ID.")
+    return records[matches[0]]
 
 
 def get_job_status(job_id: str | int, report: str | Path = DEFAULT_REPORT) -> dict[str, str | bool | None]:
@@ -323,3 +337,77 @@ def get_job_status(job_id: str | int, report: str | Path = DEFAULT_REPORT) -> di
         result["warning"] = calc_status.warning
 
     return result
+
+
+def slurm_jobs_for_directory(calc_dir: Path, user: str) -> list[tuple[str, str]]:
+    """Match resolved working directories. Invalid output is never an empty queue."""
+    output = _run_command(["squeue", "-h", "-u", user, "-o", "%i|%T|%Z"])
+    requested = calc_dir.resolve()
+    matches = []
+    for line in output.splitlines():
+        if not line.strip():
+            continue
+        fields = [part.strip() for part in line.split("|", 2)]
+        if len(fields) != 3 or not all(fields) or not fields[0][0].isdigit() or not Path(fields[2]).is_absolute():
+            raise RuntimeError("squeue returned an invalid job ID, state or working directory")
+        job_id, state, directory = fields
+        if Path(directory).resolve() == requested:
+            matches.append((job_id, state))
+    return matches
+
+
+def log_was_killed(log_path: Path, tail_lines: int = 100) -> bool:
+    """Read only the requested tail of vasp.log."""
+    if not log_path.is_file():
+        return False
+    return any("KILLED BY SIGNAL:" in line for line in islice(reverse_lines(log_path), max(0, tail_lines)))
+
+
+@dataclass(frozen=True)
+class JobInspection:
+    directory: Path
+    user: str
+    queue: str
+    jobs: tuple[tuple[str, str], ...] = ()
+    summary: ConvergenceSummary | None = None
+    killed: bool | None = None
+
+    def as_dict(self) -> dict:
+        """Report observations separately. Unknown observations are null."""
+        result = dict(schema_version=1, directory=str(self.directory), user=self.user,
+                      queue=self.queue, jobs=[dict(job_id=i, state=s) for i, s in self.jobs],
+                      output=None)
+        s = self.summary
+        if s is not None:
+            evidence = s.outcar_exists and s.nsw_known and s.nelm > 0 and s.electronic_step > 0
+            result["output"] = dict(
+                path=str(s.outcar_path), exists=s.outcar_exists, killed_marker=self.killed,
+                finished_marker=s.finished if s.outcar_exists else None,
+                converged=s.converged if evidence else None,
+                mode=s.mode if evidence else None,
+                nsw=s.nsw if s.nsw_known else None, nelm=s.nelm or None,
+                ionic_step=s.ionic_step or None, electronic_step=s.electronic_step or None,
+                reason=s.reason if evidence or not s.outcar_exists else "Insufficient OUTCAR evidence.",
+            )
+        return result
+
+
+def inspect_calculation(directory: str | Path, *, user: str | None = None,
+                        skip_slurm: bool = False, outcar: Path | None = None) -> JobInspection:
+    """Inspect a folder without changing tracking lists, caches or calculations."""
+    folder = Path(directory).expanduser().resolve()
+    if not folder.is_dir():
+        raise NotADirectoryError(f"Calculation directory does not exist: {folder}")
+    user = user or getpass.getuser()
+    if not skip_slurm:
+        jobs = slurm_jobs_for_directory(folder, user)
+        if jobs:
+            return JobInspection(folder, user, "active", tuple(jobs))
+    path = outcar if outcar is not None else folder / "OUTCAR"
+    if path.exists() and not path.is_file():
+        raise ValueError(f"Expected an OUTCAR file: {path}")
+    summary = summarize_convergence(path)
+    log = folder / "vasp.log"
+    killed = log_was_killed(log) if log.is_file() else None
+    return JobInspection(folder, user, "skipped" if skip_slurm else "not_listed",
+                         summary=summary, killed=killed)

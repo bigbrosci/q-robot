@@ -137,6 +137,8 @@ class P4vaspApp(Adw.Application):
             from p4vasp.gtk4 import Gdk, Gtk
             Gtk.IconTheme.get_for_display(Gdk.Display.get_default()).add_search_path(str(ICON_DIR))
             Gtk.Window.set_default_icon_name(APP_ID)
+            from p4vasp.gtk4.layout import install_styles
+            install_styles(Gdk.Display.get_default())
             apply_appearance()
             apply_accent()
             # “跟随系统”: the accent and the structure-view palette follow light / dark changes

@@ -79,7 +79,7 @@ assert window.welcome.quote[0], 'daily quote missing'
 shot(window, 'v2-welcome.png')
 
 labels = [window.sections.get_row_at_index(i).get_child().get_last_child().get_label() for i in range(len(window.section_rows))]
-assert labels == ['欢迎', '结构', '建模', '输入准备', '运行', '分析', 'AI 助手', '脚本', '支持'], labels
+assert labels == ['欢迎', '结构', '建模', '输入准备', '运行', '分析', 'AI 助手', '脚本', '快捷键', '资源', '支持'], labels
 for name in ('struct', 'model', 'input', 'run', 'analysis', 'ai'):
     window.sections.select_row(window.section_rows[name])
     pump(.3)

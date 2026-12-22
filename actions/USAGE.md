@@ -1,5 +1,10 @@
 # Q-Robot action usage
 
+Use `qr dft POSCAR --pair 0 1` for slab geometry or `qr dft vaspout.h5 --quantity energy` for a [portable report](../docs/catalysis.md).
+
+For read-only queue and OUTCAR evidence, use `qr --read-only --json job_status DIR`.
+Add `--skip-slurm` for offline inspection. The older `check_converge` writes tracking lists.
+
 Use `qr list` for core actions and `qr list --all` to include
 extensions and compatibility names. Run actions as `qr NAME ARGS`, for example
 `qr check_converge DIR --skip-slurm`. The examples below use direct scripts.

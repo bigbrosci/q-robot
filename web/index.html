@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<title>Q-Robot · Structure</title>
+<link rel="icon" href="robot.svg">
+<link rel="stylesheet" href="style.css">
+<script defer src="vendor/3Dmol-min.js"></script>
+<script defer src="samples.js"></script>
+<script defer src="structure.js"></script>
+<script defer src="surface.js"></script>
+<script defer src="viewer.js"></script>
+</head>
+<body>
+<header>
+  <img src="robot.svg" alt="" width="38" height="38"><strong>Q-Robot</strong>
+  <span class="section">Structure</span>
+  <span class="spacer"></span>
+  <button id="save" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>PNG</button>
+  <button id="open"><svg viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h8v3M3 19l3-8h16l-3 8Z"/></svg>Open file</button>
+  <input type="file" id="file" hidden>
+</header>
+<main>
+  <section id="stage" aria-label="Structure viewer">
+    <div id="scene" aria-label="Interactive 3D structure"></div>
+    <div class="title"><span id="source">EXAMPLE</span><h1 id="name">Fullerene</h1></div>
+    <div class="tools">
+      <button id="fit" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <button id="plus" aria-label="Zoom in" title="Zoom in">+</button>
+      <button id="minus" aria-label="Zoom out" title="Zoom out">−</button>
+    </div>
+    <div id="hint">Drag to rotate · Scroll to zoom · Select an atom to inspect</div>
+    <div id="error" role="alert" hidden></div>
+  </section>
+  <aside>
+    <section>
+      <div class="heading"><h2>Structure</h2><span id="count"></span></div>
+      <div id="formula"></div>
+      <div id="elements"></div>
+      <div id="lattice"></div>
+    </section>
+    <section id="slabSection" hidden>
+      <label><input type="checkbox" id="slab">Slab mode · periodic a, b</label>
+      <div id="slabDetails" hidden>
+        <div class="views"><button id="topView">Top</button><button id="sideView">Side</button></div>
+        <p id="stats"></p>
+        <div class="heading"><h2>Measure pair</h2><button id="clear">Clear</button></div>
+        <p id="pair" role="status"></p>
+      </div>
+    </section>
+    <section id="results" hidden><h2>DFT results</h2><p id="quantities"></p></section>
+    <section>
+      <h2>Display</h2>
+      <label for="style">Representation</label>
+      <select id="style"><option value="ball">Ball and stick</option><option value="space">Space filling</option><option value="stick">Sticks</option></select>
+      <label><input type="checkbox" id="spin">Auto-rotate</label>
+      <label id="fixedRow" hidden><input type="checkbox" id="fixed"><span id="fixedLabel"></span></label>
+      <label id="cellRow" hidden><input type="checkbox" id="cell" checked>Unit cell</label>
+    </section>
+    <section>
+      <h2>Atom inspector</h2>
+      <p id="atom" role="status">Select an atom to see its Cartesian coordinates.</p>
+    </section>
+    <section>
+      <label for="example">Explore an example</label>
+      <select id="example"><option value="" disabled>Choose a structure</option></select>
+      <p>Drop a POSCAR, CONTCAR, XYZ or qr dft JSON file anywhere. Files stay on this device.</p>
+    </section>
+    <footer>Rendered with <a href="vendor/LICENSE-3Dmol" download>3Dmol.js</a></footer>
+  </aside>
+</main>
+</body>
+</html>

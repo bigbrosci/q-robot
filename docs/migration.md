@@ -4,11 +4,17 @@ Use the launcher from this checkout. It resolves the selected script relative to
 the repository and runs it in the specified calculation directory. Add only
 `bin/` to PATH for the standard interface.
 
+Use `qr web` for the offline browser viewer. The name web is now reserved.
+For a local folder named web, use `qr ./web` or `qr view web`.
+
+The new read-only action `qr dft FILE` returns JSON. Use `qr view ./dft`
+to open a directory named dft. The older commands remain available.
+
 ## Find a command
 
 | Command | Scope |
 | --- | --- |
-| `q-robot list` | 72 primary actions |
+| `q-robot list` | 74 primary actions |
 | `q-robot list --group structure` | Structure creation and editing |
 | `q-robot list --group inputs` | VASP inputs and training data |
 | `q-robot list --group analysis` | Calculation outputs, geometry, bands and DOS |
@@ -17,7 +23,7 @@ the repository and runs it in the specified calculation directory. Add only
 | `q-robot list --group jobs` | Job status, automation and file operations |
 | `q-robot list --group extensions` | Four specialized research tools |
 | `q-robot list --group compatibility` | Four older names |
-| `q-robot list --all --json` | All 80 names, with group and relative script path |
+| `q-robot list --all --json` | All 82 names, with group and relative script path |
 
 All Python and Bash entry points live in six [functional folders](../actions/README.md).
 The old `actions_py/` and `actions_bash/` directories have been removed.

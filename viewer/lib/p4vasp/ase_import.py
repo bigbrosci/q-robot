@@ -6,7 +6,8 @@ from pathlib import Path
 import subprocess
 import sys
 
-FORMATS = {'.xyz': 'extxyz', '.extxyz': 'extxyz', '.cif': 'cif',
+FORMATS = {'.h5': 'vasp-hdf5', '.hdf5': 'vasp-hdf5', '.pwi': 'espresso-in',
+           '.xyz': 'extxyz', '.extxyz': 'extxyz', '.cif': 'cif',
            '.pdb': 'proteindatabank', '.mol': 'mol', '.sdf': 'sdf',
            '.xsf': 'xsf', '.traj': 'traj', '.gen': 'gen', '.gro': 'gromacs',
            '.cell': 'castep-cell', '.res': 'res', '.cssr': 'cssr', '.mcif': 'mcif'}
@@ -43,7 +44,13 @@ def read_structure(request):
     format = FORMATS.get(path.suffix.lower())
     if format is None:
         raise ValueError('Unsupported ASE import extension: '+path.suffix)
-    if format in ('cssr', 'mcif'):
+    if format == 'vasp-hdf5':
+        try:
+            from py4vasp import Calculation
+        except ImportError as error:
+            raise RuntimeError('Install py4vasp-core in the scientific Python environment for VASP HDF5.') from error
+        atoms = Calculation.from_file(str(path)).structure.to_ase()
+    elif format in ('cssr', 'mcif'):
         try:
             atoms = _pymatgen_atoms(path, format)
         except ModuleNotFoundError as error:

@@ -75,7 +75,7 @@ class TabChoice:
 
 class AdsorptionPage(ModelPage):
     """吸附: substrate and adsorbate tabs, single / dual binding, distance, 放置."""
-    title = tr('adsorption')
+    title = tr('adsorption').capitalize()
 
     def __init__(self, window):
         super().__init__(window)

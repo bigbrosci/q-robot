@@ -53,6 +53,7 @@ class ConvergenceSummary:
     reason: str
     action: Optional[str]
     finished: bool = False
+    nsw_known: bool = False
 
 
 def _ensure_path(path: Union[str, Path] = "OUTCAR") -> Path:
@@ -480,4 +481,5 @@ def summarize_convergence(path: Union[str, Path]) -> ConvergenceSummary:
         reason=reason,
         action=action,
         finished=finished,
+        nsw_known=incar.get("NSW") is not None,
     )

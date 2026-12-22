@@ -16,18 +16,23 @@ light_patterns=(
     'p4vasp.log'
     'vasp*share*'
     'vasp*tes*'
-    'IB*'
-    'EI*'
-    'core*'
-    'slurm*'
+    'IBZKPT*'
+    'EIGENVAL*'
+    'core'
+    'core.[0-9]*'
+    'slurm-*.out'
 )
 
 deep_patterns=(
-    'CHG*'
-    'WAVE*'
-    'AE*'
-    'DOS*'
-    'PRO*'
+    'CHG'
+    'CHG-*'
+    'CHGCAR*'
+    'WAVECAR*'
+    'WAVEDER*'
+    'AECCAR*'
+    'DOSCAR*'
+    'PROCAR*'
+    'PROOUT*'
     'POTCAR'
 )
 
@@ -50,7 +55,10 @@ if [[ "${mode}" == "--help" || "${mode}" == "-h" ]]; then
     exit 0
 fi
 
-if [[ $# -ge 2 ]]; then
+if (( $# > 2 )); then
+    usage >&2
+    exit 2
+elif [[ $# -eq 2 ]]; then
     if [[ "${2}" == "--dry-run" ]]; then
         dry_run=true
     else

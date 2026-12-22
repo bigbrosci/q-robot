@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Print the working directory of a Slurm job ID (partial IDs allowed).
+"""Print the working directory of a Slurm job ID (unique prefixes allowed).
 
 The job-ID -> directory cache is kept by brain.job (``update_record``), so the
 path is still available after the job has left the queue.
@@ -29,8 +29,8 @@ def main(argv=None) -> int:
         return 2
     try:
         path = get_path(args[0])
-    except (RuntimeError, FileNotFoundError) as exc:
-        print(f"Error: cannot query Slurm: {exc}", file=sys.stderr)
+    except (RuntimeError, OSError, ValueError) as exc:
+        print(f"Error: job lookup failed: {exc}", file=sys.stderr)
         return 1
     if path is None:
         print(f"{args[0]}\tNot found")

@@ -4,18 +4,21 @@ import sys
 from pathlib import Path
 
 repo_root = Path(__file__).resolve().parents[2]
-brain_root = repo_root / "brain"
-for candidate in (repo_root, brain_root):
-    if str(candidate) not in sys.path:
-        sys.path.insert(0, str(candidate))
+if str(repo_root) not in sys.path:
+    sys.path.insert(0, str(repo_root))
 
-from actions.bootstrap import ensure_repo_root
+from brain.eigenval import save_eigenval_hse, write_band_energy
 
-ensure_repo_root()
 
-from eigenval import *
+def main():
+    try:
+        save_eigenval_hse()
+        write_band_energy("EIGENVAL-HSE")
+    except (OSError, ValueError, IndexError) as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 1
+    return 0
 
-## Read the EIGENCAL file from HSE calculations and save the weight 0 parts.
-save_eigenval_hse()
 
-write_band_energy('EIGENVAL-HSE')
+if __name__ == "__main__":
+    sys.exit(main())

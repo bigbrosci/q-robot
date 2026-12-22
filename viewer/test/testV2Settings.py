@@ -95,6 +95,7 @@ assert general.sphere_row.get_value() == 2.
 assert '自动' in general.library_row.get_subtitle() and '3 个势' in general.library_row.get_subtitle(), general.library_row.get_subtitle()
 assert '没有 key' in general.key_info.get_text()
 assert not (HOME/'.p4vasp/resources/general.json').exists()  # opening saves nothing
+assert general.theme_row.get_width() >= general.get_width() * .82
 shot(window, 'v2_settings_general.png')
 
 # ---- theme and accent ------------------------------------------------------------------------
@@ -178,7 +179,29 @@ assert window.settings_dialog is dialog and dialog.get_visible_page() is dialog.
 elements = dialog.elements
 assert len(elements.buttons) == 118 and all(b.get_sensitive() for b in elements.buttons.values())
 assert '.p4v-element-Cu' in elements.provider.to_string()
+
+def check_table():
+    assert elements.grid.get_width() >= elements.get_width() * .82, (elements.grid.get_width(), elements.get_width())
+    viewport = elements.grid.get_ancestor(gtk4.Gtk.ScrolledWindow)
+    for adjustment in (viewport.get_hadjustment(), viewport.get_vadjustment()):
+        assert adjustment.get_upper() <= adjustment.get_page_size() + 1
+    for symbol, button in elements.buttons.items():
+        x, y = button.translate_coordinates(elements, 0, 0)
+        assert 0 <= x and x + button.get_width() <= elements.get_width(), (symbol, x, elements.get_width())
+        assert 0 <= y and y + button.get_height() <= elements.get_height(), (symbol, y, elements.get_height())
+        assert button.get_child().get_layout().get_pixel_size()[0] <= button.get_width(), symbol
+
+
+check_table()
 shot(window, 'v2_settings_elements.png')
+dialog.set_content_width(620)
+dialog.set_content_height(520)
+pump(.5)
+check_table()
+shot(window, 'v2_settings_elements_small.png')
+dialog.set_content_width(900)
+dialog.set_content_height(680)
+pump(.4)
 view.rotation = ((1, 0, 0), (0, 0, -1), (0, 1, 0))
 view.zoom = 1.7
 before_color = list(view.colors[0])

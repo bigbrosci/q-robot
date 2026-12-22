@@ -1,4 +1,48 @@
 # p4vasp maintenance memory
+## Sidebar references and desktop layout - 2026-12-19
+
+- Added GTK4 reference_pages.py and data/resources/learning.json. Shortcuts
+  shares F1 bindings. Resources adapts the requested qrob data into 382
+  entries with expandable categories, lesson steps and offline search.
+  No sibling checkout edits or runtime dependency. Updated README,
+  docs/visualization.md, HANDOFF, i18n and icons.
+- GTK4 layout.py, app, window, settings, modeling, scripts, help, run and
+  update views use wider preferences, shared element grids, compact headers
+  and sidebar grouping. Test coverage in viewer/test/testV2References,
+  Settings, MainWindow, Community, Pilot and Language.
+- Mac checks passed for both editions, Chinese and English references,
+  Arabic/English interface, activation, settings and update dialogs.
+  Visible bounds and zero scroll range checked for all 118 elements at
+  900×680 and 620×520. Parsed changed source, JSON and SVG. Existing
+  Vector exit warnings remain. No Linux/Windows UI or external URL checks.
+  Next run qr → Settings → Elements or Resources → ENCUT.
+
+## AI assistant controls - 2026-12-19
+
+- GTK4 ai_panel.py combines the switch, model and settings. The new
+  data/icons/structure-copy-symbolic.svg opens summary options beside
+  conversation copy and save. Updated testV2Ai.py and HANDOFF.md.
+- Mac English and Chinese UI tests passed with mock clipboard and provider.
+  Inspected both screenshots. 12 context/layout tests passed. Optional
+  supercell case skipped without a science interpreter. Existing Vector
+  exit warnings persist. No live provider contacted.
+- Run qr with a structure and open AI Assistant to see the toolbar.
+
+## 2026-12-19 · Open controls and release checks
+
+- GTK4 community.py, window.py, welcome_art.py and i18n move Open below
+  the quote. Structure has a centered empty prompt and a compact left
+  folder button with a model. Mac screenshots inspected in English.
+- Compared the maintenance updater locally. Adapted update_check.py and
+  gtk4/update_ui.py to Q-Robot tags, daily checks and explicit fast-forward
+  on main. Kept legacy package_update.py independent. Updated CHANGELOG,
+  visualization guide, HANDOFF and testUpdateCheck/testV2Community/testV2Update.
+- 27 tests passed, five PowerShell cases skipped. Mac Community (EN/ZH),
+  MainWindow, Update and SuggestionMarks passed. Existing Vector shutdown
+  warnings persist. Tested mocked GitHub and temporary Git repositories only.
+  Next, run qr and open Q-Robot updates. Verify with a published tag on
+  a disposable main clone before distribution. No release or push performed.
+
 ## 2026-12-19 · Activation entry
 
 Step 5 permits typing and Paste without an issuer key. Mac Community and

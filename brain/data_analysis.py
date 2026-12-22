@@ -10,7 +10,6 @@ try:
 except ImportError:
     from outcar import get_energy
 
-import matplotlib.pyplot as plt
 import numpy as np
 import os
 import pandas as pd
@@ -32,6 +31,13 @@ def _rmse(y_true: np.ndarray, y_pred: np.ndarray) -> float:
 
 
 def fit_linear_series(x: np.ndarray, y: np.ndarray) -> LinearFitResult:
+    x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
+    if x.ndim != 1 or x.shape != y.shape or x.size < 2:
+        raise ValueError("Expected two matching series with at least two samples")
+    if not (np.isfinite(x).all() and np.isfinite(y).all()):
+        raise ValueError("Linear regression requires finite observations")
+    if np.all(x == x[0]):
+        raise ValueError("Linear regression requires distinct x values")
     slope, intercept, r_value, _p_value, _stderr = stats.linregress(x, y)
     y_pred = x * slope + intercept
     mae = float(np.mean(np.abs(y - y_pred)))
@@ -80,6 +86,8 @@ def plot_linear_fit(
 
     equation = f"{y_column} = {result.slope:.2f} x + {result.intercept:.2f}"
     order = np.argsort(x)
+
+    import matplotlib.pyplot as plt
 
     plt.figure(figsize=(10, 6))
     plt.scatter(x, y, color="blue", label="DFT")
@@ -146,6 +154,8 @@ def plot_neb_profile(dirs: list[str] | None = None, name: str = "neb", out: str 
     xnew = np.linspace(min(x_vals), max(x_vals), 600)
     spline = interpolate.InterpolatedUnivariateSpline(x_vals, relative)
     ynew = spline(xnew)
+
+    import matplotlib.pyplot as plt
 
     plt.figure()
     plt.plot(xnew, ynew)

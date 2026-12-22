@@ -4,14 +4,15 @@
 
 @author: qli.  Since 2026-12 nothing is read at import time: the functions
 take an optional ``path`` (default ./XDATCAR) and the file is parsed once per
-path and cached.  Block numbers start at 1; each returned line is a raw
+file version and cached.  Block numbers start at 1; each returned line is a raw
 coordinate line (the first line of a block is its "Direct configuration=").
 """
 import os
+from functools import lru_cache
+from pathlib import Path
 
 import numpy as np
 
-_CACHE = {}
 
 
 def split_l(line):
@@ -37,18 +38,25 @@ class Xdatcar:
 
 
 def load(path="XDATCAR"):
-    key = os.path.abspath(path)
-    if key not in _CACHE:
-        _CACHE[key] = Xdatcar(path)
-    return _CACHE[key]
+    resolved = Path(path).resolve()
+    stat = resolved.stat()
+    return _load_version(resolved, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+
+
+@lru_cache(maxsize=2)
+def _load_version(path, inode, size, modified, changed):
+    return Xdatcar(path)
 
 
 def get_block_num(path="XDATCAR"):
-    return sum(1 for line in load(path).lines if "Direct" in line)
+    """Count complete frames only, ignoring any unfinished final frame."""
+    return load(path).num_block
 
 
 def get_block_from_xdatcar(num, path="XDATCAR"):
     data = load(path)
+    if not 1 <= num <= data.num_block:
+        raise IndexError(f"Frame {num} outside complete frames 1..{data.num_block}")
     n_start = (num - 1) * (data.ele_sum + 1) + 7
     n_end = num * (data.ele_sum + 1) + 7
     return data.lines[n_start:n_end]

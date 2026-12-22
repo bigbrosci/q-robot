@@ -10,11 +10,14 @@
 #   - an empty CONTCAR-N is never copied over POSCAR: POSCAR is restored from
 #     POSCAR-N instead, so a job killed before its first ionic step restarts
 #     from its original geometry.
-set -u
+set -euo pipefail
 
 files=(CONTCAR POSCAR OUTCAR DOSCAR XDATCAR OSZICAR vasprun.xml)
 
-if [ $# -eq 1 ]; then
+if (( $# > 1 )) || [[ $# == 1 && ! $1 =~ ^[1-9][0-9]*$ ]]; then
+    echo "Usage: save_calculations.sh [positive integer]" >&2
+    exit 2
+elif [ $# -eq 1 ]; then
     num=$1
 else
     shopt -s nullglob
@@ -27,14 +30,29 @@ if [ -z "$num" ] || [ "$num" = "0" ]; then
 fi
 
 for f in "${files[@]}"; do
-    if [ -e "$f-$num" ]; then
+    if [[ -L "$f" || ( -e "$f" && ! -f "$f" ) ]]; then
+        echo "save_calculations.sh: expected a regular file for $f." >&2
+        exit 1
+    fi
+    if [[ -e "$f-$num" || -L "$f-$num" ]]; then
         echo "save_calculations.sh: $f-$num already exists; refusing to overwrite." >&2
         exit 1
     fi
 done
 
+if [[ ! -s POSCAR && ! -s CONTCAR ]]; then
+    echo "save_calculations.sh: no nonempty restart geometry." >&2
+    exit 1
+fi
+
 for f in "${files[@]}"; do
-    [ -e "$f" ] && mv -n -- "$f" "$f-$num"
+    if [[ -f "$f" ]]; then
+        mv -n -- "$f" "$f-$num"
+        if [[ -e "$f" ]]; then
+            echo "save_calculations.sh: move refused for $f." >&2
+            exit 1
+        fi
+    fi
 done
 
 if [ -s "CONTCAR-$num" ]; then

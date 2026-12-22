@@ -9,10 +9,8 @@ tail of vasp.log are used to classify it as completed or failed.
 from __future__ import annotations
 
 import argparse
-from itertools import islice
 import getpass
 from pathlib import Path
-import subprocess
 import sys
 
 
@@ -24,7 +22,8 @@ from actions.bootstrap import ensure_repo_root
 
 ensure_repo_root()
 
-from brain.outcar import ConvergenceSummary, summarize_convergence, reverse_lines
+from brain.outcar import ConvergenceSummary
+from brain.job import inspect_calculation, log_was_killed, slurm_jobs_for_directory
 
 
 RESULTS_FILE = "check_results.txt"
@@ -33,7 +32,6 @@ BAD_LIST = "list_bad.txt"
 RERUN_LIST = "list_rerun.txt"
 SCRATCH_LIST = "list_scratch.txt"
 FAILED_LIST = "failed_list.txt"
-KILLED_MARKER = "KILLED BY SIGNAL:"
 AUTOMATION_SCRATCH = 10
 AUTOMATION_RERUN = 11
 AUTOMATION_COMPLETED = 12
@@ -54,47 +52,6 @@ def calculation_paths(input_path: str | Path) -> tuple[Path, Path]:
     # The command's only supported file input is OUTCAR, so a missing path with
     # any other name is best treated as an intended calculation directory.
     return resolved, resolved / "OUTCAR"
-
-
-def slurm_jobs_for_directory(calc_dir: Path, user: str) -> list[tuple[str, str]]:
-    """Return ``(job id, state)`` entries whose Slurm WorkDir is calc_dir."""
-    try:
-        process = subprocess.run(
-            ["squeue", "-h", "-u", user, "-o", "%A|%T|%Z"],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-    except FileNotFoundError as exc:
-        raise RuntimeError("squeue is not installed or is not in PATH") from exc
-
-    if process.returncode != 0:
-        detail = process.stderr.strip() or "squeue returned an error"
-        raise RuntimeError(detail)
-
-    requested = calc_dir.resolve()
-    matches: list[tuple[str, str]] = []
-    for raw_line in process.stdout.splitlines():
-        parts = raw_line.split("|", 2)
-        if len(parts) != 3:
-            continue
-        job_id, state, work_dir = (part.strip() for part in parts)
-        if not work_dir:
-            continue
-        try:
-            queued_dir = Path(work_dir).expanduser().resolve()
-        except OSError:
-            continue
-        if queued_dir == requested:
-            matches.append((job_id, state or "UNKNOWN"))
-    return matches
-
-
-def log_was_killed(log_path: Path, tail_lines: int = 100) -> bool:
-    """Look for a Slurm kill marker near the end of the VASP log."""
-    if not log_path.is_file():
-        return False
-    return any(KILLED_MARKER in line for line in islice(reverse_lines(log_path), max(0, tail_lines)))
 
 
 def record_completed(summary: ConvergenceSummary) -> None:
@@ -168,25 +125,26 @@ def main() -> int:
         print(f"Error: calculation directory does not exist: {calc_dir}", file=sys.stderr)
         return 2
 
+    try:
+        inspection = inspect_calculation(calc_dir, user=args.user, skip_slurm=args.skip_slurm,
+                                         outcar=outcar_path)
+    except RuntimeError as exc:
+        print(f"Error: cannot determine Slurm status: {exc}", file=sys.stderr)
+        print("No result files were changed. Use --skip-slurm to classify off-cluster.", file=sys.stderr)
+        return 2
+    except (OSError, ValueError, OverflowError) as exc:
+        print(f"Error: cannot inspect calculation: {exc}", file=sys.stderr)
+        return 2
+    if inspection.jobs:
+        for job_id, state in inspection.jobs:
+            print(f"Job {job_id} is {state} in Slurm: {calc_dir}")
+        print("The job is still active; no convergence or failure files were changed.")
+        return 0
     if not args.skip_slurm:
-        try:
-            active_jobs = slurm_jobs_for_directory(calc_dir, args.user)
-        except RuntimeError as exc:
-            print(f"Error: cannot determine Slurm status: {exc}", file=sys.stderr)
-            print("No result files were changed. Use --skip-slurm to classify off-cluster.", file=sys.stderr)
-            return 2
-
-        if active_jobs:
-            for job_id, state in active_jobs:
-                print(f"Job {job_id} is {state} in Slurm: {calc_dir}")
-            print("The job is still active; no convergence or failure files were changed.")
-            return 0
-
         print(f"No active Slurm job found for {calc_dir}; checking finished-job output.")
 
-    summary = summarize_convergence(outcar_path)
-    killed = log_was_killed(calc_dir / "vasp.log")
-
+    summary = inspection.summary
+    killed = bool(inspection.killed)
     if summary.converged and not killed:
         record_completed(summary)
         print(f"COMPLETED: {calc_dir} ({summary.reason})")

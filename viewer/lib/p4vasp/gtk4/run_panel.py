@@ -83,7 +83,7 @@ class VaspPage(Gtk.ScrolledWindow):
         title = Gtk.Label(label=tr('Local VASP'), xalign=0, hexpand=True)
         title.add_css_class('title-3')
         header.append(title)
-        settings = Gtk.Button(icon_name='preferences-system-symbolic', tooltip_text=tr('Settings'))
+        settings = Gtk.Button(icon_name='emblem-system-symbolic', tooltip_text=tr('Settings'))
         settings.connect('clicked', self.settings)
         header.append(settings)
         box.append(header)

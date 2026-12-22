@@ -30,7 +30,6 @@ class ScriptsPage(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=14,
                          margin_start=22, margin_end=22, margin_top=20, margin_bottom=16)
         self.window = window
-        self.append(label(tr('Scripts'), 'title-1'))
         try:
             from actions.catalog import catalog
         except ImportError:
@@ -41,6 +40,7 @@ class ScriptsPage(Gtk.Box):
         self.records = catalog()
         self.groups = [None] + sorted({r['group'] for r in self.records.values()})
         controls = Gtk.Box(spacing=10)
+        controls.append(label(tr('Scripts'), 'title-1', margin_end=8))
         self.search = Gtk.SearchEntry(placeholder_text=tr('Search scripts, inputs or outputs'), hexpand=True)
         self.group = Gtk.DropDown.new_from_strings([tr('All groups')] + self.groups[1:])
         self.count = Gtk.Label(width_chars=8)

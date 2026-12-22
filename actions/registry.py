@@ -139,6 +139,7 @@ PYTHON = {
     "frequency_correction": ("", "Displace POSCAR along an imaginary mode from OUTCAR."),
     "get_GS": ("SPECIES_DIR", "Write a thermochemistry CSV for one species."),
     "get_G_NxHy": ("SPECIES_DIR [TEMPERATURE]", "Calculate NxHy thermochemistry."),
+    "dft": ("FILE [--slab] [--pair I J] [--quantity NAME] [--history]", "Read a structure or py4vasp data as JSON. Pair indices start at zero."),
     "get_abc": ("", "Print cell lengths, area and volume from CONTCAR or POSCAR."),
     "get_bandgap": ("[PATH] [EF]", "Inspect band edges and gap."),
     "get_dimer": ("", "Create POSCAR_dimer with a dimer axis."),
@@ -156,6 +157,7 @@ PYTHON = {
     "hseband": ("", "Extract HSE band energies."),
     "hsekpoints": ("", "Write HSE KPOINTS."),
     "in": ("[TASK ...]", "Generate INCAR via the compatibility entrypoint."),
+    "job_status": ("[DIR] [--user USER] [--skip-slurm]", "Inspect queue and output evidence without writing tracking files."),
     "job_path": ("JOB_ID", "Look up a Slurm working directory."),
     "kp": ("[NX NY NZ]", "Generate KPOINTS."),
     "linear_fit": ("FILE.csv", "Fit a linear model to CSV columns."),
@@ -225,6 +227,7 @@ _IO = {
     "frequency_correction": (["POSCAR", "frequency OUTCAR"], ["POSCAR_corrected"], _ASE),
     "get_GS": (_THERMO, ["<species>.csv"], [*_ASE, "scipy"]),
     "get_G_NxHy": (["OUTCAR", "freq/OUTCAR", "CONTCAR in species directory"], ["stdout"], [*_ASE, "scipy"]),
+    "dft": (["structure file or vaspout.h5"], ["stdout"], [*_ASE, "py4vasp-core for HDF5"]),
     "get_abc": (["CONTCAR or POSCAR"], ["stdout"], _ASE),
     "get_bandgap": (["EIGENVAL", "OUTCAR unless Ef supplied"], ["stdout"], []),
     "get_dimer": (["POSCAR_relax", "frequency OUTCAR"], ["POSCAR_dimer"], _ASE),
@@ -239,9 +242,10 @@ _IO = {
     "get_species_entropy": (["OUTCAR", "freq/OUTCAR"], ["stdout"], _ASE),
     "get_top_sites": (["POSCAR in calculation directory"], ["GA_dict.txt", "GA_matrix.csv"], _ASE),
     "get_z": (["CONTCAR or POSCAR"], ["stdout"], _ASE),
-    "hseband": (_BANDS, ["EIGENVAL-HSE", "band-ei.dat"], _ASE),
+    "hseband": (_BANDS, ["EIGENVAL-HSE", "band-ei.dat"], [*_ASE, "pymatgen (optional)"]),
     "hsekpoints": (["KPOINTS_band", "IBZKPT"], ["KPOINTS", "k_add"], _ASE),
     "in": (["POSCAR for structure-dependent tasks"], ["INCAR"], ["ase for structure tasks"]),
+    "job_status": (["calculation directory", "OUTCAR and vasp.log if present"], ["stdout"], ["squeue unless --skip-slurm"]),
     "job_path": (["Slurm job ID"], ["stdout", "job record cache"], ["squeue for live queries"]),
     "kp": (["optional POSCAR or existing KPOINTS"], ["KPOINTS or stdout"], _ASE),
     "linear_fit": (["CSV with selected columns"], ["stdout"], _PLOT),
@@ -251,7 +255,7 @@ _IO = {
     "mol2poscar": (["MOL file", "POSCAR_hollow or --slab FILE"], ["POSCAR_mol or --output FILE"], _ASE),
     "move_atoms": (["source and destination structures"], ["POSCAR_move"], _ASE),
     "ncore": (["INCAR"], ["INCAR"], []),
-    "pbeband": (_BANDS, ["band-ei.dat"], _ASE),
+    "pbeband": (_BANDS, ["band-ei.dat"], [*_ASE, "pymatgen (optional)"]),
     "pbekpoints": (["line-mode KPOINTS"], ["k_add"], _ASE),
     "plot_dft": (["CSV for linear or image OUTCAR files for NEB"], ["plot file"], _PLOT),
     "plot_lienar": (["data.csv or -i FILE"], ["data.png or -o FILE"], _PLOT),
@@ -277,7 +281,7 @@ _IO = {
     "bader.sh": (["AECCAR0", "AECCAR2", "CHGCAR"], ["Bader charge files", "CHGCAR_sum unless --cleanup"],
                  ["bash", "perl", "chgsum.pl", "bader or BADER_BIN"]),
     "bk.sh": (["file or directory"], ["<path>.tar.gz"], ["bash", "tar"]),
-    "ej.sh": (["Slurm job ID"], ["interactive shell"], ["bash", "scontrol", "grep with -P"]),
+    "ej.sh": (["Slurm job ID"], ["interactive shell"], ["bash", "scontrol"]),
     "get_mag.sh": (["OUTCAR", "CONTCAR or POSCAR"], ["stdout"], ["bash", "awk"]),
     "get_ts.sh": (["image OUTCAR files"], ["stdout"], ["bash", "liste.sh", "awk", "sort"]),
     "liste.sh": (["subdirectory OUTCAR files", "optional list"], ["stdout"], ["bash", "grep", "awk"]),
@@ -323,7 +327,7 @@ FUNCTIONS = {
         "get_incar hsekpoints kp mlab_merge ncore pbekpoints pp update_incar xml2mlab xps in"
     ).split(),
     "analysis": (
-        "bm dcenter dos_extract get_abc get_bader get_bandgap get_dis_AB get_mag get_mag_ase "
+        "bm dcenter dft dos_extract get_abc get_bader get_bandgap get_dis_AB get_mag get_mag_ase "
         "get_mass_center get_z hseband linear_fit md pbeband ring_count vtotav bader.sh "
         "get_mag.sh get_ts.sh liste.sh get_top_sites"
     ).split(),
@@ -334,7 +338,7 @@ FUNCTIONS = {
         "plot_dft wf_plot plot_lienar plot_neb"
     ).split(),
     "jobs": (
-        "check_converge job_path autocheck.sh bk.sh ej.sh rmall.sh save_calculations.sh"
+        "check_converge job_status job_path autocheck.sh bk.sh ej.sh rmall.sh save_calculations.sh"
     ).split(),
 }
 FUNCTION_BY_NAME = {name: folder for folder, names in FUNCTIONS.items() for name in names}

@@ -1,0 +1,3693 @@
+{
+  "Lessons": {
+    "First calculation": [
+      {
+        "title": "Start here: one DFT calculation",
+        "description": "Follow a calculation from its starting structure to a convergence check.",
+        "steps": [
+          "Open a structure in Welcome and inspect the cell in Structure.",
+          "Prepare the calculation folder in Inputs Prep. and review all four inputs.",
+          "Choose VASP in Run and check the working folder.",
+          "Open the outputs and inspect convergence in Analysis."
+        ],
+        "facts": {
+          "Check": "The state must read converged. An energy means something only as a difference between calculations done with the same method."
+        },
+        "links": {
+          "POSCAR": "https://vasp.at/wiki/POSCAR",
+          "INCAR": "https://vasp.at/wiki/INCAR",
+          "KPOINTS": "https://vasp.at/wiki/KPOINTS",
+          "POTCAR": "https://vasp.at/wiki/POTCAR"
+        },
+        "zh_title": "从这里开始：一次DFT计算"
+      },
+      {
+        "title": "Cutoff energy and convergence tests",
+        "description": "Choose a plane-wave cutoff based on the quantity you need to converge.",
+        "steps": [
+          "Choose a representative structure and a fixed k-point mesh.",
+          "Save a separate folder for each ENCUT value in Inputs Prep.",
+          "Compare the target quantity across runs until changes meet your tolerance."
+        ],
+        "facts": {
+          "Check": "Test the quantity you will publish, such as an adsorption energy; total energies converge more slowly.",
+          "Common mistake": "Letting each system use its own default cutoff."
+        },
+        "links": {
+          "ENCUT": "https://vasp.at/wiki/ENCUT",
+          "ISIF": "https://vasp.at/wiki/ISIF"
+        },
+        "zh_title": "截断能与收敛测试"
+      },
+      {
+        "title": "k-points",
+        "description": "Compare meshes for the same cell and target accuracy.",
+        "steps": [
+          "Inspect the cell dimensions in Structure.",
+          "Prepare a series of KPOINTS meshes, keeping all other settings fixed.",
+          "Compare results and record the mesh that meets your accuracy target."
+        ],
+        "facts": {
+          "Why": "k-points sample the electronic states of a periodic crystal. Metals need more than insulators."
+        },
+        "links": {
+          "KPOINTS": "https://vasp.at/wiki/KPOINTS",
+          "KSPACING": "https://vasp.at/wiki/KSPACING"
+        },
+        "zh_title": "K点"
+      },
+      {
+        "title": "Smearing",
+        "description": "Review occupations and the effects of smearing on calculated energies.",
+        "steps": [
+          "Identify the electronic character of the system.",
+          "Review ISMEAR and SIGMA in the INCAR settings.",
+          "Check the sensitivity of the result to the smearing and k-point mesh."
+        ],
+        "facts": {
+          "Why": "In metals, states at the Fermi level switch abruptly between filled and empty. Smearing makes this numerically stable.",
+          "Check": "The entropy term in OUTCAR should be below about 1 meV per atom for metals.",
+          "Common mistake": "Using ISMEAR > 0 for an insulator."
+        },
+        "links": {
+          "ISMEAR": "https://vasp.at/wiki/ISMEAR",
+          "SIGMA": "https://vasp.at/wiki/SIGMA",
+          "Smearing technique": "https://vasp.at/wiki/Smearing_technique"
+        },
+        "zh_title": "展宽"
+      },
+      {
+        "title": "Relaxing a structure",
+        "description": "Track structural changes, forces and stopping criteria.",
+        "steps": [
+          "Inspect fixed atoms in Structure.",
+          "Review the ionic and cell relaxation settings in Inputs Prep.",
+          "Run the optimization and inspect the final forces and geometry."
+        ],
+        "facts": {
+          "Check": "The state reads converged, and no step is marked as not converged electronically.",
+          "Common mistake": "Reading the final energy of a run that simply ran out of NSW steps."
+        },
+        "links": {
+          "Structure optimization": "https://vasp.at/wiki/Structure_optimization",
+          "IBRION": "https://vasp.at/wiki/IBRION",
+          "EDIFFG": "https://vasp.at/wiki/EDIFFG"
+        },
+        "zh_title": "结构优化"
+      },
+      {
+        "title": "When it does not converge",
+        "description": "Identify which part of a calculation failed to converge.",
+        "steps": [
+          "Inspect the last structure and output messages.",
+          "Check electronic and ionic convergence separately.",
+          "Review the geometry and inputs before changing one setting at a time."
+        ],
+        "facts": {
+          "Order": "Structure first, then smearing and spin, then ALGO and NELM. Mixing parameters last, one at a time."
+        },
+        "links": {
+          "ALGO": "https://vasp.at/wiki/ALGO",
+          "Setting up an electronic minimization": "https://vasp.at/wiki/Setting_up_an_electronic_minimization",
+          "Troubleshooting electronic convergence": "https://vasp.at/wiki/Troubleshooting_electronic_convergence"
+        },
+        "zh_title": "不收敛怎么办"
+      }
+    ],
+    "Building the model": [
+      {
+        "title": "Crystals",
+        "description": "Inspect the unit cell before preparing a bulk calculation.",
+        "steps": [
+          "Open a crystal model in Structure.",
+          "Check the lattice, species and periodic copies.",
+          "Choose which cell and atomic degrees of freedom to relax."
+        ],
+        "facts": {
+          "Why": "Slabs cut from another lattice than that of your functional are strained.",
+          "Check": "Do a convergence test first: the cell shape depends on ENCUT through the Pulay stress."
+        },
+        "links": {
+          "ISIF": "https://vasp.at/wiki/ISIF",
+          "ENCUT": "https://vasp.at/wiki/ENCUT"
+        },
+        "zh_title": "晶体"
+      },
+      {
+        "title": "Slabs and vacuum",
+        "description": "Compare surface terminations, slab thicknesses and vacuum gaps.",
+        "steps": [
+          "Start from the bulk crystal.",
+          "Prepare the slab orientation and vacuum in Modeling.",
+          "Inspect surface termination and constraints in Structure."
+        ],
+        "facts": {
+          "Check": "Test the number of layers and the vacuum: build several slabs and compare.",
+          "Common mistake": "Using an experimental lattice constant instead of the one from your own functional."
+        },
+        "links": {
+          "LDIPOL": "https://vasp.at/wiki/LDIPOL",
+          "IDIPOL": "https://vasp.at/wiki/IDIPOL"
+        },
+        "zh_title": "表面模型与真空"
+      },
+      {
+        "title": "Alloys",
+        "description": "Explore composition, ordering and surface environments.",
+        "steps": [
+          "Choose the parent lattice and composition.",
+          "Prepare several atomic arrangements.",
+          "Compare models with consistent calculation settings."
+        ],
+        "facts": {
+          "Why": "Mixing metals changes which atoms the adsorbate meets (ensemble), their electronic states (ligand) and the lattice (strain).",
+          "Ordered or disordered": "An ordered compound has a fixed site for each element, such as L1₂ (A3B, fcc-based), L1₀ (AB, fcc-based), B2 (AB, bcc-based), D0₃ (A3B, bcc-based) and D0₁₉ (A3B, hcp-based). Check the phase diagram first. A solid solution has no fixed sites.",
+          "Disordered cells": "One random cell is one sample of many. A special quasirandom structure arranges the atoms so that their correlations match the random alloy (Zunger and others, Phys. Rev. Lett. 65, 353, 1990). The SQS tab uses icet (Ångqvist and others, Adv. Theory Simul. 2, 1900015, 2019) to match pairs and triplets in many cell shapes; the errors are differences between cluster vectors of the cell and of a random alloy. Cite icet when you use it. The quicker quasirandom option under Alloy matches pairs in three shells only, and also works for slabs. Compare several seeds and cell sizes; larger cells can match more clusters.",
+          "Lattice": "The average atomic volume is only a first guess. Relax the bulk alloy with your own functional, then build the slab with that lattice.",
+          "Surfaces": "The surface composition often differs from the bulk: one element segregates, and adsorbates can reverse it. Compare terminations and skins, such as a Pt skin, rather than assuming one. Slabs of different composition need chemical potentials to be compared.",
+          "Equal faces": "A symmetric slab has no net dipole and two equal surfaces, so one calculation gives one surface energy. It may not have the bulk composition; then surface energies need chemical potentials.",
+          "Common mistake": "Trusting one random arrangement, using a pure-metal lattice for the alloy, or forgetting spin for Fe, Co, Ni, Mn or Cr."
+        },
+        "links": {
+          "MAGMOM": "https://vasp.at/wiki/MAGMOM",
+          "ISIF": "https://vasp.at/wiki/ISIF",
+          "ISPIN": "https://vasp.at/wiki/ISPIN",
+          "POSCAR": "https://vasp.at/wiki/POSCAR"
+        },
+        "zh_title": "合金"
+      },
+      {
+        "title": "Gas molecules and atoms",
+        "description": "Check separation and spin for an isolated system.",
+        "steps": [
+          "Open the molecular geometry in Structure.",
+          "Check the cell and separation between periodic copies.",
+          "Review spin and sampling before running."
+        ],
+        "facts": {
+          "Check": "Occupations are 0 or 1 and the spin is the one you want. Enlarge the box and compare.",
+          "Common mistake": "Forgetting that O2 is a triplet."
+        },
+        "links": {
+          "Calculation of atoms": "https://vasp.at/wiki/Calculation_of_atoms",
+          "NUPDOWN": "https://vasp.at/wiki/NUPDOWN"
+        },
+        "zh_title": "气相分子与原子"
+      },
+      {
+        "title": "Placing adsorbates",
+        "description": "Compare candidate adsorption sites and orientations.",
+        "steps": [
+          "Open the surface and molecular structures.",
+          "Prepare candidate binding sites in Modeling.",
+          "Inspect short contacts and constraints before relaxation."
+        ],
+        "facts": {
+          "Check": "Try several sites and orientations. Undo brings the old structure back."
+        },
+        "links": {
+          "POSCAR": "https://vasp.at/wiki/POSCAR",
+          "Structure optimization": "https://vasp.at/wiki/Structure_optimization"
+        },
+        "zh_title": "放置吸附物"
+      }
+    ],
+    "Choosing the method": [
+      {
+        "title": "Magnetism",
+        "description": "Compare starting spin arrangements with the magnetic states reached.",
+        "steps": [
+          "Check the atom order in the active model.",
+          "Prepare separate folders for different initial magnetic arrangements.",
+          "Compare final magnetic moments and energies."
+        ],
+        "facts": {
+          "Check": "A start whose final moment changed has fallen into another state. Try several patterns: the first may miss the lowest one. The wiki advises 1.2 to 1.5 times the expected moments.",
+          "Common mistake": "Accepting the first magnetic state found, or forgetting MAGMOM on a restart."
+        },
+        "links": {
+          "ISPIN": "https://vasp.at/wiki/ISPIN",
+          "MAGMOM": "https://vasp.at/wiki/MAGMOM"
+        },
+        "zh_title": "磁性"
+      },
+      {
+        "title": "DFT+U",
+        "description": "Record the orbital and interaction parameters for each species.",
+        "steps": [
+          "Identify the correlated orbitals and document the source of the parameters.",
+          "Review the LDAU settings in species order.",
+          "Compare calculations using the same parameter convention."
+        ],
+        "facts": {
+          "Check": "Occupations and moments, and the band gap in DOS + bands.",
+          "Common mistake": "Copying U from another material, or comparing energies with different U."
+        },
+        "links": {
+          "LDAU": "https://vasp.at/wiki/LDAU",
+          "LDAUTYPE": "https://vasp.at/wiki/LDAUTYPE",
+          "LMAXMIX": "https://vasp.at/wiki/LMAXMIX"
+        },
+        "zh_title": "DFT+U"
+      }
+    ],
+    "Adsorption and reactions": [
+      {
+        "title": "Adsorption energy",
+        "description": "Define the reference energies for adsorption.",
+        "steps": [
+          "Prepare the clean surface, isolated reference and adsorbed structure.",
+          "Run each model with compatible energy settings.",
+          "Check convergence and record the reference convention."
+        ],
+        "facts": {
+          "Definition": "E_ads = E(slab + molecule) − E(slab) − E(molecule). With this sign, negative means binding. Always state the sign and the gas reference: here the molecule as you calculated it.",
+          "Not included": "Zero-point energy and entropy: take them from Vibrations.",
+          "Common mistake": "Mixing dispersion corrections, or a spin-unpolarized O2."
+        },
+        "links": {
+          "IVDW": "https://vasp.at/wiki/IVDW",
+          "ISPIN": "https://vasp.at/wiki/ISPIN"
+        },
+        "zh_title": "吸附能"
+      },
+      {
+        "title": "Vibrations and free energy",
+        "description": "Inspect normal modes and document the thermal corrections.",
+        "steps": [
+          "Start with the relaxed geometry and review fixed atoms.",
+          "Prepare a separate frequency calculation.",
+          "Inspect the modes and the assumptions behind thermal corrections."
+        ],
+        "facts": {
+          "Check": "A minimum has no real imaginary mode; a transition state has exactly one, along the reaction. Small imaginary values are often numerical noise.",
+          "Low modes": "Document how you treated low-frequency modes and check how that choice affects the free energy.",
+          "Electronic energy": "E is empty unless you type it: take it from the relaxation, not from the frequency run."
+        },
+        "links": {
+          "Phonons from finite differences": "https://vasp.at/wiki/Phonons_from_finite_differences",
+          "NFREE": "https://vasp.at/wiki/NFREE",
+          "POTIM": "https://vasp.at/wiki/POTIM"
+        },
+        "zh_title": "振动与自由能"
+      },
+      {
+        "title": "Transition states: NEB and dimer",
+        "description": "Check a reaction path and investigate a candidate transition state.",
+        "steps": [
+          "Check that the relaxed endpoints have matching atom order.",
+          "Prepare the intermediate images in Modeling and inspect the path.",
+          "Review image energies and forces in Analysis and verify the candidate saddle point."
+        ],
+        "facts": {
+          "Check": "Exactly one imaginary mode along the reaction. The wiki advises few images: start with one and add more.",
+          "Path": "IDPP (Smidstrup and others, J. Chem. Phys. 140, 214106, 2014), by ASE, keeps atoms apart better than straight lines.",
+          "Climbing image": "It is part of the VTST tools, not of plain VASP."
+        },
+        "links": {
+          "Nudged elastic bands": "https://vasp.at/wiki/Nudged_elastic_bands",
+          "Improved dimer method": "https://vasp.at/wiki/Improved_dimer_method",
+          "SPRING": "https://vasp.at/wiki/SPRING"
+        },
+        "zh_title": "过渡态：NEB与dimer"
+      }
+    ],
+    "Electronic structure": [
+      {
+        "title": "Density of states and d-band",
+        "description": "Relate the density of states to specific atoms and orbitals.",
+        "steps": [
+          "Start from a converged calculation.",
+          "Review the sampling and projections for the density of states.",
+          "Open the DOS results and examine the selected atoms and orbitals."
+        ],
+        "facts": {
+          "Why": "The DOS shows which states lie at which energies. The d-band centre is a common descriptor of metal reactivity.",
+          "Common mistake": "Comparing d-band centres obtained with different ranges or projections."
+        },
+        "links": {
+          "DOSCAR": "https://vasp.at/wiki/DOSCAR",
+          "LORBIT": "https://vasp.at/wiki/LORBIT",
+          "ICHARG": "https://vasp.at/wiki/ICHARG"
+        },
+        "zh_title": "态密度与d带"
+      },
+      {
+        "title": "Band structure",
+        "description": "Connect the reciprocal-space path to the cell used in the calculation.",
+        "steps": [
+          "Prepare a converged reference calculation.",
+          "Choose a reciprocal-space path for the cell.",
+          "Inspect the bands with a consistent energy reference."
+        ],
+        "facts": {
+          "Check": "Use the Fermi level of the self-consistent run: the wiki notes that it cannot be computed from points along a path.",
+          "Common mistake": "Reporting the gap along a path as the true gap, when the band edges may lie elsewhere."
+        },
+        "links": {
+          "Band-structure calculation using density-functional theory": "https://vasp.at/wiki/Band-structure_calculation_using_density-functional_theory",
+          "ICHARG": "https://vasp.at/wiki/ICHARG"
+        },
+        "zh_title": "能带"
+      },
+      {
+        "title": "Work function and potential",
+        "description": "Compare the vacuum potential and Fermi level.",
+        "steps": [
+          "Check the slab and vacuum in Structure.",
+          "Review the potential output settings and retain LOCPOT and OUTCAR.",
+          "Inspect the planar potential and identify the vacuum reference on each side."
+        ],
+        "facts": {
+          "Check": "Identify a flat vacuum region before reading the vacuum potential."
+        },
+        "links": {
+          "Computing the work function": "https://vasp.at/wiki/Computing_the_work_function",
+          "LVHAR": "https://vasp.at/wiki/LVHAR",
+          "LDIPOL": "https://vasp.at/wiki/LDIPOL"
+        },
+        "zh_title": "功函与静电势"
+      },
+      {
+        "title": "Charge analysis",
+        "description": "Interpret atomic charges with a consistent partitioning convention.",
+        "steps": [
+          "Prepare the density outputs and retain the matching structure.",
+          "Use the chosen charge partitioning tool.",
+          "Check the atom order and charge balance before comparing sites."
+        ],
+        "facts": {
+          "Common mistake": "Reading a Bader charge as a formal oxidation state."
+        },
+        "links": {
+          "LAECHG": "https://vasp.at/wiki/LAECHG",
+          "CHGCAR": "https://vasp.at/wiki/CHGCAR",
+          "NGXF": "https://vasp.at/wiki/NGXF"
+        },
+        "zh_title": "电荷分析"
+      }
+    ]
+  },
+  "INCAR tags": {
+    "Functional": [
+      {
+        "title": "AEXX",
+        "description": "Fraction of exact exchange in a hybrid functional.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/AEXX"
+        }
+      },
+      {
+        "title": "AGGAC",
+        "description": "Fraction of GGA correlation gradient correction.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/AGGAC"
+        }
+      },
+      {
+        "title": "AGGAX",
+        "description": "Fraction of GGA exchange gradient correction in a hybrid.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/AGGAX"
+        }
+      },
+      {
+        "title": "ALDAC",
+        "description": "Fraction of LDA correlation.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ALDAC"
+        }
+      },
+      {
+        "title": "GGA",
+        "description": "Chooses the GGA functional, e.g. PE for PBE, RP for RPBE.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/GGA"
+        }
+      },
+      {
+        "title": "HFSCREEN",
+        "description": "Range-separation parameter. 0.2 with GGA = PE gives HSE06.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/HFSCREEN"
+        }
+      },
+      {
+        "title": "IVDW",
+        "description": "Dispersion correction: 11 is D3 zero-damping, 12 is D3-BJ, 13 is D4 (needs an external package).",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/IVDW"
+        }
+      },
+      {
+        "title": "LASPH",
+        "description": "Includes non-spherical terms inside PAW spheres. Important for 3d and 4f elements, DFT+U, meta-GGA and hybrids.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/LASPH"
+        }
+      },
+      {
+        "title": "LHFCALC",
+        "description": "Turns on Hartree-Fock exchange for hybrid functionals. Much more expensive than GGA.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/LHFCALC"
+        }
+      },
+      {
+        "title": "METAGGA",
+        "description": "Chooses a meta-GGA functional, e.g. R2SCAN. Use with LASPH.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/METAGGA"
+        }
+      }
+    ],
+    "Electrons": [
+      {
+        "title": "ALGO",
+        "description": "Electronic minimization method. Normal is robust; Fast is quicker; All helps difficult cases.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ALGO"
+        }
+      },
+      {
+        "title": "AMIN",
+        "description": "Smallest mixing; 0.01 may help long slabs.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/AMIN"
+        }
+      },
+      {
+        "title": "AMIX",
+        "description": "Charge mixing. Change only when convergence fails.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/AMIX"
+        }
+      },
+      {
+        "title": "BMIX",
+        "description": "Charge mixing cutoff. Change only when convergence fails.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/BMIX"
+        }
+      },
+      {
+        "title": "EDIFF",
+        "description": "Electronic convergence in eV. The wiki recommends 1E-6 for well-converged work.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/EDIFF"
+        }
+      },
+      {
+        "title": "EFERMI",
+        "description": "How the Fermi level is set. MIDGAP (VASP 6.4 or newer) places it mid-gap.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/EFERMI"
+        }
+      },
+      {
+        "title": "ISMEAR",
+        "description": "Smearing type: 0 Gaussian, 1 or 2 Methfessel-Paxton (metals only), -5 tetrahedron.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ISMEAR"
+        }
+      },
+      {
+        "title": "LREAL",
+        "description": "Real-space projection. Auto for more than about 30 atoms, otherwise .FALSE.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/LREAL"
+        }
+      },
+      {
+        "title": "NELECT",
+        "description": "Number of valence electrons. Set it only for charged cells.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/NELECT"
+        }
+      },
+      {
+        "title": "NELM",
+        "description": "Maximum electronic steps. Reaching it means the step did not converge.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/NELM"
+        }
+      },
+      {
+        "title": "SIGMA",
+        "description": "Smearing width in eV. Check that the entropy term stays below about 1 meV per atom.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/SIGMA"
+        }
+      }
+    ],
+    "Paths": [
+      {
+        "title": "DIMER_DIST",
+        "description": "Improved dimer: distance between the two images in Å.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/Improved_dimer_method"
+        }
+      },
+      {
+        "title": "FINDIFF",
+        "description": "Improved dimer: forward (1) or central (2) differences.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/Improved_dimer_method"
+        }
+      },
+      {
+        "title": "IMAGES",
+        "description": "Number of moving NEB images, in folders 01, 02, and so on.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/IMAGES"
+        }
+      },
+      {
+        "title": "MINROT",
+        "description": "Improved dimer: rotate only above this angle, in radians.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/Improved_dimer_method"
+        }
+      },
+      {
+        "title": "SPRING",
+        "description": "NEB spring constant. Negative selects the nudged elastic band; -5 is the default.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/SPRING"
+        }
+      },
+      {
+        "title": "STEP_MAX",
+        "description": "Improved dimer: largest step in Å.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/Improved_dimer_method"
+        }
+      },
+      {
+        "title": "STEP_SIZE",
+        "description": "Improved dimer: trial step in Å.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/Improved_dimer_method"
+        }
+      }
+    ],
+    "Electrostatics": [
+      {
+        "title": "DIPOL",
+        "description": "Centre for the dipole correction, in fractional coordinates.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/DIPOL"
+        }
+      },
+      {
+        "title": "IDIPOL",
+        "description": "Direction of the dipole correction: 1 to 3 for slabs, 4 for molecules.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/IDIPOL"
+        }
+      },
+      {
+        "title": "LDIPOL",
+        "description": "Corrects the potential for a dipole. Needs IDIPOL.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/LDIPOL"
+        }
+      }
+    ],
+    "Ions": [
+      {
+        "title": "EDIFFG",
+        "description": "Ionic convergence. Negative: every force below this size in eV/Å.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/EDIFFG"
+        }
+      },
+      {
+        "title": "IBRION",
+        "description": "How ions move: -1 none, 0 MD, 1 quasi-Newton, 2 conjugate gradient, 5 and 6 vibrations, 44 improved dimer.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/IBRION"
+        }
+      },
+      {
+        "title": "ISIF",
+        "description": "What may change: 2 ions only, 3 ions plus cell shape and volume. Raise ENCUT for volume changes.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ISIF"
+        }
+      },
+      {
+        "title": "ISYM",
+        "description": "Use of symmetry.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ISYM"
+        }
+      },
+      {
+        "title": "NFREE",
+        "description": "Displacements per direction in vibrations. 2 means central differences.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/NFREE"
+        }
+      },
+      {
+        "title": "NSW",
+        "description": "Maximum number of ionic steps.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/NSW"
+        }
+      },
+      {
+        "title": "POTIM",
+        "description": "Step scale for relaxation, time step in fs for MD, or displacement in Å for vibrations.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/POTIM"
+        }
+      }
+    ],
+    "Output": [
+      {
+        "title": "EMAX",
+        "description": "Highest DOS energy.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/EMAX"
+        }
+      },
+      {
+        "title": "EMIN",
+        "description": "Lowest DOS energy.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/EMIN"
+        }
+      },
+      {
+        "title": "LAECHG",
+        "description": "Writes all-electron charge for Bader analysis.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/LAECHG"
+        }
+      },
+      {
+        "title": "LCHARG",
+        "description": "Whether to write CHGCAR and CHG.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/LCHARG"
+        }
+      },
+      {
+        "title": "LELF",
+        "description": "Writes the electron localization function.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/LELF"
+        }
+      },
+      {
+        "title": "LORBIT",
+        "description": "11 writes lm-projected DOS. Needed for d-band analysis.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/LORBIT"
+        }
+      },
+      {
+        "title": "LVHAR",
+        "description": "Writes the electrostatic potential to LOCPOT, for work functions.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/LVHAR"
+        }
+      },
+      {
+        "title": "LWAVE",
+        "description": "Whether to write WAVECAR.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/LWAVE"
+        }
+      },
+      {
+        "title": "NEDOS",
+        "description": "Number of DOS energy points.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/NEDOS"
+        }
+      },
+      {
+        "title": "NWRITE",
+        "description": "How much is written to OUTCAR. 3 adds vibration vectors divided by the square root of mass.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/NWRITE"
+        }
+      }
+    ],
+    "General": [
+      {
+        "title": "ENCUT",
+        "description": "Plane-wave cutoff in eV. Set it explicitly, keep it the same for every energy you compare, and test convergence.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ENCUT"
+        }
+      },
+      {
+        "title": "ICHARG",
+        "description": "How the starting charge density is made. 11 keeps a converged CHGCAR fixed, for DOS or bands.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ICHARG"
+        }
+      },
+      {
+        "title": "ISTART",
+        "description": "Whether to start from an existing WAVECAR.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ISTART"
+        }
+      },
+      {
+        "title": "PREC",
+        "description": "Sets the precision level, which controls FFT grids. Accurate is usual for forces and phonons.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/PREC"
+        }
+      },
+      {
+        "title": "SYSTEM",
+        "description": "A title for your own use. It does not affect the result.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/SYSTEM"
+        }
+      }
+    ],
+    "Magnetism": [
+      {
+        "title": "ISPIN",
+        "description": "2 allows spin polarization; 1 does not.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ISPIN"
+        }
+      },
+      {
+        "title": "MAGMOM",
+        "description": "Starting moment of every atom in POSCAR order. Start 1.2 to 1.5 times above the expected value, and try several.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/MAGMOM"
+        }
+      },
+      {
+        "title": "NUPDOWN",
+        "description": "Fixes the number of up minus down electrons.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/NUPDOWN"
+        }
+      }
+    ],
+    "Parallel": [
+      {
+        "title": "KPAR",
+        "description": "Number of k-point groups.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/KPAR"
+        }
+      },
+      {
+        "title": "NCORE",
+        "description": "Cores per orbital. Depends on the machine, not on the science.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/NCORE"
+        }
+      },
+      {
+        "title": "NPAR",
+        "description": "Older alternative to NCORE. Do not set both.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/NPAR"
+        }
+      }
+    ],
+    "DFT+U": [
+      {
+        "title": "LDAU",
+        "description": "Turns on DFT+U.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/LDAU"
+        }
+      },
+      {
+        "title": "LDAUJ",
+        "description": "J in eV for each POSCAR species.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/LDAUJ"
+        }
+      },
+      {
+        "title": "LDAUL",
+        "description": "Shell that receives U for each POSCAR species: 2 d, 3 f, -1 none.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/LDAUL"
+        }
+      },
+      {
+        "title": "LDAUTYPE",
+        "description": "Form of DFT+U. 2 is Dudarev, where only U minus J matters.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/LDAUTYPE"
+        }
+      },
+      {
+        "title": "LDAUU",
+        "description": "U in eV for each POSCAR species. Energies with different U cannot be compared.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/LDAUU"
+        }
+      },
+      {
+        "title": "LMAXMIX",
+        "description": "Highest l mixed and stored in CHGCAR: 4 for d, 6 for f. Needed for DFT+U and for ICHARG = 11.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/LMAXMIX"
+        }
+      }
+    ],
+    "Dynamics": [
+      {
+        "title": "MDALGO",
+        "description": "Thermostat: 2 Nosé-Hoover, 3 Langevin.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/MDALGO"
+        }
+      },
+      {
+        "title": "NBLOCK",
+        "description": "How often structures and DOS are written.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/NBLOCK"
+        }
+      },
+      {
+        "title": "SMASS",
+        "description": "Nosé mass; 0 picks a period of about 40 steps.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/SMASS"
+        }
+      },
+      {
+        "title": "TEBEG",
+        "description": "Starting temperature in K.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/TEBEG"
+        }
+      },
+      {
+        "title": "TEEND",
+        "description": "Final temperature in K.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/TEEND"
+        }
+      }
+    ],
+    "Machine learning": [
+      {
+        "title": "ML_CTIFOR",
+        "description": "Error threshold that decides when a DFT step is made.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ML_CTIFOR"
+        }
+      },
+      {
+        "title": "ML_EPS_LOW",
+        "description": "Threshold for sparsifying reference configurations.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ML_EPS_LOW"
+        }
+      },
+      {
+        "title": "ML_ESTBLOCK",
+        "description": "Interval of error estimates in RUN; 20 to 100 for long MD. Called ML_IERR up to VASP 6.5.0.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ML_ESTBLOCK"
+        }
+      },
+      {
+        "title": "ML_ICRITERIA",
+        "description": "How that threshold is updated; 0 keeps it constant.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ML_ICRITERIA"
+        }
+      },
+      {
+        "title": "ML_LMLFF",
+        "description": "Main switch for machine-learned force fields (VASP 6.3 or newer).",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ML_LMLFF"
+        }
+      },
+      {
+        "title": "ML_MB",
+        "description": "Maximum number of local reference configurations.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ML_MB"
+        }
+      },
+      {
+        "title": "ML_MCONF_NEW",
+        "description": "New configurations stored before the force field is updated. 10 to 16 is suggested for SELECT.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ML_MCONF_NEW"
+        }
+      },
+      {
+        "title": "ML_MODE",
+        "description": "TRAIN learns during MD, SELECT rebuilds from ML_AB, REFIT prepares a fast force field, RUN uses it without DFT.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ML_MODE"
+        }
+      },
+      {
+        "title": "ML_OUTBLOCK",
+        "description": "Output interval in MD steps for RUN.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ML_OUTBLOCK"
+        }
+      },
+      {
+        "title": "ML_OUTPUT_MODE",
+        "description": "0 reduces output files in production runs.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ML_OUTPUT_MODE"
+        }
+      },
+      {
+        "title": "ML_RCUT1",
+        "description": "Cutoff radius of the radial descriptor in Å.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ML_RCUT1"
+        }
+      },
+      {
+        "title": "ML_RCUT2",
+        "description": "Cutoff radius of the angular descriptor in Å.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ML_RCUT2"
+        }
+      },
+      {
+        "title": "ML_SCLC_CTIFOR",
+        "description": "Scales the threshold for choosing local reference configurations.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ML_SCLC_CTIFOR"
+        }
+      },
+      {
+        "title": "ML_SIGW0",
+        "description": "Regularization. 1E-7 is the default for REFIT; 1 otherwise.",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ML_SIGW0"
+        }
+      }
+    ]
+  },
+  "Reminders": {
+    "Accuracy": [
+      {
+        "title": "Always write ENCUT yourself",
+        "description": "Without it, each calculation takes its cutoff from its own POTCAR, so two systems may differ and their energies cannot be compared. Test that your quantity is converged with it.",
+        "facts": {
+          "VASP Wiki": "Important"
+        },
+        "links": {
+          "ENCUT": "https://vasp.at/wiki/ENCUT"
+        }
+      },
+      {
+        "title": "PREC = Accurate is not convergence",
+        "description": "It sets grids and defaults. ENCUT and k-points still need their own tests.",
+        "facts": {
+          "VASP Wiki": "Important"
+        },
+        "links": {
+          "PREC": "https://vasp.at/wiki/PREC"
+        }
+      },
+      {
+        "title": "Old PREC values",
+        "description": "Low, Medium and High remain only for old inputs. High mainly raises the cutoff, which is better done with ENCUT.",
+        "facts": {
+          "VASP Wiki": "Deprecated"
+        },
+        "links": {
+          "PREC": "https://vasp.at/wiki/PREC"
+        }
+      },
+      {
+        "title": "LREAL = Auto has a small error",
+        "description": "It is mostly a constant shift per atom. Compare only energies made with the same LREAL, ENCUT, PREC and ROPT.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "LREAL": "https://vasp.at/wiki/LREAL"
+        }
+      },
+      {
+        "title": "ADDGRID can add noise",
+        "description": "If the density reaches the edge of the FFT grid, doubling the grid brings oscillations in real space. Do not switch it on blindly.",
+        "facts": {
+          "VASP Wiki": "Important"
+        },
+        "links": {
+          "ADDGRID": "https://vasp.at/wiki/ADDGRID"
+        }
+      },
+      {
+        "title": "ENAUG is ignored with modern PREC",
+        "description": "It acts only with the old values Low, Medium, High.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "ENAUG": "https://vasp.at/wiki/ENAUG"
+        }
+      },
+      {
+        "title": "Read the warnings after a run",
+        "description": "Look in the screen output or OUTCAR even when the result looks sensible: small oversights give plausible wrong numbers.",
+        "facts": {
+          "VASP Wiki": "Tip"
+        },
+        "links": {
+          "Terminal output": "https://vasp.at/wiki/Terminal_output"
+        }
+      },
+      {
+        "title": "Check how VASP understood INCAR",
+        "description": "OUTCAR repeats the settings that were really used. Compare them with what you meant.",
+        "facts": {
+          "VASP Wiki": "Tip"
+        },
+        "links": {
+          "INCAR": "https://vasp.at/wiki/INCAR"
+        }
+      },
+      {
+        "title": "Give POSCAR enough digits",
+        "description": "Lattice vectors and positions need at least 7 digits, or the symmetry may not be recognized.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "Setting up an electronic minimization": "https://vasp.at/wiki/Setting_up_an_electronic_minimization"
+        }
+      }
+    ],
+    "k-points and smearing": [
+      {
+        "title": "Never ISMEAR > 0 with a band gap",
+        "description": "Methfessel–Paxton occupations are wrong for semiconductors and insulators; phonon frequencies may be off by more than 20 %. Use 0 or -5.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "Smearing technique": "https://vasp.at/wiki/Smearing_technique"
+        }
+      },
+      {
+        "title": "Tetrahedron needs a Γ-centered mesh",
+        "description": "Choose the Gamma scheme with ISMEAR = -5 and its relatives.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "ISMEAR": "https://vasp.at/wiki/ISMEAR"
+        }
+      },
+      {
+        "title": "Forces belong to the free energy",
+        "description": "Forces and stress follow the free energy, not the energy extrapolated to SIGMA = 0. Test them against SIGMA too.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "Smearing technique": "https://vasp.at/wiki/Smearing_technique"
+        }
+      },
+      {
+        "title": "Hexagonal cells: use Gamma",
+        "description": "An even Monkhorst–Pack mesh is shifted and breaks the threefold symmetry.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "KPOINTS": "https://vasp.at/wiki/KPOINTS"
+        }
+      },
+      {
+        "title": "Scale the mesh with the cell",
+        "description": "The number of points along a direction goes roughly as one over the cell length.",
+        "facts": {
+          "VASP Wiki": "Tip"
+        },
+        "links": {
+          "KPOINTS": "https://vasp.at/wiki/KPOINTS"
+        }
+      },
+      {
+        "title": "KPOINTS wins over KSPACING",
+        "description": "With a KPOINTS file in the folder, KSPACING and KGAMMA are ignored.",
+        "facts": {
+          "VASP Wiki": "Important"
+        },
+        "links": {
+          "KGAMMA": "https://vasp.at/wiki/KGAMMA"
+        }
+      },
+      {
+        "title": "KSPACING for a first try",
+        "description": "Convenient without KPOINTS; for production an explicit regular mesh is preferred.",
+        "facts": {
+          "VASP Wiki": "Tip"
+        },
+        "links": {
+          "KPOINTS": "https://vasp.at/wiki/KPOINTS"
+        }
+      },
+      {
+        "title": "Automatic mode of KPOINTS",
+        "description": "KSPACING does nearly the same and is preferred.",
+        "facts": {
+          "VASP Wiki": "Deprecated"
+        },
+        "links": {
+          "KPOINTS": "https://vasp.at/wiki/KPOINTS"
+        }
+      },
+      {
+        "title": "A band path is not for self-consistency",
+        "description": "Use the line mode only on a fixed, converged density (ICHARG = 11).",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "KPOINTS": "https://vasp.at/wiki/KPOINTS"
+        }
+      }
+    ],
+    "Electronic convergence": [
+      {
+        "title": "Direct minimization for hybrids",
+        "description": "ALGO = Damped or All converge most reliably with exact exchange.",
+        "facts": {
+          "VASP Wiki": "Tip"
+        },
+        "links": {
+          "LHFCALC": "https://vasp.at/wiki/LHFCALC"
+        }
+      },
+      {
+        "title": "VeryFast and hybrids do not go together",
+        "description": "With exact exchange choose another algorithm.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "LDIAG": "https://vasp.at/wiki/LDIAG"
+        }
+      },
+      {
+        "title": "Prefer ALGO to IALGO",
+        "description": "Algorithms reachable only by IALGO can be unstable.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "IALGO": "https://vasp.at/wiki/IALGO"
+        }
+      },
+      {
+        "title": "Potential-only functionals",
+        "description": "METAGGA = MBJ and similar have no energy to minimize directly: use a self-consistency algorithm.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "ALGO": "https://vasp.at/wiki/ALGO"
+        }
+      },
+      {
+        "title": "RMM-DIIS wants more bands",
+        "description": "ALGO = Fast is more sensitive to NBANDS than Normal.",
+        "facts": {
+          "VASP Wiki": "Tip"
+        },
+        "links": {
+          "NBANDS": "https://vasp.at/wiki/NBANDS"
+        }
+      },
+      {
+        "title": "Keep INCAR short",
+        "description": "Write only the tags you need. Cluttered inputs are a common source of contradictions.",
+        "facts": {
+          "VASP Wiki": "Tip"
+        },
+        "links": {
+          "Setting up an electronic minimization": "https://vasp.at/wiki/Setting_up_an_electronic_minimization"
+        }
+      },
+      {
+        "title": "NELECT only for charged cells",
+        "description": "Leave it out for a neutral system.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "NELECT": "https://vasp.at/wiki/NELECT"
+        }
+      }
+    ],
+    "Relaxation and cells": [
+      {
+        "title": "The basis stays fixed while the cell changes",
+        "description": "Plane waves are chosen for the starting cell. After a volume change, restart from CONTCAR.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "ISIF": "https://vasp.at/wiki/ISIF"
+        }
+      },
+      {
+        "title": "ISTART = 1 after a volume relaxation",
+        "description": "It renews the basis at the same cutoff. ISTART = 2 would keep the old basis and its Pulay stress.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "Volume relaxation": "https://vasp.at/wiki/Volume_relaxation"
+        }
+      },
+      {
+        "title": "Symmetry can block a relaxation",
+        "description": "Atoms stay in the symmetry they start with. Distort the start slightly rather than setting ISYM = 0.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "Structure optimization": "https://vasp.at/wiki/Structure_optimization"
+        }
+      },
+      {
+        "title": "IBRION = 3 needs a sensible POTIM",
+        "description": "Too large diverges, too small crawls. About twice the smallest step of a conjugate-gradient run is a start.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "Structure optimization": "https://vasp.at/wiki/Structure_optimization"
+        }
+      },
+      {
+        "title": "Selective dynamics means direct coordinates",
+        "description": "T and F refer to the directions of the lattice vectors, even in a Cartesian POSCAR. Finite-difference phonons are the exception.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "POSCAR": "https://vasp.at/wiki/POSCAR"
+        }
+      },
+      {
+        "title": "Hybrid functionals give no stress by default",
+        "description": "LHFCALC sets ISIF = 0. Ask for ISIF = 2 when you need the stress; it is expensive.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "LHFCALC": "https://vasp.at/wiki/LHFCALC"
+        }
+      },
+      {
+        "title": "EDIFFG does nothing in MD",
+        "description": "Molecular dynamics runs all NSW steps.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "EDIFFG": "https://vasp.at/wiki/EDIFFG"
+        }
+      }
+    ],
+    "Surfaces and molecules": [
+      {
+        "title": "Dipole correction along the normal",
+        "description": "For a slab, IDIPOL is the direction of the surface normal, and DIPOL may give the centre of the slab. For a molecule, IDIPOL = 4.",
+        "facts": {
+          "VASP Wiki": "Tip"
+        },
+        "links": {
+          "IDIPOL": "https://vasp.at/wiki/IDIPOL"
+        }
+      },
+      {
+        "title": "Put DIPOL at the centre of mass",
+        "description": "For slabs only the component along the normal matters.",
+        "facts": {
+          "VASP Wiki": "Tip"
+        },
+        "links": {
+          "DIPOL": "https://vasp.at/wiki/DIPOL"
+        }
+      },
+      {
+        "title": "LDIPOL may slow convergence",
+        "description": "Charge sloshes between the two faces. A smaller AMIN, such as 0.01, often helps.",
+        "facts": {
+          "VASP Wiki": "Important"
+        },
+        "links": {
+          "LDIPOL": "https://vasp.at/wiki/LDIPOL"
+        }
+      },
+      {
+        "title": "LDIPOL and charge",
+        "description": "For charged systems the potential correction exists for cubic cells only; otherwise VASP stops.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "LDIPOL": "https://vasp.at/wiki/LDIPOL"
+        }
+      },
+      {
+        "title": "Do not set LMONO with IDIPOL",
+        "description": "It suppresses the output of the dipole correction.",
+        "facts": {
+          "VASP Wiki": "Tip"
+        },
+        "links": {
+          "IDIPOL": "https://vasp.at/wiki/IDIPOL"
+        }
+      },
+      {
+        "title": "Charged slabs do not converge with vacuum",
+        "description": "Their energy keeps changing with the slab distance. At most compare them at the same vacuum width.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "Electrostatic corrections": "https://vasp.at/wiki/Electrostatic_corrections"
+        }
+      },
+      {
+        "title": "Work function: enough vacuum",
+        "description": "Too little vacuum leaves a field there, so there is no flat vacuum level.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "Computing the work function": "https://vasp.at/wiki/Computing_the_work_function"
+        }
+      },
+      {
+        "title": "Work function: LVHAR",
+        "description": "Use ionic plus Hartree potential. Exchange-correlation decays too slowly in vacuum.",
+        "facts": {
+          "VASP Wiki": "Tip"
+        },
+        "links": {
+          "Computing the work function": "https://vasp.at/wiki/Computing_the_work_function"
+        }
+      },
+      {
+        "title": "Two faces, two vacuum levels",
+        "description": "An asymmetric slab has a different vacuum potential on each side; choose the right one.",
+        "facts": {
+          "VASP Wiki": "Tip"
+        },
+        "links": {
+          "Computing the work function": "https://vasp.at/wiki/Computing_the_work_function"
+        }
+      },
+      {
+        "title": "Keep LCOARSEN off for adsorption energies",
+        "description": "With Coulomb truncation this option makes the energy depend slightly on position.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "KERNEL TRUNCATION/LCOARSEN": "https://vasp.at/wiki/KERNEL_TRUNCATION/LCOARSEN"
+        }
+      },
+      {
+        "title": "Precise slabs: EWALD_CUTOFF",
+        "description": "The wiki suggests 6.0 for highly accurate slab calculations.",
+        "facts": {
+          "VASP Wiki": "Tip"
+        },
+        "links": {
+          "EWALD CUTOFF": "https://vasp.at/wiki/EWALD_CUTOFF"
+        }
+      }
+    ],
+    "Transition states and vibrations": [
+      {
+        "title": "NEB: the same atom order everywhere",
+        "description": "All images need the elements and atoms in the same order. Use few images; they converge faster.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "Nudged elastic bands": "https://vasp.at/wiki/Nudged_elastic_bands"
+        }
+      },
+      {
+        "title": "NEB: cores and images",
+        "description": "The number of cores must be a multiple of IMAGES.",
+        "facts": {
+          "VASP Wiki": "Important"
+        },
+        "links": {
+          "Nudged elastic bands": "https://vasp.at/wiki/Nudged_elastic_bands"
+        }
+      },
+      {
+        "title": "NEB does not change the cell",
+        "description": "Built-in NEB cannot describe transitions in which the lattice changes.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "Nudged elastic bands": "https://vasp.at/wiki/Nudged_elastic_bands"
+        }
+      },
+      {
+        "title": "Climbing images",
+        "description": "For more than the plain method the wiki points to the VTST tools.",
+        "facts": {
+          "VASP Wiki": "Tip"
+        },
+        "links": {
+          "Nudged elastic bands": "https://vasp.at/wiki/Nudged_elastic_bands"
+        }
+      },
+      {
+        "title": "Dimer: atoms only",
+        "description": "The improved dimer method works for positions, not with ISIF above 2.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "Improved dimer method": "https://vasp.at/wiki/Improved_dimer_method"
+        }
+      },
+      {
+        "title": "Small imaginary translations",
+        "description": "After a dimer run, translations may appear as imaginary modes of a few cm⁻¹. All atoms moving alike gives them away.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "Improved dimer method": "https://vasp.at/wiki/Improved_dimer_method"
+        }
+      },
+      {
+        "title": "IRC starts from a tight saddle point",
+        "description": "Relax the transition state well first: EDIFFG = -0.005 or tighter. The cell stays fixed.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "Intrinsic-reaction-coordinate calculations": "https://vasp.at/wiki/Intrinsic-reaction-coordinate_calculations"
+        }
+      },
+      {
+        "title": "Frequencies: selective dynamics is Cartesian",
+        "description": "In finite differences T and F refer to Cartesian directions, unlike in a relaxation.",
+        "facts": {
+          "VASP Wiki": "Important"
+        },
+        "links": {
+          "Phonons from finite differences": "https://vasp.at/wiki/Phonons_from_finite_differences"
+        }
+      },
+      {
+        "title": "POTIM in frequency jobs",
+        "description": "An unreasonably large value is reset to 0.015 Å by VASP 5.1 and newer.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "POTIM": "https://vasp.at/wiki/POTIM"
+        }
+      },
+      {
+        "title": "EDIFF = 1E-6 for derivatives",
+        "description": "The default 1E-4 often gives unacceptable errors where IBRION takes differences of forces.",
+        "facts": {
+          "VASP Wiki": "Tip"
+        },
+        "links": {
+          "IBRION": "https://vasp.at/wiki/IBRION"
+        }
+      },
+      {
+        "title": "Unexpected imaginary modes",
+        "description": "First tighten the relaxation: residual forces and Pulay stress can create them.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "How to handle imaginary phonon modes": "https://vasp.at/wiki/How_to_handle_imaginary_phonon_modes"
+        }
+      },
+      {
+        "title": "Phonons: converge the supercell",
+        "description": "Frequencies must be converged with the supercell size.",
+        "facts": {
+          "VASP Wiki": "Important"
+        },
+        "links": {
+          "Computing the phonon dispersion and DOS": "https://vasp.at/wiki/Computing_the_phonon_dispersion_and_DOS"
+        }
+      },
+      {
+        "title": "DFPT gives Γ only",
+        "description": "IBRION = 7 and 8 yield zone-centre frequencies of the cell you use.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "Phonons from density-functional-perturbation theory": "https://vasp.at/wiki/Phonons_from_density-functional-perturbation_theory"
+        }
+      },
+      {
+        "title": "Finite differences work with every functional",
+        "description": "DFPT does not.",
+        "facts": {
+          "VASP Wiki": "Tip"
+        },
+        "links": {
+          "Phonons from finite differences": "https://vasp.at/wiki/Phonons_from_finite_differences"
+        }
+      }
+    ],
+    "Molecular dynamics": [
+      {
+        "title": "Continue from CONTCAR",
+        "description": "Copy it to POSCAR; otherwise velocities are drawn at random again.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "Molecular-dynamics calculations": "https://vasp.at/wiki/Molecular-dynamics_calculations"
+        }
+      },
+      {
+        "title": "Changing the ensemble",
+        "description": "Remove the predictor-corrector block from the copied CONTCAR first, or the run crashes.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "CONTCAR": "https://vasp.at/wiki/CONTCAR"
+        }
+      },
+      {
+        "title": "Watch the conserved energy",
+        "description": "In NVE and Nosé–Hoover runs it must not drift. A sudden jump can be a numerical fault, or a real event such as a transition.",
+        "facts": {
+          "VASP Wiki": "Important"
+        },
+        "links": {
+          "Molecular-dynamics calculations": "https://vasp.at/wiki/Molecular-dynamics_calculations"
+        }
+      },
+      {
+        "title": "Separate equilibration from production",
+        "description": "Average only after temperature, pressure and structure fluctuate about a steady state.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "Molecular-dynamics calculations": "https://vasp.at/wiki/Molecular-dynamics_calculations"
+        }
+      },
+      {
+        "title": "Liquids in NpT",
+        "description": "Without long-range order the cell can deform irreversibly. Constrain its shape with ICONST.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "NpT ensemble": "https://vasp.at/wiki/NpT_ensemble"
+        }
+      },
+      {
+        "title": "Heavier hydrogen for longer steps",
+        "description": "POMASS may be changed on purpose, but it changes the dynamics.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "Molecular-dynamics calculations": "https://vasp.at/wiki/Molecular-dynamics_calculations"
+        }
+      },
+      {
+        "title": "CHGCAR after MD",
+        "description": "It does not belong to the structure in CONTCAR. Do not start bands from it.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "CHGCAR": "https://vasp.at/wiki/CHGCAR"
+        }
+      },
+      {
+        "title": "Reproducible trajectories",
+        "description": "Without RANDOM_SEED random velocities differ in every run.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "RANDOM SEED": "https://vasp.at/wiki/RANDOM_SEED"
+        }
+      },
+      {
+        "title": "Less output in long runs",
+        "description": "NWRITE = 0 or 1.",
+        "facts": {
+          "VASP Wiki": "Tip"
+        },
+        "links": {
+          "NWRITE": "https://vasp.at/wiki/NWRITE"
+        }
+      }
+    ],
+    "DOS, bands and density": [
+      {
+        "title": "DOS after a relaxation",
+        "description": "DOSCAR then holds an average over the ionic steps. Copy CONTCAR to POSCAR and run a static calculation.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "DOSCAR": "https://vasp.at/wiki/DOSCAR"
+        }
+      },
+      {
+        "title": "Fermi energy from a path is wrong",
+        "description": "Take it from the self-consistent run with a regular mesh.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "EFERMI": "https://vasp.at/wiki/EFERMI"
+        }
+      },
+      {
+        "title": "LMAXMIX before ICHARG = 11",
+        "description": "4 for d and 6 for f elements, already in the run that writes CHGCAR. If in doubt, check that the energy is reproduced on the same mesh.",
+        "facts": {
+          "VASP Wiki": "Important"
+        },
+        "links": {
+          "Band-structure calculation using density-functional theory": "https://vasp.at/wiki/Band-structure_calculation_using_density-functional_theory"
+        }
+      },
+      {
+        "title": "Hybrid bands: never ICHARG = 11",
+        "description": "The density does not determine the exact exchange. Use KPOINTS_OPT or zero-weight points.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "Band-structure calculation using hybrid functionals": "https://vasp.at/wiki/Band-structure_calculation_using_hybrid_functionals"
+        }
+      },
+      {
+        "title": "Is NEDOS large enough?",
+        "description": "Compare the DOS with the integrated DOS; narrow peaks are easily missed.",
+        "facts": {
+          "VASP Wiki": "Tip"
+        },
+        "links": {
+          "NEDOS": "https://vasp.at/wiki/NEDOS"
+        }
+      },
+      {
+        "title": "CHGCAR holds density times volume",
+        "description": "Divide by the number of grid points and by the cell volume to obtain e/Å³.",
+        "facts": {
+          "VASP Wiki": "Important"
+        },
+        "links": {
+          "CHGCAR": "https://vasp.at/wiki/CHGCAR"
+        }
+      },
+      {
+        "title": "LVHAR switches LVTOT off",
+        "description": "Both change what LOCPOT holds, so note which one you used.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "LVHAR": "https://vasp.at/wiki/LVHAR"
+        }
+      },
+      {
+        "title": "Partial charge of chosen k-points",
+        "description": "Symmetry can give wrong weights. Run the ground state and the post-processing with ISYM = -1.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "Partial charge densities and STM simulations": "https://vasp.at/wiki/Partial_charge_densities_and_STM_simulations"
+        }
+      },
+      {
+        "title": "Projected DOS afterwards",
+        "description": "Add LORBIT and restart from WAVECAR with ALGO = None.",
+        "facts": {
+          "VASP Wiki": "Tip"
+        },
+        "links": {
+          "LORBIT": "https://vasp.at/wiki/LORBIT"
+        }
+      },
+      {
+        "title": "New k-points: restart from CHGCAR",
+        "description": "Rather than from WAVECAR.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "Terminal output": "https://vasp.at/wiki/Terminal_output"
+        }
+      }
+    ],
+    "Magnetism, U and spin-orbit": [
+      {
+        "title": "The start decides the magnetic state",
+        "description": "Different MAGMOM can end in different local minima. Try several and compare energies.",
+        "facts": {
+          "VASP Wiki": "Important"
+        },
+        "links": {
+          "MAGMOM": "https://vasp.at/wiki/MAGMOM"
+        }
+      },
+      {
+        "title": "Start moments a little too large",
+        "description": "1.2 to 1.5 times the experimental moment.",
+        "facts": {
+          "VASP Wiki": "Tip"
+        },
+        "links": {
+          "MAGMOM": "https://vasp.at/wiki/MAGMOM"
+        }
+      },
+      {
+        "title": "Never compare energies across U",
+        "description": "The total energy depends on U and J (on U - J in Dudarev's scheme).",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "LDAUJ": "https://vasp.at/wiki/LDAUJ"
+        }
+      },
+      {
+        "title": "Bands with DFT+U",
+        "description": "Raise LMAXMIX: 4 for d, 6 for f.",
+        "facts": {
+          "VASP Wiki": "Tip"
+        },
+        "links": {
+          "LDAUTYPE": "https://vasp.at/wiki/LDAUTYPE"
+        }
+      },
+      {
+        "title": "NUPDOWN and MAGMOM should agree",
+        "description": "A different starting moment slows convergence.",
+        "facts": {
+          "VASP Wiki": "Important"
+        },
+        "links": {
+          "NUPDOWN": "https://vasp.at/wiki/NUPDOWN"
+        }
+      },
+      {
+        "title": "Noncollinear runs ignore ISPIN",
+        "description": "Newer versions stop when ISPIN = 2 and MAGMOM are combined with LNONCOLLINEAR.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "ISPIN": "https://vasp.at/wiki/ISPIN"
+        }
+      },
+      {
+        "title": "Spin-orbit: test without symmetry",
+        "description": "See whether ISYM = -1 changes the result.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "LSORBIT": "https://vasp.at/wiki/LSORBIT"
+        }
+      }
+    ],
+    "Functionals and dispersion": [
+      {
+        "title": "Meta-GGA needs suitable POTCARs",
+        "description": "Check that they carry core kinetic-energy data, unless the functional does not use it.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "METAGGA": "https://vasp.at/wiki/METAGGA"
+        }
+      },
+      {
+        "title": "HFSCREEN works with few functionals",
+        "description": "Only with GGA = PE, PS or CA.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "HFSCREEN": "https://vasp.at/wiki/HFSCREEN"
+        }
+      },
+      {
+        "title": "D3 rather than D2",
+        "description": "The wiki recommends the newer, more accurate correction.",
+        "facts": {
+          "VASP Wiki": "Important"
+        },
+        "links": {
+          "DFT-D2": "https://vasp.at/wiki/DFT-D2"
+        }
+      },
+      {
+        "title": "D3 parameters are per functional",
+        "description": "Defaults exist for a list of functionals only. For another, give them yourself.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "DFT-D3": "https://vasp.at/wiki/DFT-D3"
+        }
+      },
+      {
+        "title": "vdW-DF energies are noisy",
+        "description": "If ALGO = All does not converge, use a denser grid, such as PREC = Accurate.",
+        "facts": {
+          "VASP Wiki": "Important"
+        },
+        "links": {
+          "Nonlocal vdW-DF functionals": "https://vasp.at/wiki/Nonlocal_vdW-DF_functionals"
+        }
+      },
+      {
+        "title": "libMBD in old versions",
+        "description": "Up to 6.5.1 a relaxation does not pass new positions to libMBD; a patch exists.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "LIBMBD METHOD": "https://vasp.at/wiki/LIBMBD_METHOD"
+        }
+      }
+    ],
+    "Pseudopotentials": [
+      {
+        "title": "POTCAR decides the elements",
+        "description": "Names in POSCAR are comments: changing them does not change the calculation.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "POSCAR": "https://vasp.at/wiki/POSCAR"
+        }
+      },
+      {
+        "title": "Wrong order is the classic mistake",
+        "description": "POTCAR must follow the order of POSCAR. Write the names in POSCAR, so that VASP warns you.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "Preparing a POTCAR": "https://vasp.at/wiki/Preparing_a_POTCAR"
+        }
+      },
+      {
+        "title": "It is only a warning",
+        "description": "With mismatched order VASP prints a warning and still runs.",
+        "facts": {
+          "VASP Wiki": "Tip"
+        },
+        "links": {
+          "Preparing a POTCAR": "https://vasp.at/wiki/Preparing_a_POTCAR"
+        }
+      },
+      {
+        "title": "Never edit POTCAR",
+        "description": "Its settings are read-only; change the functional in INCAR instead.",
+        "facts": {
+          "VASP Wiki": "Important"
+        },
+        "links": {
+          "POTCAR": "https://vasp.at/wiki/POTCAR"
+        }
+      },
+      {
+        "title": "Short bonds: _h potentials",
+        "description": "For molecules such as CO, N₂, O₂ or H₂O the wiki recommends the hard versions.",
+        "facts": {
+          "VASP Wiki": "Tip"
+        },
+        "links": {
+          "Choosing pseudopotentials": "https://vasp.at/wiki/Choosing_pseudopotentials"
+        }
+      },
+      {
+        "title": "Alkali and alkaline-earth metals",
+        "description": "Use _sv; for Na and Mg _pv usually suffices.",
+        "facts": {
+          "VASP Wiki": "Tip"
+        },
+        "links": {
+          "Choosing pseudopotentials": "https://vasp.at/wiki/Choosing_pseudopotentials"
+        }
+      },
+      {
+        "title": "4f electrons are difficult",
+        "description": "Freezing them in the core avoids self-interaction errors, but loses magnetism and transferability.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "Choosing pseudopotentials": "https://vasp.at/wiki/Choosing_pseudopotentials"
+        }
+      },
+      {
+        "title": "Sharing vaspout.h5",
+        "description": "Before VASP 6.7.0 it contains the whole licensed POTCAR. Remove it before giving the file to anyone without a license.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "Vaspout.h5": "https://vasp.at/wiki/Vaspout.h5"
+        }
+      }
+    ],
+    "Running VASP": [
+      {
+        "title": "Measure before production",
+        "description": "Scan a few NCORE values in short runs; the wiki's examples are rough guides only.",
+        "facts": {
+          "VASP Wiki": "Tip"
+        },
+        "links": {
+          "NCORE": "https://vasp.at/wiki/NCORE"
+        }
+      },
+      {
+        "title": "NCORE with threads or GPUs",
+        "description": "It is reset to 1 with OpenMP threads or GPU offloading.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "NCORE": "https://vasp.at/wiki/NCORE"
+        }
+      },
+      {
+        "title": "Avoid NPAR = 1",
+        "description": "Then no bands run in parallel, almost always very slowly. NPAR also overrides NCORE.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "NPAR": "https://vasp.at/wiki/NPAR"
+        }
+      },
+      {
+        "title": "Do not oversubscribe",
+        "description": "MPI ranks times threads should not exceed the physical cores.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "Combining MPI and OpenMP": "https://vasp.at/wiki/Combining_MPI_and_OpenMP"
+        }
+      },
+      {
+        "title": "KPAR costs memory",
+        "description": "Data are not distributed over k-points.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "KPAR": "https://vasp.at/wiki/KPAR"
+        }
+      },
+      {
+        "title": "ICHARG = 11 and vaspwave.h5",
+        "description": "A fixed-density restart cannot use it: write CHGCAR.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "Restart and output files cheat sheet": "https://vasp.at/wiki/Restart_and_output_files_cheat_sheet"
+        }
+      }
+    ],
+    "Machine-learned force fields": [
+      {
+        "title": "Do not change the method while training",
+        "description": "INCAR settings of the electrons and POTCAR must stay the same when training continues.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "Best practices for machine-learned force fields": "https://vasp.at/wiki/Best_practices_for_machine-learned_force_fields"
+        }
+      },
+      {
+        "title": "Refit before production",
+        "description": "Without ML_MODE = refit the fast prediction, 20 to 100 times quicker, is not available.",
+        "facts": {
+          "VASP Wiki": "Important"
+        },
+        "links": {
+          "Machine learning force field calculations: Basics": "https://vasp.at/wiki/Machine_learning_force_field_calculations:_Basics"
+        }
+      },
+      {
+        "title": "Universal force fields need validation",
+        "description": "Their accuracy varies from system to system.",
+        "facts": {
+          "VASP Wiki": "Important"
+        },
+        "links": {
+          "Running universal machine-learned force fields": "https://vasp.at/wiki/Running_universal_machine-learned_force_fields"
+        }
+      }
+    ],
+    "Optics, GW and NMR": [
+      {
+        "title": "GW needs many empty bands",
+        "description": "Start from a DFT run with many unoccupied states, and converge NBANDS and NOMEGA.",
+        "facts": {
+          "VASP Wiki": "Mind"
+        },
+        "links": {
+          "Practical guide to GW calculations": "https://vasp.at/wiki/Practical_guide_to_GW_calculations"
+        }
+      },
+      {
+        "title": "GW for metals",
+        "description": "Leave out LOPTICS and delete WAVEDER.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "Practical guide to GW calculations": "https://vasp.at/wiki/Practical_guide_to_GW_calculations"
+        }
+      },
+      {
+        "title": "LCHIMAG needs a gap",
+        "description": "Chemical shifts are implemented for non-metals only.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "LCHIMAG": "https://vasp.at/wiki/LCHIMAG"
+        }
+      },
+      {
+        "title": "GW potentials for XAS",
+        "description": "Recommended, because standard potentials often lack projectors with l of 2 or more.",
+        "facts": {
+          "VASP Wiki": "Warning"
+        },
+        "links": {
+          "Supercell core-hole calculations": "https://vasp.at/wiki/Supercell_core-hole_calculations"
+        }
+      }
+    ]
+  },
+  "VASP files": {
+    "Main inputs": [
+      {
+        "title": "INCAR",
+        "description": "Settings. One tag per line; anything after # or ! is a comment. It decides what is calculated and how; most wrong results come from here.",
+        "facts": {
+          "File": "Input file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/INCAR"
+        }
+      },
+      {
+        "title": "POSCAR",
+        "description": "Structure: cell, elements, counts, positions, which coordinates may move, and optionally velocities.",
+        "facts": {
+          "File": "Input file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/POSCAR"
+        }
+      },
+      {
+        "title": "KPOINTS",
+        "description": "The k-point mesh, or a path for bands. Without it KSPACING decides.",
+        "facts": {
+          "File": "Input file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/KPOINTS"
+        }
+      },
+      {
+        "title": "POTCAR",
+        "description": "Pseudopotentials joined in POSCAR order. Licensed: never share or upload it.",
+        "facts": {
+          "File": "Input file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/POTCAR"
+        }
+      },
+      {
+        "title": "STOPCAR",
+        "description": "Stops a running job. LSTOP = .TRUE. stops after the ionic step; LABORT = .TRUE. at the next electronic step, where WAVECAR and CHGCAR may be unconverged.",
+        "facts": {
+          "File": "Input file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/STOPCAR"
+        }
+      },
+      {
+        "title": "vaspin.h5",
+        "description": "One HDF5 file that can replace the usual inputs. From 6.7.0 it only records which potentials were used.",
+        "facts": {
+          "File": "Input file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/Vaspin.h5"
+        }
+      }
+    ],
+    "Main outputs": [
+      {
+        "title": "OUTCAR",
+        "description": "The detailed log: settings, energies, forces, stress, moments, frequencies, timing.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/OUTCAR"
+        }
+      },
+      {
+        "title": "OSZICAR",
+        "description": "One line per electronic step and a summary per ionic step. The quickest view of convergence.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/OSZICAR"
+        }
+      },
+      {
+        "title": "Screen output",
+        "description": "Progress, warnings and errors. Usually kept in the job's log file.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/Terminal_output"
+        }
+      },
+      {
+        "title": "vasprun.xml",
+        "description": "Inputs and results in XML, for scripts and plotting programs. Large in long MD.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/Vasprun.xml"
+        }
+      },
+      {
+        "title": "vaspout.h5",
+        "description": "Inputs and results in HDF5, read by py4vasp. Older versions contain the POTCAR: do not share.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/Vaspout.h5"
+        }
+      },
+      {
+        "title": "CONTCAR",
+        "description": "The latest structure, in POSCAR format. Copy it to POSCAR to continue; in MD it also holds velocities.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/CONTCAR"
+        }
+      },
+      {
+        "title": "XDATCAR",
+        "description": "Structures along a relaxation or MD run; NBLOCK sets how often.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/XDATCAR"
+        }
+      },
+      {
+        "title": "REPORT",
+        "description": "Details of an MD run: controlled coordinates, thermostat, data for free energies.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/REPORT"
+        }
+      },
+      {
+        "title": "PCDAT",
+        "description": "Pair correlation function, averaged over the run.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/PCDAT"
+        }
+      }
+    ],
+    "Restart": [
+      {
+        "title": "WAVECAR",
+        "description": "Orbitals in binary form. The best start for continuing the same system.",
+        "facts": {
+          "File": "Read and written"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/WAVECAR"
+        }
+      },
+      {
+        "title": "CHGCAR",
+        "description": "Charge density and one-centre occupancies; needed for ICHARG = 11. Values are density times cell volume.",
+        "facts": {
+          "File": "Read and written"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/CHGCAR"
+        }
+      },
+      {
+        "title": "vaspwave.h5",
+        "description": "HDF5 counterpart of WAVECAR and CHGCAR, written with LH5.",
+        "facts": {
+          "File": "Read and written"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/Vaspwave.h5"
+        }
+      },
+      {
+        "title": "TAUCAR",
+        "description": "Kinetic-energy density, for restarting meta-GGA calculations.",
+        "facts": {
+          "File": "Read and written"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/TAUCAR"
+        }
+      },
+      {
+        "title": "TMPCAR",
+        "description": "Orbitals of the last two steps, for extrapolation in MD; read with ISTART = 3.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/TMPCAR"
+        }
+      },
+      {
+        "title": "vaspcheckfd.h5",
+        "description": "State of a restartable finite-difference phonon run (IBRION = 6).",
+        "facts": {
+          "File": "Read and written"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/Vaspcheckfd.h5"
+        }
+      }
+    ],
+    "Density and potential": [
+      {
+        "title": "CHG",
+        "description": "Charge density with fewer digits, for drawing.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/CHG"
+        }
+      },
+      {
+        "title": "AECCAR0, 1, 2",
+        "description": "Core, starting and self-consistent all-electron densities, written with LAECHG. Bader programs use them.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/LAECHG"
+        }
+      },
+      {
+        "title": "PARCHG",
+        "description": "Density of chosen bands or energies (LPARD), as for STM images.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/PARCHG"
+        }
+      },
+      {
+        "title": "ELFCAR",
+        "description": "Electron localization function, written with LELF.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ELFCAR"
+        }
+      },
+      {
+        "title": "LOCPOT",
+        "description": "Local potential in eV, for the work function. Its content depends on LVHAR, LVTOT and WRT_POTENTIAL.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/LOCPOT"
+        }
+      },
+      {
+        "title": "POT",
+        "description": "Total local potential with PAW part, mainly the restart file of OEP-type methods.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/POT"
+        }
+      },
+      {
+        "title": "NMRCURBX",
+        "description": "NMR current density on a grid, written with WRT_NMRCUR.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/NMRCURBX"
+        }
+      }
+    ],
+    "States, DOS and bands": [
+      {
+        "title": "EIGENVAL",
+        "description": "Kohn–Sham eigenvalues at every k-point.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/EIGENVAL"
+        }
+      },
+      {
+        "title": "DOSCAR",
+        "description": "Density of states and its integral, with projections when asked. After a relaxation it is an average.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/DOSCAR"
+        }
+      },
+      {
+        "title": "PROCAR",
+        "description": "Projection of each state on atoms and orbitals.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/PROCAR"
+        }
+      },
+      {
+        "title": "PROCAR_OPT",
+        "description": "The same for the points of KPOINTS_OPT.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/PROCAR_OPT"
+        }
+      },
+      {
+        "title": "IBZKPT",
+        "description": "The irreducible k-points VASP found, usable as KPOINTS.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/IBZKPT"
+        }
+      },
+      {
+        "title": "KPOINTS_OPT",
+        "description": "Extra k-points calculated once after self-consistency. Handy for bands, also with hybrids.",
+        "facts": {
+          "File": "Input file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/KPOINTS_OPT"
+        }
+      },
+      {
+        "title": "PROOUT",
+        "description": "Projections of the orbitals in full, written with LORBIT = 5.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/PROOUT"
+        }
+      },
+      {
+        "title": "PROJCAR, LOCPROJ",
+        "description": "Projections on the local functions chosen by the LOCPROJ tag; PROJCAR is the readable one.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/PROJCAR"
+        }
+      },
+      {
+        "title": "PRJCAR",
+        "description": "Result of the k-point projection (LKPROJ), used to unfold supercells.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/PRJCAR"
+        }
+      },
+      {
+        "title": "POSCAR.prim",
+        "description": "Primitive cell for the k-point projection.",
+        "facts": {
+          "File": "Input file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/POSCAR.prim"
+        }
+      }
+    ],
+    "Phonons": [
+      {
+        "title": "DYNMATFULL",
+        "description": "Eigenvalues and eigenvectors of the dynamical matrix, for phonon sampling.",
+        "facts": {
+          "File": "Read and written"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/DYNMATFULL"
+        }
+      },
+      {
+        "title": "QPOINTS",
+        "description": "Phonon wave vectors for the dispersion; format of KPOINTS.",
+        "facts": {
+          "File": "Input file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/QPOINTS"
+        }
+      },
+      {
+        "title": "CONTCAR_disp-N",
+        "description": "Structure of displacement N in split finite differences (6.6.0 and newer).",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/CONTCAR_disp-N"
+        }
+      },
+      {
+        "title": "HESSEMAT",
+        "description": "Hessian used as harmonic reference in thermodynamic integration.",
+        "facts": {
+          "File": "Input file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/HESSEMAT"
+        }
+      }
+    ],
+    "Electron-phonon": [
+      {
+        "title": "phelel_params.hdf5",
+        "description": "Force constants and potential derivatives for electron-phonon calculations.",
+        "facts": {
+          "File": "Read and written"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/Phelel_params.hdf5"
+        }
+      },
+      {
+        "title": "vaspelph.h5",
+        "description": "Electron-phonon matrix elements.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/Vaspelph.h5"
+        }
+      },
+      {
+        "title": "KPOINTS_ELPH",
+        "description": "Dense k-points for the electron-phonon step.",
+        "facts": {
+          "File": "Input file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/KPOINTS_ELPH"
+        }
+      },
+      {
+        "title": "CONTCAR_ELPH",
+        "description": "Primitive cell that belongs to the supercell run (6.5.1 and newer).",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/CONTCAR_ELPH"
+        }
+      }
+    ],
+    "Advanced dynamics": [
+      {
+        "title": "ICONST",
+        "description": "Coordinates to monitor, constrain or bias in MD.",
+        "facts": {
+          "File": "Input file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ICONST"
+        }
+      },
+      {
+        "title": "PENALTYPOT",
+        "description": "Bias potential for biased MD and metadynamics.",
+        "facts": {
+          "File": "Input file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/PENALTYPOT"
+        }
+      },
+      {
+        "title": "HILLSPOT",
+        "description": "Hills added during metadynamics. Copy it to PENALTYPOT to continue.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/HILLSPOT"
+        }
+      },
+      {
+        "title": "IRCCAR",
+        "description": "A reaction path used as coordinate in biased MD.",
+        "facts": {
+          "File": "Input file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/IRCCAR"
+        }
+      }
+    ],
+    "Machine-learned force fields": [
+      {
+        "title": "ML_AB",
+        "description": "Training data: structures, energies, forces, stresses.",
+        "facts": {
+          "File": "Input file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ML_AB"
+        }
+      },
+      {
+        "title": "ML_ABN",
+        "description": "New training data; becomes ML_AB.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ML_ABN"
+        }
+      },
+      {
+        "title": "ML_FF",
+        "description": "The force field used in a run.",
+        "facts": {
+          "File": "Input file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ML_FF"
+        }
+      },
+      {
+        "title": "ML_FFN",
+        "description": "The force field just made; becomes ML_FF.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ML_FFN"
+        }
+      },
+      {
+        "title": "ML_LOGFILE",
+        "description": "Progress and errors of training.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ML_LOGFILE"
+        }
+      },
+      {
+        "title": "ML_REG",
+        "description": "Force field against DFT for the training data.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ML_REG"
+        }
+      },
+      {
+        "title": "ML_EATOM",
+        "description": "Energy of every atom along the run.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ML_EATOM"
+        }
+      },
+      {
+        "title": "ML_HEAT",
+        "description": "Heat flux along the run (ML_LHEAT).",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ML_HEAT"
+        }
+      },
+      {
+        "title": "ML_HIS",
+        "description": "Histograms of the errors; rarely needed.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/ML_HIS"
+        }
+      }
+    ],
+    "GW, BSE and Wannier": [
+      {
+        "title": "WAVEDER",
+        "description": "How the orbitals change with k; written with LOPTICS.",
+        "facts": {
+          "File": "Read and written"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/WAVEDER"
+        }
+      },
+      {
+        "title": "Wxxxx.tmp",
+        "description": "Screened interaction, diagonal part, for BSE.",
+        "facts": {
+          "File": "Read and written"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/Wxxxx.tmp"
+        }
+      },
+      {
+        "title": "WFULLxxxx.tmp",
+        "description": "Screened interaction, complete, for BSE.",
+        "facts": {
+          "File": "Read and written"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/WFULLxxxx.tmp"
+        }
+      },
+      {
+        "title": "BSEFATBAND",
+        "description": "Which transitions make up each exciton.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/BSEFATBAND"
+        }
+      },
+      {
+        "title": "WANPROJ",
+        "description": "Transformation from Bloch to Wannier orbitals.",
+        "facts": {
+          "File": "Read and written"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/WANPROJ"
+        }
+      },
+      {
+        "title": "KPOINTS_WAN",
+        "description": "k-points where bands are interpolated from Wannier functions.",
+        "facts": {
+          "File": "Input file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/KPOINTS_WAN"
+        }
+      },
+      {
+        "title": "UIJKL, VIJKL",
+        "description": "Screened and bare Coulomb integrals in one cell.",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/UIJKL"
+        }
+      },
+      {
+        "title": "URijkl, VRijkl",
+        "description": "The same between different cells (6.6.0 and newer).",
+        "facts": {
+          "File": "Output file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/URijkl"
+        }
+      }
+    ],
+    "Coupling to other codes": [
+      {
+        "title": "GAMMA",
+        "description": "Changes of occupation from another code, such as DMFT (ICHARG = 5).",
+        "facts": {
+          "File": "Input file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/GAMMA"
+        }
+      },
+      {
+        "title": "vaspgamma.h5",
+        "description": "The same in HDF5; needed with spin.",
+        "facts": {
+          "File": "Input file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/Vaspgamma.h5"
+        }
+      },
+      {
+        "title": "vasp.lock",
+        "description": "VASP waits for this empty file before the next density (ICHARG = 5).",
+        "facts": {
+          "File": "Input file"
+        },
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/Vasp.lock"
+        }
+      }
+    ]
+  },
+  "Books": {
+    "Start here": [
+      {
+        "title": "Density Functional Theory: A Practical Introduction",
+        "description": "The usual first book for people who run plane-wave DFT: cutoffs, k-points, surfaces, vibrations, barriers.",
+        "facts": {
+          "Authors": "D. S. Sholl, J. A. Steckel",
+          "Published": "Wiley, 2009"
+        },
+        "links": {
+          "Density Functional Theory: A Practical Introduction": "https://doi.org/10.1002/9780470447710"
+        }
+      },
+      {
+        "title": "Materials Modelling Using Density Functional Theory",
+        "description": "Connects the equations with properties you can measure.",
+        "facts": {
+          "Authors": "F. Giustino",
+          "Published": "Oxford, 2014"
+        },
+        "links": {
+          "Materials Modelling Using Density Functional Theory": "https://openlibrary.org/works/OL21073709W"
+        }
+      },
+      {
+        "title": "A Chemist's Guide to Density Functional Theory",
+        "description": "Functionals and their performance, in a chemist's language.",
+        "facts": {
+          "Authors": "W. Koch, M. C. Holthausen",
+          "Published": "Wiley-VCH, 2nd ed. 2001"
+        },
+        "links": {
+          "A Chemist's Guide to Density Functional Theory": "https://doi.org/10.1002/3527600043"
+        }
+      },
+      {
+        "title": "The ABC of DFT",
+        "description": "Free text on the exact theory, with exercises.",
+        "facts": {
+          "Authors": "K. Burke and friends",
+          "Published": "Free online"
+        },
+        "links": {
+          "The ABC of DFT": "https://dft.uci.edu/doc/g1.pdf"
+        }
+      }
+    ],
+    "Theory": [
+      {
+        "title": "Electronic Structure: Basic Theory and Practical Methods",
+        "description": "The standard reference for solids.",
+        "facts": {
+          "Authors": "R. M. Martin",
+          "Published": "Cambridge, 2nd ed. 2020"
+        },
+        "links": {
+          "Electronic Structure: Basic Theory and Practical Methods": "https://doi.org/10.1017/9781108555586"
+        }
+      },
+      {
+        "title": "Density-Functional Theory of Atoms and Molecules",
+        "description": "The classic; origin of many chemical concepts in DFT.",
+        "facts": {
+          "Authors": "R. G. Parr, W. Yang",
+          "Published": "Oxford"
+        },
+        "links": {
+          "Density-Functional Theory of Atoms and Molecules": "https://doi.org/10.1093/oso/9780195092769.001.0001"
+        }
+      },
+      {
+        "title": "Density Functional Theory",
+        "description": "A classic, rigorous account.",
+        "facts": {
+          "Authors": "R. M. Dreizler, E. K. U. Gross",
+          "Published": "Springer, 1990"
+        },
+        "links": {
+          "Density Functional Theory": "https://doi.org/10.1007/978-3-642-86105-5"
+        }
+      },
+      {
+        "title": "Density Functional Theory: An Advanced Course",
+        "description": "Functionals in depth.",
+        "facts": {
+          "Authors": "E. Engel, R. M. Dreizler",
+          "Published": "Springer, 2011"
+        },
+        "links": {
+          "Density Functional Theory: An Advanced Course": "https://doi.org/10.1007/978-3-642-14090-7"
+        }
+      },
+      {
+        "title": "A Primer in Density Functional Theory",
+        "description": "Lectures by specialists.",
+        "facts": {
+          "Authors": "C. Fiolhais, F. Nogueira, M. Marques (eds.)",
+          "Published": "Springer, 2003"
+        },
+        "links": {
+          "A Primer in Density Functional Theory": "https://doi.org/10.1007/3-540-37072-2"
+        }
+      },
+      {
+        "title": "Interacting Electrons",
+        "description": "Beyond DFT: GW, BSE, DMFT, Monte Carlo.",
+        "facts": {
+          "Authors": "R. M. Martin, L. Reining, D. M. Ceperley",
+          "Published": "Cambridge, 2016"
+        },
+        "links": {
+          "Interacting Electrons": "https://doi.org/10.1017/cbo9781139050807"
+        }
+      },
+      {
+        "title": "Time-Dependent Density-Functional Theory",
+        "description": "Excited states and response.",
+        "facts": {
+          "Authors": "C. A. Ullrich",
+          "Published": "Oxford, 2011"
+        },
+        "links": {
+          "Time-Dependent Density-Functional Theory": "https://doi.org/10.1093/acprof:oso/9780199563029.001.0001"
+        }
+      }
+    ],
+    "Methods and solids": [
+      {
+        "title": "Electronic Structure Calculations for Solids and Molecules",
+        "description": "How the methods work in practice.",
+        "facts": {
+          "Authors": "J. Kohanoff",
+          "Published": "Cambridge, 2006"
+        },
+        "links": {
+          "Electronic Structure Calculations for Solids and Molecules": "https://doi.org/10.1017/cbo9780511755613"
+        }
+      },
+      {
+        "title": "Planewaves, Pseudopotentials and the LAPW Method",
+        "description": "Basis sets and potentials behind plane-wave codes.",
+        "facts": {
+          "Authors": "D. J. Singh, L. Nordström",
+          "Published": "Springer, 2nd ed. 2006"
+        },
+        "links": {
+          "Planewaves, Pseudopotentials and the LAPW Method": "https://doi.org/10.1007/978-0-387-29684-5"
+        }
+      },
+      {
+        "title": "Ab Initio Molecular Dynamics",
+        "description": "Dynamics with DFT forces.",
+        "facts": {
+          "Authors": "D. Marx, J. Hutter",
+          "Published": "Cambridge, 2009"
+        },
+        "links": {
+          "Ab Initio Molecular Dynamics": "https://doi.org/10.1017/cbo9780511609633"
+        }
+      },
+      {
+        "title": "Atomic and Electronic Structure of Solids",
+        "description": "Solid-state physics with electronic structure in mind.",
+        "facts": {
+          "Authors": "E. Kaxiras",
+          "Published": "Cambridge, 2003"
+        },
+        "links": {
+          "Atomic and Electronic Structure of Solids": "https://doi.org/10.1017/cbo9780511755545"
+        }
+      },
+      {
+        "title": "Quantum Theory of Materials",
+        "description": "A newer, broader treatment.",
+        "facts": {
+          "Authors": "E. Kaxiras, J. D. Joannopoulos",
+          "Published": "Cambridge, 2019"
+        },
+        "links": {
+          "Quantum Theory of Materials": "https://doi.org/10.1017/9781139030809"
+        }
+      },
+      {
+        "title": "Solid State Physics",
+        "description": "The classic text: bands, k-space, metals.",
+        "facts": {
+          "Authors": "N. W. Ashcroft, N. D. Mermin",
+          "Published": "1976"
+        },
+        "links": {
+          "Solid State Physics": "https://openlibrary.org/works/OL7005632W"
+        }
+      }
+    ],
+    "Surfaces and catalysis": [
+      {
+        "title": "Fundamental Concepts in Heterogeneous Catalysis",
+        "description": "Scaling relations, d-band model, volcano plots.",
+        "facts": {
+          "Authors": "J. K. Nørskov, F. Studt, F. Abild-Pedersen, T. Bligaard",
+          "Published": "Wiley, 2014"
+        },
+        "links": {
+          "Fundamental Concepts in Heterogeneous Catalysis": "https://doi.org/10.1002/9781118892114"
+        }
+      },
+      {
+        "title": "Theoretical Surface Science",
+        "description": "Adsorption and reactions on surfaces from the theory side.",
+        "facts": {
+          "Authors": "A. Groß",
+          "Published": "Springer, 2nd ed. 2009"
+        },
+        "links": {
+          "Theoretical Surface Science": "https://doi.org/10.1007/978-3-540-68969-0"
+        }
+      },
+      {
+        "title": "Concepts of Modern Catalysis and Kinetics",
+        "description": "Kinetics, adsorption and catalysts.",
+        "facts": {
+          "Authors": "I. Chorkendorff, J. W. Niemantsverdriet",
+          "Published": "Wiley-VCH, 2003 (newer editions exist)"
+        },
+        "links": {
+          "Concepts of Modern Catalysis and Kinetics": "https://doi.org/10.1002/3527602658"
+        }
+      },
+      {
+        "title": "Microkinetic Modeling of Surface Catalysis",
+        "description": "From DFT energies to rates on surfaces, by the Vlachos group. A chapter, not a whole book.",
+        "facts": {
+          "Authors": "G. R. Wittreich, K. Alexopoulos, D. G. Vlachos",
+          "Published": "Chapter in Handbook of Materials Modeling, Springer, 2020"
+        },
+        "links": {
+          "Microkinetic Modeling of Surface Catalysis": "https://doi.org/10.1007/978-3-319-44680-6_5"
+        }
+      },
+      {
+        "title": "Solids and Surfaces",
+        "description": "Bonding in extended structures, for chemists.",
+        "facts": {
+          "Authors": "R. Hoffmann",
+          "Published": "1988"
+        },
+        "links": {
+          "Solids and Surfaces": "https://openlibrary.org/works/OL2625111W"
+        }
+      }
+    ],
+    "Physical and quantum chemistry": [
+      {
+        "title": "Atkins' Physical Chemistry",
+        "description": "The standard text: thermodynamics, statistical mechanics, kinetics, spectroscopy.",
+        "facts": {
+          "Authors": "P. Atkins, J. de Paula, J. Keeler",
+          "Published": "Oxford, 12th ed. 2022"
+        },
+        "links": {
+          "Atkins' Physical Chemistry": "https://doi.org/10.1093/hesc/9780198847816.001.0001"
+        }
+      },
+      {
+        "title": "Introduction to Computational Chemistry",
+        "description": "Broad overview of methods.",
+        "facts": {
+          "Authors": "F. Jensen",
+          "Published": "Wiley, 3rd ed. 2017"
+        },
+        "links": {
+          "Introduction to Computational Chemistry": "https://openlibrary.org/works/OL1902891W"
+        }
+      },
+      {
+        "title": "Essentials of Computational Chemistry",
+        "description": "Methods with applications.",
+        "facts": {
+          "Authors": "C. J. Cramer",
+          "Published": "Wiley, first 2002"
+        },
+        "links": {
+          "Essentials of Computational Chemistry": "https://openlibrary.org/works/OL8205806W"
+        }
+      },
+      {
+        "title": "Modern Quantum Chemistry",
+        "description": "Hartree–Fock and correlation, step by step.",
+        "facts": {
+          "Authors": "A. Szabo, N. S. Ostlund",
+          "Published": "first 1982; Dover reprint"
+        },
+        "links": {
+          "Modern Quantum Chemistry": "https://openlibrary.org/works/OL13262614W"
+        }
+      }
+    ]
+  },
+  "Useful tools": {
+    "Python libraries": [
+      {
+        "title": "ASE",
+        "description": "Build structures, run many codes, relax, NEB, analysis.",
+        "links": {
+          "ASE": "https://ase-lib.org/"
+        }
+      },
+      {
+        "title": "pymatgen",
+        "description": "Structures, VASP inputs and outputs, phase diagrams, Materials Project access.",
+        "links": {
+          "pymatgen": "https://pymatgen.org/"
+        }
+      },
+      {
+        "title": "py4vasp",
+        "description": "The VASP team's own reader and plotter for vaspout.h5.",
+        "links": {
+          "py4vasp": "https://www.vasp.at/py4vasp/latest/"
+        }
+      },
+      {
+        "title": "spglib",
+        "description": "Symmetry: space groups, primitive and standard cells.",
+        "links": {
+          "spglib": "https://spglib.readthedocs.io/"
+        }
+      },
+      {
+        "title": "RDKit",
+        "description": "Molecules and SMILES.",
+        "links": {
+          "RDKit": "https://www.rdkit.org/"
+        }
+      },
+      {
+        "title": "MDAnalysis",
+        "description": "Analysis of molecular-dynamics trajectories.",
+        "links": {
+          "MDAnalysis": "https://www.mdanalysis.org/"
+        }
+      },
+      {
+        "title": "PyXtal",
+        "description": "Crystals with given symmetry.",
+        "links": {
+          "PyXtal": "https://pyxtal.readthedocs.io/"
+        }
+      },
+      {
+        "title": "CatKit",
+        "description": "Surfaces and adsorption sites for catalysis.",
+        "links": {
+          "CatKit": "https://github.com/SUNCAT-Center/CatKit"
+        }
+      }
+    ],
+    "VASP helpers": [
+      {
+        "title": "VASPKIT",
+        "description": "Menu-driven inputs and post-processing.",
+        "links": {
+          "VASPKIT": "https://vaspkit.com/"
+        }
+      },
+      {
+        "title": "VTST Tools",
+        "description": "Climbing-image NEB, dimer, scripts.",
+        "links": {
+          "VTST Tools": "https://henkelmangroup.github.io/vtsttools/"
+        }
+      },
+      {
+        "title": "Bader (Henkelman)",
+        "description": "Bader charges from CHGCAR and AECCAR.",
+        "links": {
+          "Bader (Henkelman)": "https://theory.cm.utexas.edu/henkelman/code/bader/"
+        }
+      },
+      {
+        "title": "Chargemol (DDEC)",
+        "description": "DDEC charges and bond orders.",
+        "links": {
+          "Chargemol (DDEC)": "https://sourceforge.net/projects/ddec/"
+        }
+      },
+      {
+        "title": "LOBSTER",
+        "description": "COHP bonding analysis from plane waves.",
+        "links": {
+          "LOBSTER": "http://www.cohp.de/"
+        }
+      },
+      {
+        "title": "VASPsol",
+        "description": "Implicit solvent for VASP.",
+        "links": {
+          "VASPsol": "https://github.com/henniggroup/VASPsol"
+        }
+      },
+      {
+        "title": "Custodian",
+        "description": "Watches VASP jobs and repairs common errors.",
+        "links": {
+          "Custodian": "https://materialsproject.github.io/custodian/"
+        }
+      },
+      {
+        "title": "sumo",
+        "description": "Publication plots of bands and DOS.",
+        "links": {
+          "sumo": "https://smtg-bham.github.io/sumo/"
+        }
+      }
+    ],
+    "Viewers and builders": [
+      {
+        "title": "VESTA",
+        "description": "Structures and charge densities.",
+        "links": {
+          "VESTA": "https://jp-minerals.org/vesta/en/"
+        }
+      },
+      {
+        "title": "OVITO",
+        "description": "Large trajectories.",
+        "links": {
+          "OVITO": "https://www.ovito.org/"
+        }
+      },
+      {
+        "title": "Jmol",
+        "description": "Molecules, crystals, vibrations.",
+        "links": {
+          "Jmol": "https://jmol.sourceforge.net/"
+        }
+      },
+      {
+        "title": "Avogadro",
+        "description": "Draw and build molecules.",
+        "links": {
+          "Avogadro": "https://avogadro.cc/"
+        }
+      },
+      {
+        "title": "XCrySDen",
+        "description": "Crystals, k-paths, Fermi surfaces.",
+        "links": {
+          "XCrySDen": "http://www.xcrysden.org/"
+        }
+      },
+      {
+        "title": "Packmol",
+        "description": "Fill a box with molecules, such as a solvent.",
+        "links": {
+          "Packmol": "https://m3g.github.io/packmol/"
+        }
+      }
+    ],
+    "Phonons, bands and bonding": [
+      {
+        "title": "phonopy",
+        "description": "Phonons and thermal properties of crystals.",
+        "links": {
+          "phonopy": "https://phonopy.github.io/phonopy/"
+        }
+      },
+      {
+        "title": "phono3py",
+        "description": "Phonon interactions, thermal conductivity.",
+        "links": {
+          "phono3py": "https://phonopy.github.io/phono3py/"
+        }
+      },
+      {
+        "title": "hiPhive",
+        "description": "Higher-order force constants.",
+        "links": {
+          "hiPhive": "https://hiphive.materialsmodeling.org/"
+        }
+      },
+      {
+        "title": "SeeK-path",
+        "description": "High-symmetry band paths.",
+        "links": {
+          "SeeK-path": "https://www.materialscloud.org/work/tools/seekpath"
+        }
+      },
+      {
+        "title": "Wannier90",
+        "description": "Maximally localized Wannier functions.",
+        "links": {
+          "Wannier90": "https://wannier.org/"
+        }
+      },
+      {
+        "title": "BoltzTraP2",
+        "description": "Transport from band structures.",
+        "links": {
+          "BoltzTraP2": "https://gitlab.com/sousaw/BoltzTraP2"
+        }
+      },
+      {
+        "title": "critic2",
+        "description": "Topology of the density, QTAIM, NCI.",
+        "links": {
+          "critic2": "https://aoterodelaroza.github.io/critic2/"
+        }
+      }
+    ],
+    "Kinetics and thermochemistry": [
+      {
+        "title": "CatMAP",
+        "description": "Microkinetic models and volcano plots.",
+        "links": {
+          "CatMAP": "https://catmap.readthedocs.io/"
+        }
+      },
+      {
+        "title": "MKMCXX",
+        "description": "Microkinetics for catalysis.",
+        "links": {
+          "MKMCXX": "https://www.mkmcxx.nl/"
+        }
+      },
+      {
+        "title": "Zacros",
+        "description": "Kinetic Monte Carlo on surfaces.",
+        "links": {
+          "Zacros": "https://zacros.org/"
+        }
+      },
+      {
+        "title": "pMuTT",
+        "description": "Thermochemistry from DFT for kinetics.",
+        "links": {
+          "pMuTT": "https://vlachosgroup.github.io/pMuTT/"
+        }
+      },
+      {
+        "title": "Cantera",
+        "description": "Chemical kinetics and reactors.",
+        "links": {
+          "Cantera": "https://cantera.org/"
+        }
+      }
+    ],
+    "Alloys and structure search": [
+      {
+        "title": "icet",
+        "description": "Cluster expansions and SQS.",
+        "links": {
+          "icet": "https://icet.materialsmodeling.org/"
+        }
+      },
+      {
+        "title": "ATAT",
+        "description": "Alloy theory toolkit with mcsqs, the usual SQS program.",
+        "links": {
+          "ATAT": "https://axelvandewalle.github.io/www-avdw/atat/"
+        }
+      },
+      {
+        "title": "USPEX",
+        "description": "Crystal structure prediction.",
+        "links": {
+          "USPEX": "https://uspex-team.org/"
+        }
+      }
+    ],
+    "Dynamics and machine learning": [
+      {
+        "title": "LAMMPS",
+        "description": "Classical and machine-learned molecular dynamics.",
+        "links": {
+          "LAMMPS": "https://www.lammps.org/"
+        }
+      },
+      {
+        "title": "PLUMED",
+        "description": "Enhanced sampling and free energies.",
+        "links": {
+          "PLUMED": "https://www.plumed.org/"
+        }
+      },
+      {
+        "title": "MACE",
+        "description": "Machine-learned potentials, with general models.",
+        "links": {
+          "MACE": "https://mace-docs.readthedocs.io/"
+        }
+      },
+      {
+        "title": "CHGNet",
+        "description": "General potential with magnetic moments.",
+        "links": {
+          "CHGNet": "https://chgnet.lbl.gov/"
+        }
+      },
+      {
+        "title": "fairchem and UMA",
+        "description": "General models for catalysis and materials.",
+        "links": {
+          "fairchem and UMA": "https://fair-chem.github.io/"
+        }
+      },
+      {
+        "title": "UMA models",
+        "description": "The weights; they need an accepted license.",
+        "links": {
+          "UMA models": "https://huggingface.co/facebook/UMA"
+        }
+      }
+    ],
+    "Workflows": [
+      {
+        "title": "atomate2",
+        "description": "Ready-made DFT workflows.",
+        "links": {
+          "atomate2": "https://materialsproject.github.io/atomate2/"
+        }
+      },
+      {
+        "title": "AiiDA",
+        "description": "Workflows with full provenance.",
+        "links": {
+          "AiiDA": "https://www.aiida.net/"
+        }
+      },
+      {
+        "title": "FireWorks",
+        "description": "Workflow manager for many jobs.",
+        "links": {
+          "FireWorks": "https://materialsproject.github.io/fireworks/"
+        }
+      }
+    ]
+  },
+  "Learning and help": {
+    "": [
+      {
+        "title": "VASP Wiki",
+        "description": "The authority for every VASP setting",
+        "links": {
+          "VASP Wiki": "https://vasp.at/wiki/Main_page"
+        }
+      },
+      {
+        "title": "VASP tutorials",
+        "description": "Official step-by-step tutorials",
+        "links": {
+          "VASP tutorials": "https://vasp.at/tutorials/latest/"
+        }
+      },
+      {
+        "title": "VASP Wiki examples",
+        "description": "Worked examples",
+        "links": {
+          "VASP Wiki examples": "https://vasp.at/wiki/Category:Examples"
+        }
+      },
+      {
+        "title": "BigBroSci (大师兄)",
+        "description": "VASP learning site in Chinese",
+        "links": {
+          "BigBroSci (大师兄)": "https://www.bigbrosci.com/zh-cn/latest/"
+        }
+      },
+      {
+        "title": "VASP forum",
+        "description": "Official support forum",
+        "links": {
+          "VASP forum": "https://www.vasp.at/forum/"
+        }
+      },
+      {
+        "title": "Matter Modeling Stack Exchange",
+        "description": "Questions and answers",
+        "links": {
+          "Matter Modeling Stack Exchange": "https://mattermodeling.stackexchange.com/"
+        }
+      }
+    ]
+  },
+  "Databases": {
+    "Computed materials": [
+      {
+        "title": "Materials Project",
+        "description": "Computed materials properties",
+        "links": {
+          "Materials Project": "https://materialsproject.org/"
+        }
+      },
+      {
+        "title": "OQMD",
+        "description": "Stability and formation energies",
+        "links": {
+          "OQMD": "https://oqmd.org/"
+        }
+      },
+      {
+        "title": "AFLOW",
+        "description": "High-throughput data and prototypes",
+        "links": {
+          "AFLOW": "https://aflow.org/"
+        }
+      },
+      {
+        "title": "NOMAD",
+        "description": "Shared calculations",
+        "links": {
+          "NOMAD": "https://nomad-lab.eu/"
+        }
+      },
+      {
+        "title": "Materials Cloud",
+        "description": "Data with provenance",
+        "links": {
+          "Materials Cloud": "https://www.materialscloud.org/"
+        }
+      },
+      {
+        "title": "JARVIS",
+        "description": "NIST materials data",
+        "links": {
+          "JARVIS": "https://jarvis.nist.gov/"
+        }
+      }
+    ],
+    "Crystal and cluster structures": [
+      {
+        "title": "Encyclopedia of Crystallographic Prototypes",
+        "description": "L1₂, L1₀, B2 and other structure types",
+        "links": {
+          "Encyclopedia of Crystallographic Prototypes": "https://aflowlib.org/prototype-encyclopedia/"
+        }
+      },
+      {
+        "title": "COD",
+        "description": "Open crystal structures",
+        "links": {
+          "COD": "https://www.crystallography.net/cod/"
+        }
+      },
+      {
+        "title": "ICSD",
+        "description": "Inorganic crystals (licence needed)",
+        "links": {
+          "ICSD": "https://icsd.products.fiz-karlsruhe.de/en"
+        }
+      },
+      {
+        "title": "CCDC",
+        "description": "Molecular crystal structures",
+        "links": {
+          "CCDC": "https://www.ccdc.cam.ac.uk/structures/"
+        }
+      },
+      {
+        "title": "Cambridge Cluster Database",
+        "description": "Cluster structures",
+        "links": {
+          "Cambridge Cluster Database": "http://www-wales.ch.cam.ac.uk/CCD.html"
+        }
+      }
+    ],
+    "Catalysis": [
+      {
+        "title": "Catalysis-Hub",
+        "description": "Surface reactions and adsorption energies",
+        "links": {
+          "Catalysis-Hub": "https://www.catalysis-hub.org/"
+        }
+      },
+      {
+        "title": "Open Catalyst Project",
+        "description": "Large catalysis datasets",
+        "links": {
+          "Open Catalyst Project": "https://opencatalystproject.org/"
+        }
+      },
+      {
+        "title": "ioChem-BD",
+        "description": "Computational chemistry repository",
+        "links": {
+          "ioChem-BD": "https://www.iochem-bd.org/"
+        }
+      }
+    ],
+    "Molecules and thermochemistry": [
+      {
+        "title": "NIST WebBook",
+        "description": "Thermochemistry and spectra",
+        "links": {
+          "NIST WebBook": "https://webbook.nist.gov/chemistry/"
+        }
+      },
+      {
+        "title": "NIST-JANAF",
+        "description": "Thermochemical tables",
+        "links": {
+          "NIST-JANAF": "https://janaf.nist.gov/"
+        }
+      },
+      {
+        "title": "NIST CCCBDB",
+        "description": "Computational Chemistry Comparison and Benchmark DataBase",
+        "links": {
+          "NIST CCCBDB": "https://cccbdb.nist.gov/"
+        }
+      },
+      {
+        "title": "PubChem",
+        "description": "Molecules and SMILES",
+        "links": {
+          "PubChem": "https://pubchem.ncbi.nlm.nih.gov/"
+        }
+      },
+      {
+        "title": "ChemSpider",
+        "description": "Chemical structures",
+        "links": {
+          "ChemSpider": "https://www.chemspider.com/"
+        }
+      },
+      {
+        "title": "periodictable.com",
+        "description": "Element properties",
+        "links": {
+          "periodictable.com": "https://periodictable.com/"
+        }
+      }
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-from .lattice import *
+from .lattice import get_dicts
 import numpy as np
 
 def get_atom_orbital_list(lines, argv_list):

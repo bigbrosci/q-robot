@@ -2,6 +2,7 @@
 from p4vasp.branding import AGENT_GUIDE, INSTALL_GUIDE, NAME, VIEWER_GUIDE, WEBSITE
 from p4vasp.gtk4 import Adw, Gdk, GLib, Gtk
 from p4vasp.i18n import tr
+from p4vasp.gtk4.layout import use_dialog_width
 
 # Keep the copyable examples in Tutorials and F1 in sync.
 START = (tr('Start'), 'text', [
@@ -130,6 +131,7 @@ class HelpDialog(Adw.Dialog):
                     key.set_xalign(0)
                 group.add(row)
             page.add(group)
+        use_dialog_width(group)
         view = Adw.ToolbarView(content=self.toasts)
         view.add_top_bar(Adw.HeaderBar())
         self.set_child(view)

@@ -61,10 +61,12 @@ def main():
         usage="%(prog)s [FILE_OR_DIRECTORY ...]\n"
               "       %(prog)s FILE -o IMAGE.png [options]\n"
               "       %(prog)s [--json] [--dry-run] [--cwd DIR] [--read-only] [--confirm] ACTION [ARGS ...]\n"
-              "       %(prog)s {list,show,run,view,render} ...",
+              "       %(prog)s {list,show,run,view,render,web} ...",
         epilog="Example: %(prog)s check_converge DIR --skip-slurm. Use --version for the Q-Robot version. With no arguments, open the desktop viewer. Use render --help for PNG options.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
+    web = commands.add_parser("web", help="open the offline structure viewer in a browser")
+    web.add_argument("--path", action="store_true", help="print the HTML file location without opening it")
     view = commands.add_parser("view", help="open crystals, molecules or calculation directories in GTK4")
     view.add_argument("paths", nargs="*", type=Path)
     commands.add_parser("render", help="export a structure to PNG without a display")
@@ -100,6 +102,17 @@ def main():
             return visualize("render", args)
         args = ["view", *args]
     opts = parser.parse_args(args)
+    if opts.command == "web":
+        import webbrowser
+        page = ROOT / "web/index.html"
+        if not page.is_file():
+            web.error(f"Missing web viewer at {page}")
+        if opts.path:
+            print(page)
+        elif not webbrowser.open(page.as_uri()):
+            print(f"Open {page} in a web browser.", file=sys.stderr)
+            return 1
+        return 0
     if opts.command == "view":
         for path in opts.paths:
             if not path.exists():
@@ -153,6 +166,18 @@ def main():
         return fail(f"Invalid working directory: {opts.cwd}")
     script = ROOT / info["script"]
     argv = ["bash" if script.suffix == ".sh" else sys.executable, str(script), *opts.args]
+    if name == "dft":
+        # Honor the scientific environment even if the launcher uses system Python.
+        import importlib.util
+        if os.environ.get("QROBOT_SCIENCE_PYTHON"):
+            argv[0] = os.environ["QROBOT_SCIENCE_PYTHON"]
+        elif importlib.util.find_spec("ase") is None and os.environ.get("CONDA_PREFIX"):
+            prefix = Path(os.environ["CONDA_PREFIX"])
+            candidate = prefix / ("python.exe" if os.name == "nt" else "bin/python")
+            if candidate.is_file():
+                argv[0] = str(candidate)
+    if opts.json and name == "job_status" and "--json" not in opts.args:
+        argv.append("--json")
     if opts.json and name == "wf_plot" and "--no-show" not in opts.args:
         argv.append("--no-show")
     if opts.dry_run:
@@ -189,8 +214,11 @@ def main():
         return fail(str(exc))
     code = result.returncode if result.returncode >= 0 else 128 - result.returncode
     if opts.json:
-        print(json.dumps(dict(action=name, returncode=code, stdout=result.stdout.decode(errors="replace"),
-                              stderr=result.stderr.decode(errors="replace"))))
+        response = dict(action=name, returncode=code, stdout=result.stdout.decode(errors="replace"),
+                        stderr=result.stderr.decode(errors="replace"))
+        if name == "job_status" and code == 0 and not {"-h", "--help"}.intersection(opts.args):
+            response["data"] = json.loads(response["stdout"])
+        print(json.dumps(response))
     return code
 
 

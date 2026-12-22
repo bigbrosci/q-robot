@@ -12,6 +12,7 @@ dependencies:
   - pip
   - pip:
     - pytest
+    - py4vasp-core==1.0.0
 
 # Notes:
 # - Minimal, maintainable environment for running q-robot utilities.

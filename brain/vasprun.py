@@ -32,9 +32,15 @@ def _resolve_vasprun_path(path: str | Path = "vasprun.xml") -> Path:
     return vasprun
 
 
-@lru_cache(maxsize=32)
 def _get_root(path: str | Path = "vasprun.xml") -> ET.Element:
     vasprun = _resolve_vasprun_path(path)
+    stat = vasprun.stat()
+    return _cached_root(vasprun, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+
+
+@lru_cache(maxsize=2)
+def _cached_root(vasprun, inode, size, modified, changed):
+    """Cache metadata reads by resolved file version, never by relative path alone."""
     try:
         return ET.parse(vasprun).getroot()
     except ET.ParseError:

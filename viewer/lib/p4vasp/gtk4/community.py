@@ -80,7 +80,7 @@ def renewal_dialog(window):
     return dialog
 
 
-HINT = tr('Open a structure: click Open at the top left, drag files or folders into the window, or run qr POSCAR').replace(' qr POSCAR', '\nqr POSCAR')
+HINT = tr('Drag files or folders here, press Ctrl+O, or run qr POSCAR')
 
 
 def daily_quote():
@@ -94,7 +94,7 @@ class WelcomeView(Gtk.DrawingArea):
     """Logo, daily quote and opening instructions."""
 
     def __init__(self):
-        super().__init__(hexpand=True, vexpand=True)
+        super().__init__(hexpand=True)
         self.professional = False
         self.quote = daily_quote()
         data.load_chinese_font()
@@ -104,16 +104,38 @@ class WelcomeView(Gtk.DrawingArea):
         self.set_has_tooltip(True)
         self.connect('query-tooltip', self._tooltip)
 
-    def get_allocated_width(self):
-        return self.get_width()
+    def page(self, open_button):
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER,
+                          margin_top=16, margin_bottom=16)
+        content.append(self)
+        open_button.set_halign(Gtk.Align.CENTER)
+        open_button.set_size_request(150, 42)
+        open_button.set_margin_top(20)
+        open_button.add_css_class('suggested-action')
+        content.append(open_button)
+        hint = Gtk.Label(label=HINT, wrap=True, justify=Gtk.Justification.CENTER,
+                         margin_top=12, margin_start=16, margin_end=16)
+        hint.add_css_class('dim-label')
+        content.append(hint)
+        return Gtk.ScrolledWindow(child=content, hscrollbar_policy=Gtk.PolicyType.NEVER)
 
-    def get_allocated_height(self):
-        return self.get_height()
+    def do_get_request_mode(self):
+        return Gtk.SizeRequestMode.HEIGHT_FOR_WIDTH
+
+    def do_measure(self, orientation, for_size):
+        if orientation == Gtk.Orientation.HORIZONTAL:
+            return 0, 0, -1, -1
+        height = self._render(None, for_size if for_size > 0 else 640)
+        return height, height, -1, -1
 
     def _draw(self, area, cr, width, height):
-        self.logo_box = draw_welcome(self, cr, *self.quote, hint=HINT,
-                                     subtitle_text=('Q-Robot Professional' if self.professional else tr('Community Edition')) + ' · v' + VERSION,
-                                     quote_mark=suggestions.marked('english_quotes'))
+        self.logo_box = self._render(cr, width)
+
+    def _render(self, cr, width):
+        edition = 'Q-Robot Professional' if self.professional else tr('Community Edition')
+        return draw_welcome(self, cr, *self.quote, width=width,
+                            subtitle_text=edition + ' · v' + VERSION,
+                            quote_mark=suggestions.marked('english_quotes'))
 
     def mark_tooltip(self, x, y):
         """Text for the ⓘ after the daily quote (who suggested English quotes), or None."""

@@ -4,14 +4,20 @@ import sys
 from pathlib import Path
 
 repo_root = Path(__file__).resolve().parents[2]
-brain_root = repo_root / "brain"
-for candidate in (repo_root, brain_root):
-    if str(candidate) not in sys.path:
-        sys.path.insert(0, str(candidate))
+if str(repo_root) not in sys.path:
+    sys.path.insert(0, str(repo_root))
 
-from actions.bootstrap import ensure_repo_root
+from brain.eigenval import write_band_energy
 
-ensure_repo_root()
 
-from eigenval import *
-write_band_energy()
+def main():
+    try:
+        write_band_energy()
+    except (OSError, ValueError, IndexError) as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

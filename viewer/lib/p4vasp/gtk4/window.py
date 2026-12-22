@@ -34,7 +34,7 @@ from p4vasp.gtk4.structure_view import StructureView
 from p4vasp.branding import NAME as TITLE
 
 SECTIONS = (
-    ('welcome', tr('Welcome'), 'go-home-symbolic'),
+    ('welcome', tr('Welcome'), 'user-home-symbolic'),
     ('struct', tr('Structure'), 'view-grid-symbolic'),
     ('model', tr('Modeling'), 'applications-engineering-symbolic'),
     ('input', tr('Inputs Prep.'), 'text-x-generic-symbolic'),
@@ -42,7 +42,9 @@ SECTIONS = (
     ('analysis', tr('Analysis'), 'x-office-spreadsheet-symbolic'),
     ('ai', tr('AI assistant'), 'chat-message-new-symbolic'),
     ('scripts', tr('Scripts'), 'utilities-terminal-symbolic'),
-    ('support', tr('Support'), 'help-browser-symbolic'),
+    ('shortcuts', tr('Shortcuts'), 'input-keyboard-symbolic'),
+    ('resources', tr('Resources'), 'system-help-symbolic'),
+    ('support', tr('Support'), 'dialog-question-symbolic'),
     ('activate', tr('Activate'), 'dialog-password-symbolic'),
 )
 VIEW_BUTTONS = (('top', tr('View from top')), ('side', tr('View from side')), ('front', tr('View from front')))
@@ -61,7 +63,6 @@ class MainWindow(Adw.ApplicationWindow):
         self.header = Adw.HeaderBar()
         self.open_button = Adw.SplitButton(label=tr('Open'), action_name='win.open', tooltip_text=tr('Open file (Ctrl+O)'),
                                            dropdown_tooltip=tr('Recent files'))
-        self.header.pack_start(self.open_button)
         self.search = CommandSearch()
         self.header.set_title_widget(self.search)
         menu = Gio.Menu()
@@ -98,10 +99,17 @@ class MainWindow(Adw.ApplicationWindow):
         self.welcome = community.WelcomeView()
         self.welcome.professional = bool(self.grant)
         self.documents_area = Gtk.Stack(hexpand=True, vexpand=True)
-        self.empty = Adw.StatusPage(title=tr('No structure open'),
-                                    description=tr('Click “Open” or drag a file into the window'),
-                                    icon_name='document-open-symbolic')
-        self.empty.add_css_class('compact')
+        self.empty = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12,
+                             halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+        self.empty_open = Gtk.Button(action_name='win.open', halign=Gtk.Align.CENTER,
+                                     tooltip_text=tr('Open file (Ctrl+O)'))
+        self.empty_open.set_child(Adw.ButtonContent(icon_name='document-open-symbolic', label=tr('Open')))
+        self.empty_open.add_css_class('suggested-action')
+        self.empty.append(self.empty_open)
+        hint = Gtk.Label(label=tr('Drag a file or folder into the window'), wrap=True,
+                         justify=Gtk.Justification.CENTER)
+        hint.add_css_class('dim-label')
+        self.empty.append(hint)
         self.documents_area.add_named(self.empty, 'empty')
         self.documents_area.add_named(self.tabs, 'tabs')
 
@@ -115,16 +123,23 @@ class MainWindow(Adw.ApplicationWindow):
         if not self.community:
             self._professional_panels()
         body = Gtk.Box()
-        body.append(self.sections)
+        body.append(Gtk.ScrolledWindow(child=self.sections, hscrollbar_policy=Gtk.PolicyType.NEVER))
         body.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
         # Keep the sidebar and tool panels stationary when document tabs appear.
         documents_column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         documents_column.append(self.tab_bar)
-        documents_column.append(self.documents_area)
+        canvas = Gtk.Overlay(child=self.documents_area)
+        self.structure_open = Gtk.Button(icon_name='document-open-symbolic', action_name='win.open',
+                                         tooltip_text=tr('Open file (Ctrl+O)'),
+                                         halign=Gtk.Align.START, valign=Gtk.Align.CENTER,
+                                         margin_start=12, visible=False)
+        self.structure_open.add_css_class('circular')
+        canvas.add_overlay(self.structure_open)
+        documents_column.append(canvas)
         self.paned = Gtk.Paned(start_child=documents_column, end_child=self.panel, hexpand=True,
                                resize_start_child=True, resize_end_child=False, shrink_end_child=False)
         self.workspace = Gtk.Stack(hexpand=True, vexpand=True)
-        self.workspace.add_named(self.welcome, 'welcome')
+        self.workspace.add_named(self.welcome.page(self.open_button), 'welcome')
         self.scripts = None
         self.support = community.SupportPage(self)
         self.workspace.add_named(self.support, 'support')
@@ -165,6 +180,9 @@ class MainWindow(Adw.ApplicationWindow):
 
         self.tabs.connect('notify::selected-page', self._document_selected)
         self._commands()
+        from p4vasp.gtk4.update_ui import UpdateNotifier
+        self.updates = UpdateNotifier(self)
+        self.updates.start()
         self.update_recent()
         self.select_section('welcome')
         if self.grant:
@@ -245,13 +263,15 @@ class MainWindow(Adw.ApplicationWindow):
         self.section_rows = {}
         for name, label, icon in self.sidebar_items:
             row = Gtk.ListBoxRow()
-            box = Gtk.Box(spacing=10, margin_top=4, margin_bottom=4)
+            box = Gtk.Box(spacing=10, margin_top=5, margin_bottom=5)
             box.append(Gtk.Image(icon_name=icon))
             box.append(Gtk.Label(label=label, xalign=0))
             if self.community and name in community.PREVIEWS:
                 box.append(Gtk.Image(icon_name='changes-prevent-symbolic', hexpand=True,
                                      halign=Gtk.Align.END, tooltip_text='Q-Robot Professional'))
                 self.locks.append(box.get_last_child())
+            if name in ('scripts', 'activate') or (self.community and name == 'model'):
+                row.set_margin_top(8)
             row.set_child(box)
             row.section = name
             self.sections.append(row)
@@ -288,7 +308,9 @@ class MainWindow(Adw.ApplicationWindow):
     def _commands(self):
         s = self.search
         s.add(tr('Open file…'), tr('File'), self.choose_files, 'open poscar contcar vasprun outcar xdatcar')
-        keywords = {'scripts': 'scripts usage qr 脚本', 'activate': 'activate license registration renewal 激活 注册 续费'}
+        keywords = {'shortcuts': 'keyboard mouse shortcuts 快捷键 鼠标',
+                    'resources': 'lessons tags dictionary books resources 教程 资源',
+                    'scripts': 'scripts usage qr 脚本', 'activate': 'activate license registration renewal 激活 注册 续费'}
         for name, label, _ in self.sidebar_items:
             s.add(label, tr('Sidebar'), lambda n=name: self.select_section(n),
                   keywords.get(name, ''))
@@ -557,7 +579,7 @@ class MainWindow(Adw.ApplicationWindow):
         document = self.current_document()
         view = self.current_view()
         rows = [(tr('File'), document['path'] or tr('New structure, not saved yet'))] + documents.summary(document['structure'], document['data']) if document else \
-            [(tr('No structure open'), tr('Click “Open” or drag a file into the window'))]
+            [(tr('No structure open'), tr('Drag a file or folder into the window'))]
         for label, value in rows:
             row = Adw.ActionRow(title=label, subtitle=value, subtitle_selectable=True)
             row.add_css_class('property')
@@ -854,8 +876,7 @@ class MainWindow(Adw.ApplicationWindow):
         return self._single('tutorial_dialog', lambda: HelpDialog(tutorial=True))
 
     def show_updates(self):
-        from p4vasp.gtk4.update_ui import UpdateDialog
-        return self._single('update_dialog', UpdateDialog)
+        return self.updates.check_now()
 
     def show_resources(self):
         """资源: databases, tools and links (1.x Database menu)."""
@@ -1074,13 +1095,18 @@ class MainWindow(Adw.ApplicationWindow):
             from p4vasp.gtk4.scripts_page import ScriptsPage
             self.scripts = ScriptsPage(self)
             self.workspace.add_named(self.scripts, 'scripts')
-        standalone = row.section in ('welcome', 'scripts', 'support', 'activate')
+        if row.section in ('shortcuts', 'resources') and self.workspace.get_child_by_name(row.section) is None:
+            from p4vasp.gtk4.reference_pages import ResourcesPage, ShortcutsPage
+            page = ShortcutsPage() if row.section == 'shortcuts' else ResourcesPage()
+            self.workspace.add_named(page, row.section)
+        standalone = row.section in ('welcome', 'scripts', 'shortcuts', 'resources', 'support', 'activate')
         if standalone:
             self.stop_play()
         else:
             if row.section == 'run' and not preview:
                 self.run_panel.enter()
             self.panel.set_visible_child_name(row.section)
+        self.status.set_visible(not standalone)
         self.workspace.set_visible_child_name(row.section if standalone else 'work')
         self._sync_documents()
 
@@ -1093,6 +1119,8 @@ class MainWindow(Adw.ApplicationWindow):
         self.documents_area.set_visible_child(self.tabs if has_page else self.empty)
         visible = has_page and self.workspace.get_visible_child() is self.paned
         self.tab_bar.set_visible(visible)
+        self.structure_open.set_visible(visible and self.active_section == 'struct')
+        self.empty_open.set_visible(self.active_section == 'struct')
         for name in ('close-tab', 'reload', 'save-as', 'export-image', 'export-trajectory',
                      'undo', 'redo', 'ai-summary', 'fit', 'view'):
             self.lookup_action(name).set_enabled(visible and not self.preview_bar.get_visible())

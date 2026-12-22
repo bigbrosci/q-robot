@@ -22,7 +22,24 @@ os.environ['QROBOT_PILOT_CLIENT'] = str(folder / 'test-client')
 app = start_app(P4vaspApp(), legacy_panels=False)
 window = app.window
 assert window.workspace.get_visible_child_name() == 'welcome'
+pump(.4)
+assert window.open_button.get_mapped() and not window.structure_open.get_mapped()
+assert window.open_button.get_action_name() == 'win.open'
+assert app.get_accels_for_action('win.open')
+if len(sys.argv) > 1:
+    Path(sys.argv[1]).mkdir(parents=True, exist_ok=True)
+    screenshot(window, Path(sys.argv[1]) / 'v2-welcome.png')
+window.select_section('struct')
+pump(.3)
+assert window.empty_open.get_mapped() and not window.open_button.get_mapped()
+assert not window.structure_open.get_mapped()
+if len(sys.argv) > 1:
+    screenshot(window, Path(sys.argv[1]) / 'v2-empty.png')
+with patch('p4vasp.gtk4.window.Gtk.FileDialog') as dialog:
+    window.empty_open.emit('clicked')
+    dialog.return_value.open_multiple.assert_called_once()
 assert community.about_dialog().get_version() == '1.0.0'
+window.select_section('welcome')
 window.open_paths([str(folder / 'POSCAR')])
 for _ in range(100):
     pump(.1)
@@ -31,8 +48,14 @@ for _ in range(100):
 structure = window.current_view()
 assert structure is not None and window.struct_prepare.get_sensitive()
 assert window.panel.get_visible_child_name() == 'struct'
+assert window.structure_open.get_mapped() and not window.empty_open.get_mapped()
+assert window.structure_open.get_action_name() == 'win.open'
+assert window.open_button.get_menu_model().get_n_items() == 1
+if len(sys.argv) > 1:
+    screenshot(window, Path(sys.argv[1]) / 'v2-structure.png')
 window.search.search('scripts')[0].run()
 pump(.4)
+assert not window.structure_open.get_mapped()
 page = window.scripts
 assert page.get_mapped() and not window.tab_bar.get_visible()
 from actions.catalog import catalog
@@ -63,7 +86,7 @@ for section in ('model', 'input', 'run', 'analysis', 'ai'):
     window.sections.select_row(window.section_rows[section])
     pump(.4)
     assert not getattr(window, 'upgrade_dialog', None)
-    assert window.sections.get_selected_row().section == section
+    assert window.sections.get_selected_row().section == section, (section, window.active_section)
     assert window.panel.get_visible_child_name() == section
     panel = window.panel.get_child_by_name(section)
     assert panel.get_mapped() and not panel.is_sensitive()
@@ -89,7 +112,7 @@ window.select_section('struct')
 pump(.3)
 assert window.paned.is_sensitive() and not window.preview_bar.get_visible()
 assert window.current_view() is structure
-assert list(window.section_rows) == ['welcome', 'struct', 'scripts', 'support', 'activate',
+assert list(window.section_rows) == ['welcome', 'struct', 'scripts', 'shortcuts', 'resources', 'support', 'activate',
                                      'model', 'input', 'run', 'analysis', 'ai']
 assert len(window.locks) == 5
 window.select_section('activate')

@@ -95,50 +95,44 @@ mag_value = {
     'Cn': 0.0, 'Nh': 0.0, 'Fl': 0.0, 'Mc': 0.0, 'Lv': 0.0, 'Ts': 0.0, 'Og': 0.0,
 } 
 
-#### Information about the potcar databse 
-
 def save_dict_csv(dict_in, name):
     import csv
-    out_name = name + '.csv'
-    with open(out_name, 'w', newline='') as csvfile:
-        writer = csv.writer(csvfile)
-        for key, val in dict_in.items():
-            writer.writerow([key, val])
+    with open(f"{name}.csv", "w", encoding="utf-8", newline="") as handle:
+        csv.writer(handle).writerows(dict_in.items())
+
 
 def save_dict_json(dict_in, name):
-    import json 
-    out_name = name + '.json'
-    json = json.dumps(dict_in)
-    f = open(out_name, 'w')
-    f.write(json)
-    f.close()
+    import json
+    from pathlib import Path
+    Path(f"{name}.json").write_text(json.dumps(dict_in), encoding="utf-8")
+
 
 def save_dict_txt(dict_in, name):
-    out_name = name + '.txt'
-    f = open(out_name, 'w')
-    f.write(str(dict_in))
-    f.close()
+    from pathlib import Path
+    Path(f"{name}.txt").write_text(str(dict_in), encoding="utf-8")
 
 
 def eval_dict_txt(file_in):
-    dict_txt  = eval(open(file_in).read())
-    return dict_txt
+    """Read legacy Python dictionary literals without executing their contents."""
+    import ast
+    from pathlib import Path
+    data = ast.literal_eval(Path(file_in).read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError(f"Expected a dictionary in {file_in}")
+    return data
+
 
 def eval_dict_csv(file_in):
+    """Keep the historical mapping of keys to lists of string values."""
     import csv
-    dict_csv = {}
-    with open(file_in) as csvfile:
-        reader = csv.reader(csvfile, delimiter=',')
-        for row in reader:
-            dict_csv.update({row[0]: row[1:]})
-    return dict_csv
+    with open(file_in, encoding="utf-8", newline="") as handle:
+        return {row[0]: row[1:] for row in csv.reader(handle) if row}
+
 
 def eval_dict_json(file_in):
     import json
-    with open(file_in) as f:
-      dict_json = json.load(f)
-    return dict_json
-
+    with open(file_in, encoding="utf-8") as handle:
+        return json.load(handle)
 
 
 #### Cohesive Energy (eV/atom) - from http://www.knowledgedoor.com/2/elements_handbook/cohesive_energy.html

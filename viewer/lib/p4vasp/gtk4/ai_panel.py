@@ -24,7 +24,7 @@ from dataclasses import asdict
 import os
 import threading
 
-from p4vasp.gtk4 import Adw, GLib, Gtk
+from p4vasp.gtk4 import GLib, Gtk
 from p4vasp.gtk4.model_panel import caption
 from p4vasp.i18n import tr
 from p4vasp.ai.chats import Conversation, FolderChats  # noqa: F401 (shared with 1.x)
@@ -144,21 +144,25 @@ class AiPanel(Gtk.Box):
         title.add_css_class('title-3')
         self.append(title)
 
-        group = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
-        group.add_css_class('boxed-list')
-        self.enabled_row = Adw.SwitchRow(title=tr('Use the AI assistant'),
-                                         subtitle=tr('Off by default; questions go to the model chosen below'))
+        controls = Gtk.Box(spacing=10, margin_start=12, margin_end=6, margin_top=8, margin_bottom=8)
+        self.enabled_row = Gtk.Switch(valign=Gtk.Align.CENTER, tooltip_text=tr('Use the AI assistant'))
         self.enabled_row.connect('notify::active', lambda *_: self._setting(enabled=self.enabled_row.get_active()))
-        group.append(self.enabled_row)
-        self.provider_row = Adw.ComboRow(title=tr('Model'), model=Gtk.StringList.new([n for _, n in PROVIDER_NAMES]))
+        controls.append(Gtk.Label(label=tr('Use the AI assistant'), mnemonic_widget=self.enabled_row))
+        controls.append(self.enabled_row)
+        self.provider_row = Gtk.DropDown(model=Gtk.StringList.new([n for _, n in PROVIDER_NAMES]),
+                                         tooltip_text=tr('Model'))
+        controls.append(Gtk.Label(label=tr('Model'), hexpand=True, xalign=1, mnemonic_widget=self.provider_row))
+        controls.append(self.provider_row)
         self.provider_row.connect('notify::selected', lambda *_: self._setting(provider=PROVIDER_NAMES[self.provider_row.get_selected()][0]))
         settings_button = Gtk.Button(icon_name='emblem-system-symbolic', valign=Gtk.Align.CENTER,
                                      tooltip_text=tr('Model, effort, local server address (Settings › AI assistant)'))
         settings_button.add_css_class('flat')
         settings_button.connect('clicked', lambda *_: window.show_settings('ai'))
-        self.provider_row.add_suffix(settings_button)
-        group.append(self.provider_row)
-        self.append(group)
+        controls.append(settings_button)
+        card = Gtk.Box()
+        card.add_css_class('card')
+        card.append(controls)
+        self.append(card)
         self.state = caption('')
         self.state.set_selectable(True)
         self.append(self.state)
@@ -171,12 +175,15 @@ class AiPanel(Gtk.Box):
         self.new_button.connect('clicked', lambda *_: self.new_conversation())
         self.delete_button = Gtk.Button(icon_name='user-trash-symbolic', tooltip_text=tr('Delete this conversation'))
         self.delete_button.connect('clicked', lambda *_: self.delete_conversation())
+        self.summary_button = Gtk.Button(icon_name='structure-copy-symbolic', action_name='win.ai-summary',
+                                         tooltip_text=tr('Copy structure summary for AI…'))
         self.copy_button = Gtk.Button(icon_name='edit-copy-symbolic', tooltip_text=tr('Copy the whole conversation'))
         self.copy_button.connect('clicked', lambda *_: self.copy_all())
         self.save_button = Gtk.Button(icon_name='document-save-symbolic',
                                       tooltip_text=tr('Save the whole conversation as a file in the p4vasp_ai folder'))
         self.save_button.connect('clicked', lambda *_: self.save_conversation())
-        for widget in (self.chooser, self.new_button, self.delete_button, self.copy_button, self.save_button):
+        for widget in (self.chooser, self.new_button, self.delete_button,
+                       self.summary_button, self.copy_button, self.save_button):
             chats.append(widget)
         self.append(chats)
 
@@ -223,11 +230,6 @@ class AiPanel(Gtk.Box):
         line.append(self.spinner)
         line.append(self.send_button)
         self.append(line)
-        extra = Gtk.Box(spacing=6)
-        self.summary_button = Gtk.Button(label=tr('Copy structure summary for AI…'), action_name='win.ai-summary', hexpand=True,
-                                         tooltip_text=tr('Copy a summary of the current structure and paste it into any AI chat'))
-        extra.append(self.summary_button)
-        self.append(extra)
         self.syncing = False
         self.connect('map', lambda *_: None if window.community else self.refresh())
         window.connect('close-request', lambda *_: self.shutdown() or False)

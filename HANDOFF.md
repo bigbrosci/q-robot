@@ -1,8 +1,28 @@
 # Q-Robot Handoff
 
+Use `qr dft CONTCAR --slab` or desktop Structure → Measure for surface geometry.
+See [catalysis](docs/catalysis.md) before importing HDF5 or transferring JSON
+between devices. Install py4vasp-core in the scientific interpreter for HDF5.
+
+Open the browser viewer with `qr web`. For a standalone copy, transfer the
+complete `web/` folder including vendor files and open index.html. See
+[Q-Robot Web](docs/web.md) for format limits and checks.
+
+Use `qr --read-only --json job_status DIR` for job inspection. Offline,
+append `--skip-slurm` and treat queue activity as unknown. See the
+[report format](docs/agents.md#job-inspection) and [review](docs/job-brain-review.md).
+
 Run actions with `qr NAME ARGS` or preview with `qr --dry-run NAME ARGS`.
+**Shortcuts** shares the F1 bindings. **Resources** reads the offline
+`viewer/data/resources/learning.json` library. The **Links** button opens
+the existing website manager. No other checkout is needed.
 Use **Scripts** or Ctrl+K → Scripts for read-only action usage in both editions.
 Run `qr FILE` to open a structure or `qr FILE -o image.png` to export.
+In **AI Assistant**, the structure summary and conversation copy buttons
+sit immediately before Save. The switch and model share one row.
+Find **Open** below the Welcome quote or in the Structure canvas.
+**Q-Robot updates** checks GitHub for same-major releases. Test on a clean
+`main` checkout only. Set `QROBOT_NO_UPDATE_CHECK=1` for offline startup.
 For GTK4 and headless PNGs, use [the bundled viewer](docs/visualization.md).
 Install dependencies per machine and use QROBOT_VIEWER_PYTHON when needed.
 Check `qr --version` for v1.0.0. The Community desktop shows five

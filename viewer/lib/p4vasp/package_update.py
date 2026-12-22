@@ -31,7 +31,8 @@ import zipfile
 
 from p4vasp import update_check as uc
 
-RELEASE = {'github': 'https://api.github.com/repos/%s/releases/tags/%%s' % uc.OWNER_REPO}
+# Legacy p4vasp.exe packages are separate from the Q-Robot viewer's release feed.
+RELEASE = {'github': 'https://api.github.com/repos/p4vasp/p4vasp/releases/tags/%s'}
 GUI_EXE = 'p4vasp.exe'
 CHUNK = 1 << 20
 TIMEOUT = 60

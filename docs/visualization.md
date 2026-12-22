@@ -2,8 +2,17 @@
 
 Open **Tutorial** from the main menu for copyable `qr` examples and links to
 the viewer, installation and agent guides. Press **F1** for keyboard and mouse
-shortcuts. **Q-Robot updates** links to recent changes and explains how to
-update a Git checkout manually.
+shortcuts. Open **Q-Robot updates** in the main menu to check GitHub now,
+read release notes, skip a version or turn off daily checks. You can also
+set `QROBOT_NO_UPDATE_CHECK=1` to disable startup checks. Preferences live in
+`~/.q-robot/update.json`. You can keep working offline.
+
+**Update now** fast-forwards a clean `main` checkout to the selected Q-Robot
+release tag. Save your work first. Follow any rebuild instructions from the
+repository root before restarting. Other installations open the release page.
+The viewer checks `bigbrosci/q-robot` tags of the same major version. For a
+release, match `viewer/lib/p4vasp/qrobot_version.py` to the `vX.Y.Z` tag
+and add a `## [X.Y.Z]` section to the root `CHANGELOG.md`.
 
 From a calculation directory, run the following with Q-Robot's bin directory on PATH.
 
@@ -18,7 +27,10 @@ qr render --help
 
 Run `qr` alone to open the desktop viewer, or pass files and folders
 to open them together. **Welcome** is the first sidebar item and contains
-the robot, daily quote and opening instructions. Select another section to return to
+the robot and daily quote. **Open** below the quote includes recent files.
+The empty Structure view has a centered **Open** button. With a model loaded,
+the folder button on the left opens another file. Ctrl+O and drag-and-drop
+also work. Select another section to return to
 your documents. Opening a file from Welcome selects **Structure**.
 Use `./list` for a path named like a command.
 Adding `-o` or `--output` exports a single structure without opening a window.
@@ -31,13 +43,29 @@ quick preview use `--renderer fast --size 800x600`.
 
 ## Scripts
 
-Choose **Scripts** above Support or search for Scripts
+Choose **Scripts** in the sidebar or search for Scripts
 with Ctrl+K. Filter by action group or search for a command, file name,
 input or output. The list includes extensions and older command names.
 Usage is a syntax template. Replace placeholders before using it. For example,
 `qr --dry-run reformat POSCAR d` previews the command without writing a
 file. Use `qr show reformat` to inspect the same metadata in a terminal.
 Copying a command does not execute it. Review effects before using --confirm.
+
+## Shortcuts and Resources
+
+**Shortcuts** groups the keyboard and mouse controls by context. Press F1
+for the same bindings alongside terminal examples.
+
+**Resources** opens an offline library. Expand a topic or select a group
+to browse its entries. Search for a tag such as `ENCUT`, a file such as
+`XDATCAR`, a book author or a Chinese lesson title such as 吸附能. Use the
+arrows to return to previous results. Related articles stay inside the
+viewer. External links open in your browser. **Links** opens the editable
+database list, tools and websites. The reference pages are available in
+both editions. Some lessons use Professional tools.
+
+In **Settings → Elements**, select a tile to edit the element. The 18
+columns resize together with the dialog.
 
 ## Structures and molecules
 
