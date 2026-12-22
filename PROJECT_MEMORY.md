@@ -12,7 +12,14 @@
   SWIG writes after observing a tracked cODP.py change in the first trial.
 - Four installer tests passed including simulated Ubuntu and Intel Mac
   plans. No live Intel Mac or clean brew installation tested locally.
-  Next run bash install/install.sh --dry-run on each target system.
+- Confirmed installer commit e91699c on GitHub main. In Actions run
+  50978502949, Ubuntu 24.04 installation and pytest passed. The viewer
+  check for Welcome navigation and document tabs failed again, as in
+  the preceding run 50959782761. Investigate that check separately.
+- Intel Mac support uses Conda for RDKit and pymatgen. Next verify on
+  physical Intel hardware with Homebrew, Xcode Command Line Tools and
+  Conda on PATH. Run `bash install/install.sh --dry-run`, then
+  `bash install/install.sh` and check `qr` and `qr web` in a new terminal.
 
 ## Community web navigation - 2026-12-21
 
