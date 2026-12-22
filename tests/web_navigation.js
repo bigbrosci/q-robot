@@ -69,6 +69,57 @@
         check(structure.atoms[1][2] === 0, "Undo");
         clickAtom(0);
         check(selectedAtoms.size === 1, "Deselect after undo");
+        el("deselect").click();
+        const points = () => viewer.modelToScreen(model.selectedAtoms({}));
+        const mouse = (type,x,y,shiftKey=false) => document.elementFromPoint(x,y)
+            .dispatchEvent(new MouseEvent(type, {bubbles:true, cancelable:true, clientX:x,clientY:y,view:window,shiftKey}));
+        const shortcut = (key,options={}) => document.body.dispatchEvent(
+            new KeyboardEvent("keydown", {key,bubbles:true,...options}));
+        viewer.rotate(18, "y");
+        viewer.zoom(1.1);
+        viewer.render();
+        const [a,b] = points();
+        el("boxSelect").click();
+        mouse("mousedown",Math.min(a.x,b.x)-12,Math.min(a.y,b.y)-12);
+        mouse("mousemove",b.x+12,Math.max(a.y,b.y)+12);
+        check(!el("marquee").hidden, "Box preview");
+        mouse("mouseup",b.x+12,Math.max(a.y,b.y)+12);
+        check([...selectedAtoms].join() === "0,1", "Box pick " + [...selectedAtoms]);
+        const before = structure.atoms;
+        mouse("mousedown",a.x,a.y);
+        mouse("mousemove",a.x+30,a.y-12);
+        check(Math.abs(points()[0].x-a.x-30)<1, "Drag preview");
+        mouse("mouseup",a.x+60,a.y-24);
+        const after = structure.atoms;
+        check(before !== after && before[2] === after[2], "Commit selected group only");
+        check(Math.abs(points()[0].x-a.x-60)<1 && Math.abs(points()[1].y-b.y+24)<1, "Screen plane");
+        shortcut("z",{metaKey:true});
+        check(structure.atoms === before, "Undo group drag");
+        shortcut("Z",{ctrlKey:true,shiftKey:true});
+        check(structure.atoms === after, "Redo group drag");
+        el("undo").click();
+        el("undo").click();
+        check(!selectedAtoms.size, "Undo box");
+        el("redo").click();
+        check(selectedAtoms.size === 2, "Redo box");
+        mouse("mousedown",a.x,a.y);
+        mouse("mousemove",a.x+20,a.y);
+        shortcut("Escape");
+        mouse("mouseup",a.x+20,a.y);
+        check(structure.atoms === before && Math.abs(points()[0].x-a.x)<1, "Cancel drag");
+
+        clickAtom(1);
+        check(el("redo").disabled && selectedAtoms.size === 1, "Clear redo on new selection");
+        mouse("mousedown",b.x-10,b.y-10,true);
+        mouse("mouseup",b.x+10,b.y+10,true);
+        check(selectedAtoms.size === 2 && selectedAtoms.has(1), "Shift adds to selection");
+        clickAtom(1);
+        el("dx").focus();
+        mouse("mousedown",a.x,a.y);
+        mouse("mouseup",a.x+12,a.y+17);
+        check(structure.atoms[1] === before[1] && structure.atoms[0] !== before[0], "Single drag");
+        document.activeElement.dispatchEvent(new KeyboardEvent("keydown",{key:"z",ctrlKey:true,bubbles:true}));
+        check(structure.atoms === before, "Keyboard focus after drag");
         document.title = "CHECK: OK";
     } catch (e) {
         document.title = "CHECK: " + e.message;

@@ -42,14 +42,20 @@
 </div>
 <main id="structure" hidden>
   <section id="stage" aria-label="Structure viewer">
-    <div id="scene" aria-label="Interactive 3D structure"></div>
+    <div id="scene" tabindex="-1" aria-label="Interactive 3D structure"></div>
     <div class="title"><span id="source">EXAMPLE</span><h1 id="name">CO on Pt(111)</h1></div>
     <div class="tools">
       <button id="fit" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="3"/></svg></button>
       <button id="plus" aria-label="Zoom in" title="Zoom in">+</button>
       <button id="minus" aria-label="Zoom out" title="Zoom out">−</button>
     </div>
-    <div id="hint">Click atoms to toggle selection · Drag to orbit · Scroll to zoom</div>
+    <div id="marquee" hidden></div>
+    <div id="editBar" role="group" aria-label="Selection and history">
+      <button id="boxSelect" aria-pressed="false" title="Drag a rectangle around atoms">Box select</button>
+      <button id="undo" title="Undo (⌘ or Ctrl + Z)" disabled>↶ Undo</button>
+      <button id="redo" title="Redo (⌘ or Ctrl + Shift + Z)" disabled>↷ Redo</button>
+    </div>
+    <div id="hint">Shift-drag to select · Drag selected atoms to move · Drag background to orbit</div>
     <div id="error" role="alert" hidden></div>
   </section>
   <aside>
@@ -67,7 +73,6 @@
       <form id="editAtoms">
         <div class="views">
           <select id="operation" aria-label="Edit operation"><option value="move">Move (Å)</option><option value="rotate">Rotate (°)</option></select>
-          <button type="button" id="undo">Undo</button>
         </div>
         <div id="translation" class="views">
           <label>X<input id="dx" type="number" step="any" required value="0"></label>

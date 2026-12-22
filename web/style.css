@@ -138,3 +138,18 @@ body.drag #workspace {outline:4px solid #64dfd1;outline-offset:-5px}
 #editor #degrees {flex:3}
 #download {background:#007e80;color:white;border-color:transparent}
 #download:hover {background:#006365}
+
+#editBar {position:absolute;z-index:3;bottom:48px;left:50%;transform:translateX(-50%);display:flex;gap:4px;background:#142c40e6;border:1px solid #456074;border-radius:12px;padding:4px;white-space:nowrap}
+#editBar button {padding:7px 10px;background:transparent;color:white;border:0}
+#editBar button:enabled:hover {background:#315267}
+#editBar button[aria-pressed=true] {background:#64dfd1;color:#102234}
+#marquee {position:absolute;z-index:3;pointer-events:none;border:1px solid #64dfd1;background:#64dfd128}
+#scene.boxMode canvas {cursor:crosshair!important}
+#scene.moving canvas {cursor:grabbing!important}
+#hint {bottom:10px;padding:0 8px;font-size:12px}
+#error {bottom:108px}
+@media(max-width:1050px) {
+  #hint {display:none}
+  #editBar {bottom:12px}
+  #editBar button {font-size:12px;padding:6px}
+}

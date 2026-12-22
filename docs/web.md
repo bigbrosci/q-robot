@@ -20,7 +20,7 @@ utilities. Q-Robot starts locally without a server, loads the graphics
 library only when opening Structure, and reports render errors in the
 model area.
 
-Open a file or drop it onto the page. Drag to rotate, scroll to zoom, and
+Open a file or drop it onto the page. Drag the background to orbit, scroll to zoom, and
 select an atom to inspect its **one-based** position in the file and Cartesian
 coordinates in Å. The reset button restores the initial view. PNG saves the
 rendered scene with any visible atom label. The title and sidebar stay out
@@ -29,14 +29,24 @@ of the exported image.
 ## Edit and save a structure
 
 Click atoms to add or remove them from the pink selection. Use **All** or
-**None** to select or clear the whole structure. Dragging changes only the view.
+**None** to select or clear the whole structure.
+
+- **Box select** lets you drag a rectangle to replace the selection. Hold
+  **Shift** and drag to add atoms without switching tools. The box includes
+  every projected atom center inside it, including atoms behind the front layer.
+- Drag a pink atom to move the whole selection parallel to the screen.
+  Release to commit, or press **Esc** to cancel. Orbit first to choose the
+  plane of motion. Use the numeric controls for precise displacements.
+- **Undo** and **Redo** below the model keep up to 30 selection and geometry
+  changes per loaded structure. Each drag counts once. Use **Cmd+Z** on Mac
+  or **Ctrl+Z** on Linux, adding **Shift** to redo. Camera changes stay separate.
 
 - **Move** adds Cartesian X, Y and Z offsets in Å to the selected atoms.
 - **Rotate** uses a Cartesian axis and a signed angle in degrees. The pivot
   is the arithmetic center of the selected coordinates or the coordinate
   origin. Choose the origin to rotate a single atom. Coordinates are not
   wrapped across periodic boundaries.
-- **Apply** updates the geometry. **Undo** reverses up to 30 edits. Fixed
+- **Apply** commits numeric changes. Fixed
   atoms can be edited manually and retain their selective dynamics flags.
   Original DFT results are hidden while the geometry is modified.
 - **Save structure** downloads a new geometry file. POSCAR and CONTCAR

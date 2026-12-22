@@ -179,12 +179,18 @@ const keys = [
 ];
 function shortcuts() {
     const panel = page("Shortcuts","Use these shortcuts outside text fields. View controls apply in Structure.");
-    for (const [key,name] of keys) {
+    const editing = [
+        ["Shift + drag","Add atoms in a rectangle"],
+        ["Esc","Cancel drag or box selection"],
+        ["⌘ / Ctrl + Z","Undo selection or edit"],
+        ["⌘ / Ctrl + Shift + Z","Redo"]
+    ];
+    for (const [key,name] of [...keys, ...editing]) {
         const row = node("div",name,"keyRow");
         row.append(node("kbd",key));
         panel.append(row);
     }
-    panel.append(node("p","Drag to rotate, scroll to zoom, and click an atom to inspect it."));
+    panel.append(node("p","Click atoms to select them. Drag selected atoms to move them, drag the background to orbit, and scroll to zoom."));
 }
 function settings() {
     const panel = page("Settings","These preferences apply to the current browser session.");

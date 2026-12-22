@@ -1,5 +1,18 @@
 # Q-Robot Project Memory
 
+## Web mouse editing and history - 2026-12-22
+
+- Updated web/index.html, style.css, viewer.js, navigation.js and docs/web.md.
+  Box select replaces selection, Shift-drag adds through all layers. Drag
+  selected atoms in the screen plane. Esc cancels. Undo and Redo share 30
+  selection and geometry steps per file and leave the camera unchanged.
+- All 11 tests/test_web.py checks passed. Extended tests/web_navigation.js
+  and ran in isolated headless Chrome with simulated mouse and key events.
+  Verified single and group drags after orbit and zoom, box and additive
+  selection, cancellation, undo, redo, keyboard focus and redo invalidation.
+  Node syntax and git diff checks passed. Next try qr web with a physical
+  mouse in Safari. Touch dragging remains outside this mouse update.
+
 ## Web structure editing - 2026-12-22
 
 - Updated web/index.html, style.css, viewer.js and structure.js for toggle

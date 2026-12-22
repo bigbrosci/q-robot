@@ -5,7 +5,29 @@ const colors = {C:"#72caca", O:"#fc605c", H:"#ffffff", N:"#498aff", Si:"#eabb88"
     Pt:"#c7d1e3", Pd:"#afc5de", Ru:"#abbfcd", Au:"#ffc84c", Fe:"#ff8653", Cl:"#6adc78", P:"#ffa536", Cu:"#ee976f", Ti:"#bca3ff"};
 const color = symbol => colors[symbol] || "#9ab7d9";
 const selectedAtoms = new Set();
-const edits = [];
+const edits = [], redos = [];
+let originalAtoms, drag;
+
+function snapshot() {
+    return {atoms:structure.atoms, selection:[...selectedAtoms], pair:picked.slice()};
+}
+
+function remember() {
+    edits.push(snapshot());
+    if (edits.length > 30) edits.shift();
+    redos.length = 0;
+}
+
+function restore(from, to) {
+    if (!from.length || drag) return;
+    to.push(snapshot());
+    const state = from.pop();
+    selectedAtoms.clear();
+    state.selection.forEach(i => selectedAtoms.add(i));
+    picked = state.pair;
+    rebuild(state.atoms);
+}
+
 const paint = atom => selectedAtoms.has(atom.index) ? "#ff4fc3" : el("fixed").checked && structure.flags[atom.index] === "FFF"
     ? "#507090" : color(atom.elem);
 let picked = [];
@@ -99,6 +121,7 @@ function updateSelection() {
     el("selection").textContent = selectedAtoms.size + " selected";
     el("apply").disabled = el("deselect").disabled = !selectedAtoms.size;
     el("undo").disabled = !edits.length;
+    el("redo").disabled = !redos.length;
     const last = Array.from(selectedAtoms).at(-1);
     el("atom").textContent = last === undefined ? "Click atoms to select or deselect." :
         tagOf(last) + " · " + structure.atoms[last].slice(1).map(x => x.toFixed(4)).join("  ") +
@@ -107,6 +130,7 @@ function updateSelection() {
 }
 
 function inspectAtom(atom) {
+    remember();
     if (!selectedAtoms.delete(atom.index)) selectedAtoms.add(atom.index);
     viewer.removeAllLabels();
     if (el("slab").checked) {
@@ -127,18 +151,21 @@ function rebuild(atoms) {
     viewer.setView(view);
     unitCell();
     measurePair(picked);
-    showQuantities(edits.length ? null : structure.report);
-    el("source").textContent = edits.length ? "EDITED" : structure.source;
+    showQuantities(atoms === originalAtoms ? structure.report : null);
+    el("source").textContent = atoms !== originalAtoms ? "EDITED" : structure.source;
     el("error").hidden = true;
     updateSelection();
 }
 
 function setupEditor() {
     el("selectAll").onclick = () => {
+        if (selectedAtoms.size === structure.atoms.length) return;
+        remember();
         structure.atoms.forEach((_,i) => selectedAtoms.add(i));
         updateSelection();
     };
     el("deselect").onclick = () => {
+        remember();
         selectedAtoms.clear();
         measurePair();
         updateSelection();
@@ -163,12 +190,13 @@ function setupEditor() {
                 showError("No change. Try a nonzero offset or a different rotation center.");
                 return;
             }
-            edits.push(structure.atoms);
-            if (edits.length > 30) edits.shift();
+            remember();
             rebuild(atoms);
         } catch (error) { showError(error.message); }
     };
-    el("undo").onclick = () => { if (edits.length) rebuild(edits.pop()); };
+    el("undo").onclick = () => restore(edits, redos);
+    el("redo").onclick = () => restore(redos, edits);
+    setupDragging();
     el("download").onclick = () => {
         try {
             const {name,text} = exportGeometry(structure);
@@ -183,11 +211,14 @@ function setupEditor() {
 
 function load(text, name, example = false) {
     const next = text.trimStart().startsWith("{") ? readReport(text) : parseStructure(text, name);
+    cancelDrag();
     viewer.spin(false);
     el("spin").checked = false;
     viewer.clear();
     selectedAtoms.clear();
-    edits.length = 0;
+    edits.length = redos.length = 0;
+    originalAtoms = next.atoms;
+    setBoxMode(false);
     structure = next;
     model = viewer.addModel(next.xyz, "xyz");
     viewer.setClickable({}, true, inspectAtom);
@@ -322,4 +353,141 @@ function ensureRenderer() {
         return false;
     });
     return rendererReady;
+}
+
+// Orthographic projection has two perpendicular screen axes. Invert those
+// rows to keep a dragged group at its original depth, even after orbit/zoom.
+function screenAxes() {
+    const [o,...basis] = viewer.modelToScreen([{}, {x:1}, {y:1}, {z:1}]);
+    return ["x","y"].map(key => {
+        const row = basis.map(p => p[key] - o[key]);
+        const scale = row.reduce((n,x) => n + x*x, 0);
+        return row.map(x => x / scale);
+    });
+}
+
+function setBoxMode(active) {
+    el("boxSelect").setAttribute("aria-pressed", String(active));
+    el("scene").classList.toggle("boxMode", active);
+    el("hint").textContent = active ? "Draw a box to select · Shift adds atoms · Esc cancels" :
+        "Shift-drag to select · Drag selected atoms to move · Drag background to orbit";
+}
+
+function endDrag() {
+    const previous = drag;
+    if (drag?.frame) cancelAnimationFrame(drag.frame);
+    drag = null;
+    el("marquee").hidden = true;
+    el("scene").classList.remove("moving");
+    setBoxMode(false);
+    return previous;
+}
+
+function cancelDrag() {
+    if (endDrag()?.move) rebuild(structure.atoms);
+}
+
+function startDrag(event) {
+    if (event.button !== 0 || drag || !structure) return;
+    el("scene").focus({preventScroll:true});
+    const box = event.shiftKey || el("scene").classList.contains("boxMode");
+    if (!box && !selectedAtoms.size) return;
+    const {x,y} = viewer.mouseXY(event.pageX, event.pageY);
+    const atoms = model.selectedAtoms({});
+    const hit = viewer.targetedObjects(x, y, atoms)[0]?.clickable;
+    if (!box && !selectedAtoms.has(hit?.index)) return; // Let 3Dmol orbit or pick.
+    event.preventDefault();
+    event.stopPropagation();
+    viewer.spin(false);
+    el("spin").checked = false;
+    drag = {box, hit, atoms, add:event.shiftKey, x:event.pageX, y:event.pageY};
+}
+
+function previewDrag(event) {
+    if (!drag) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const dx = event.pageX - drag.x, dy = event.pageY - drag.y;
+    if (!drag.active && Math.hypot(dx,dy) < 4) return;
+    drag.active = true;
+    if (drag.box) {
+        const bounds = el("stage").getBoundingClientRect();
+        const rect = el("marquee");
+        rect.hidden = false;
+        Object.assign(rect.style, {
+            left: Math.min(event.pageX,drag.x) - scrollX - bounds.left + "px",
+            top: Math.min(event.pageY,drag.y) - scrollY - bounds.top + "px",
+            width: Math.abs(dx) + "px", height: Math.abs(dy) + "px"
+        });
+        return;
+    }
+    if (!drag.axes) {
+        drag.axes = screenAxes();
+        viewer.removeAllLabels();
+        el("scene").classList.add("moving");
+    }
+    const [right,down] = drag.axes;
+    drag.move = right.map((x,i) => x*dx + down[i]*dy);
+    // Preview in the renderer only. Commit once on release and refresh bonds.
+    for (const i of selectedAtoms) {
+        const [,x,y,z] = structure.atoms[i];
+        Object.assign(drag.atoms[i], {x:x+drag.move[0], y:y+drag.move[1], z:z+drag.move[2]});
+    }
+    if (!drag.frame) drag.frame = requestAnimationFrame(() => {
+        drag.frame = null;
+        display();
+    });
+}
+
+function finishDrag(event) {
+    if (!drag || event.button !== 0) return;
+    previewDrag(event);
+    const d = endDrag();
+    if (!d.active) {
+        if (d.hit) inspectAtom(d.hit);
+        return;
+    }
+    if (d.box) {
+        const selection = new Set(d.add ? selectedAtoms : []);
+        viewer.modelToScreen(d.atoms).forEach(({x,y},i) => {
+            if ((x-d.x)*(x-event.pageX) <= 0 && (y-d.y)*(y-event.pageY) <= 0) selection.add(i);
+        });
+        if (selection.size === selectedAtoms.size && [...selection].every(i => selectedAtoms.has(i))) return;
+        remember();
+        selectedAtoms.clear();
+        selection.forEach(i => selectedAtoms.add(i));
+        measurePair();
+        updateSelection();
+    } else {
+        if (d.move.every(x => x === 0)) return rebuild(structure.atoms);
+        const atoms = transformAtoms(structure.atoms, selectedAtoms, {move:d.move});
+        remember();
+        rebuild(atoms);
+    }
+}
+
+function setupDragging() {
+    el("boxSelect").onclick = () => setBoxMode(!el("scene").classList.contains("boxMode"));
+    el("scene").addEventListener("mousedown", startDrag, true);
+    window.addEventListener("mousemove", previewDrag, true);
+    window.addEventListener("mouseup", finishDrag, true);
+    window.addEventListener("blur", cancelDrag);
+    window.addEventListener("resize", cancelDrag);
+    window.addEventListener("hashchange", cancelDrag);
+    window.addEventListener("wheel", event => {
+        if (drag) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+    }, {capture:true, passive:false});
+    document.addEventListener("keydown", event => {
+        if (el("structure").hidden || event.target.matches("input,select,textarea,[contenteditable]")) return;
+        if (event.key === "Escape") cancelDrag();
+        if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+        const key = event.key.toLowerCase();
+        if (key !== "z" && key !== "y") return;
+        event.preventDefault();
+        if (drag) return cancelDrag();
+        el(key === "y" || event.shiftKey ? "redo" : "undo").click();
+    });
 }
