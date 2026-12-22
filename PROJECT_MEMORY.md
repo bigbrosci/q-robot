@@ -1,4 +1,19 @@
 # Q-Robot Project Memory
+## Browser structure viewer - 2026-12-21
+
+- Added `qr web` and `qr web --path` in bin/q-robot, static web/ assets with
+  bundled 3Dmol.js 3.0.0 and license, ASE-generated examples, tests/test_web.py,
+  docs/web.md and updates to README.md, docs/migration.md and HANDOFF.md.
+- Local Chrome rendered C60 and silicon. A temporary test page exercised styles,
+  cell toggles, the atom callback and PNG decoding. Web and CLI tests passed
+  (55), including ASE comparisons of skewed Direct and Cartesian inputs.
+- Isolated codex/web-viewer branch from origin/main for GitHub publication.
+  All 154 tests in tests/ passed on that branch. Unpublished desktop and
+  licensing commits and the local scientific changes were excluded.
+- Local Community viewer only. No hosting, paid features, remote execution or
+  data uploads. First XYZ frame or element-labeled POSCAR/CONTCAR only.
+  Next run `qr web` and check representative user files in Safari and Firefox.
+
 ## Connected viewer workflow - 2026-12-19
 
 - Structure and Modeling open the active frame in Inputs Prep. → Models.

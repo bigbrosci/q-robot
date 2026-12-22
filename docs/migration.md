@@ -4,6 +4,9 @@ Use the launcher from this checkout. It resolves the selected script relative to
 the repository and runs it in the specified calculation directory. Add only
 `bin/` to PATH for the standard interface.
 
+Use `qr web` for the offline browser viewer. The name web is now reserved.
+For a local folder named web, use `qr ./web` or `qr view web`.
+
 ## Find a command
 
 | Command | Scope |

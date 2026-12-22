@@ -2,6 +2,10 @@
 
 # Q-Robot
 
+Run `qr web` to open the [offline 3D web viewer](docs/web.md) for POSCAR,
+CONTCAR and XYZ files. You can also open [web/index.html](web/index.html)
+from a local checkout in a WebGL browser.
+
 Run `qr` to open the viewer, `qr crystal.cif` to open a file, or
 `qr molecule.xyz -o preview.png` to export a PNG.
 The longer `q-robot` command remains available.
