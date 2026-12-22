@@ -49,7 +49,7 @@
       <button id="plus" aria-label="Zoom in" title="Zoom in">+</button>
       <button id="minus" aria-label="Zoom out" title="Zoom out">−</button>
     </div>
-    <div id="hint">Drag to rotate · Scroll to zoom · Select an atom to inspect</div>
+    <div id="hint">Click atoms to toggle selection · Drag to orbit · Scroll to zoom</div>
     <div id="error" role="alert" hidden></div>
   </section>
   <aside>
@@ -58,6 +58,31 @@
       <div id="formula"></div>
       <div id="elements"></div>
       <div id="lattice"></div>
+    </section>
+    <section id="editor">
+      <div class="heading"><h2 id="selection" role="status">0 selected</h2>
+        <button id="selectAll">All</button><button id="deselect">None</button>
+      </div>
+      <p id="atom" role="status">Click atoms to select them.</p>
+      <form id="editAtoms">
+        <div class="views">
+          <select id="operation" aria-label="Edit operation"><option value="move">Move (Å)</option><option value="rotate">Rotate (°)</option></select>
+          <button type="button" id="undo">Undo</button>
+        </div>
+        <div id="translation" class="views">
+          <label>X<input id="dx" type="number" step="any" required value="0"></label>
+          <label>Y<input id="dy" type="number" step="any" required value="0"></label>
+          <label>Z<input id="dz" type="number" step="any" required value="0"></label>
+        </div>
+        <div id="rotation" hidden>
+          <div class="views">
+            <select id="axis" aria-label="Rotation axis"><option>X</option><option>Y</option><option selected>Z</option></select>
+            <input id="degrees" aria-label="Angle in degrees" type="number" step="any" required value="90">
+          </div>
+          <select id="pivot" aria-label="Rotation center"><option>Selection center</option><option>Coordinate origin</option></select>
+        </div>
+        <div class="views"><button id="apply">Apply</button><button id="download" type="button" disabled>Save structure</button></div>
+      </form>
     </section>
     <section id="slabSection" hidden>
       <label><input type="checkbox" id="slab">Slab mode · periodic a, b</label>
@@ -76,10 +101,6 @@
       <label><input type="checkbox" id="spin">Auto-rotate</label>
       <label id="fixedRow" hidden><input type="checkbox" id="fixed"><span id="fixedLabel"></span></label>
       <label id="cellRow" hidden><input type="checkbox" id="cell" checked>Unit cell</label>
-    </section>
-    <section>
-      <h2>Atom inspector</h2>
-      <p id="atom" role="status">Select an atom to see its Cartesian coordinates.</p>
     </section>
     <section>
       <label for="example">Explore an example</label>

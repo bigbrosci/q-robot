@@ -92,3 +92,33 @@ def test_guest_window(monkeypatch):
         runpy.run_path(str(ROOT / "bin/q-robot"), run_name="__main__")
     assert done.value.code == 0
     assert calls[0][1:] == ["--guest", "--new-window", (ROOT / "web/index.html").as_uri()]
+
+
+@pytest.mark.skipif(not NODE, reason="JavaScript checks require Node")
+def test_edit_and_export_geometry():
+    source = """skew
+2
+2 0 0
+1 3 0
+0 1 4
+Pt C O
+1 1 1
+Selective dynamics
+Direct
+0 0 0 F F F
+0.25 0 0 T F T
+0.75 0 0 T T T
+"""
+    result = subprocess.run([NODE, "-e", """
+        const parse = require("./web/structure.js");
+        const frame = parse(require("fs").readFileSync(0, "utf8"), "POSCAR");
+        const selection = new Set([1,2]);
+        frame.atoms = parse.transformAtoms(frame.atoms, selection, {move:[0,0,1.5]});
+        frame.atoms = parse.transformAtoms(frame.atoms, selection, {axis:2, degrees:90});
+        console.log(parse.exportGeometry(frame).text);
+    """], input=source, text=True, cwd=ROOT, capture_output=True, check=True)
+    saved = read(StringIO(result.stdout), format="vasp")
+    assert saved.get_chemical_symbols() == ["Pt", "C", "O"]
+    np.testing.assert_allclose(saved.positions, [[0, 0, 0], [2, -1, 1.5], [2, 1, 1.5]])
+    np.testing.assert_allclose(saved.cell.array, read(StringIO(source), format="vasp").cell.array)
+    assert json.loads(parse(result.stdout, "POSCAR").stdout)["flags"] == ["FFF", "TFT", "TTT"]

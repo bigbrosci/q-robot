@@ -4,7 +4,9 @@ const el = id => document.getElementById(id);
 const colors = {C:"#72caca", O:"#fc605c", H:"#ffffff", N:"#498aff", Si:"#eabb88", S:"#ffcd48",
     Pt:"#c7d1e3", Pd:"#afc5de", Ru:"#abbfcd", Au:"#ffc84c", Fe:"#ff8653", Cl:"#6adc78", P:"#ffa536", Cu:"#ee976f", Ti:"#bca3ff"};
 const color = symbol => colors[symbol] || "#9ab7d9";
-const paint = atom => el("fixed").checked && structure.flags[atom.index] === "FFF"
+const selectedAtoms = new Set();
+const edits = [];
+const paint = atom => selectedAtoms.has(atom.index) ? "#ff4fc3" : el("fixed").checked && structure.flags[atom.index] === "FFF"
     ? "#507090" : color(atom.elem);
 let picked = [];
 const tagOf = index => structure.atoms[index][0] + " " + (index+1);
@@ -93,15 +95,90 @@ function unitCell() {
     viewer.render();
 }
 
+function updateSelection() {
+    el("selection").textContent = selectedAtoms.size + " selected";
+    el("apply").disabled = el("deselect").disabled = !selectedAtoms.size;
+    el("undo").disabled = !edits.length;
+    const last = Array.from(selectedAtoms).at(-1);
+    el("atom").textContent = last === undefined ? "Click atoms to select or deselect." :
+        tagOf(last) + " · " + structure.atoms[last].slice(1).map(x => x.toFixed(4)).join("  ") +
+        " Å" + (structure.flags[last] ? " · " + structure.flags[last] : "");
+    display();
+}
+
 function inspectAtom(atom) {
+    if (!selectedAtoms.delete(atom.index)) selectedAtoms.add(atom.index);
     viewer.removeAllLabels();
-    const tag = atom.elem + " · " + (atom.index + 1);
     if (el("slab").checked) {
         measurePair(picked.length === 1 && picked[0] !== atom.index ? [picked[0], atom.index] : [atom.index]);
-    } else viewer.addLabel(tag, {position:atom, fontSize:13, backgroundColor:"#005c66", inFront:true});
-    el("atom").textContent = tag + "\n" + [atom.x, atom.y, atom.z].map(x => x.toFixed(4)).join("   ") + " Å";
-    if (structure.flags.length) el("atom").textContent += "\nSelective dynamics  " + structure.flags[atom.index];
-    viewer.render();
+    } else if (selectedAtoms.has(atom.index)) {
+        viewer.addLabel(tagOf(atom.index), {position:atom, fontSize:13, backgroundColor:"#005c66", inFront:true});
+    }
+    updateSelection();
+}
+
+function rebuild(atoms) {
+    const view = viewer.getView();
+    viewer.clear();
+    structure.atoms = atoms;
+    structure.xyz = xyzFrame(structure);
+    model = viewer.addModel(structure.xyz, "xyz");
+    viewer.setClickable({}, true, inspectAtom);
+    viewer.setView(view);
+    unitCell();
+    measurePair(picked);
+    showQuantities(edits.length ? null : structure.report);
+    el("source").textContent = edits.length ? "EDITED" : structure.source;
+    el("error").hidden = true;
+    updateSelection();
+}
+
+function setupEditor() {
+    el("selectAll").onclick = () => {
+        structure.atoms.forEach((_,i) => selectedAtoms.add(i));
+        updateSelection();
+    };
+    el("deselect").onclick = () => {
+        selectedAtoms.clear();
+        measurePair();
+        updateSelection();
+    };
+    el("operation").onchange = () => {
+        const rotate = el("operation").value === "rotate";
+        el("translation").hidden = rotate;
+        el("rotation").hidden = !rotate;
+        for (const id of ["dx","dy","dz"]) el(id).disabled = rotate;
+        el("degrees").disabled = !rotate;
+    };
+    el("operation").onchange();
+    el("editAtoms").onsubmit = event => {
+        event.preventDefault();
+        try {
+            const atoms = transformAtoms(structure.atoms, selectedAtoms, {
+                move: el("operation").value === "move" ? ["dx","dy","dz"].map(id => el(id).valueAsNumber) : null,
+                axis: el("axis").selectedIndex, degrees: el("degrees").valueAsNumber,
+                origin: el("pivot").selectedIndex === 1
+            });
+            if (!atoms.some((row,i) => row.some((x,k) => x !== structure.atoms[i][k]))) {
+                showError("No change. Try a nonzero offset or a different rotation center.");
+                return;
+            }
+            edits.push(structure.atoms);
+            if (edits.length > 30) edits.shift();
+            rebuild(atoms);
+        } catch (error) { showError(error.message); }
+    };
+    el("undo").onclick = () => { if (edits.length) rebuild(edits.pop()); };
+    el("download").onclick = () => {
+        try {
+            const {name,text} = exportGeometry(structure);
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(new Blob([text], {type:"text/plain"}));
+            link.download = name;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+        } catch (error) { showError(error.message); }
+    };
 }
 
 function load(text, name, example = false) {
@@ -109,6 +186,8 @@ function load(text, name, example = false) {
     viewer.spin(false);
     el("spin").checked = false;
     viewer.clear();
+    selectedAtoms.clear();
+    edits.length = 0;
     structure = next;
     model = viewer.addModel(next.xyz, "xyz");
     viewer.setClickable({}, true, inspectAtom);
@@ -131,7 +210,7 @@ function load(text, name, example = false) {
     el("lattice").textContent = next.cell
         ? "a, b, c  ·  " + next.cell.map(v => Math.hypot(...v).toFixed(3)).join(", ") + " Å" : "";
     el("name").textContent = name;
-    el("source").textContent = example ? "EXAMPLE" : "LOCAL FILE";
+    el("source").textContent = next.source = example ? "EXAMPLE" : "LOCAL FILE";
     el("example").value = example ? name : "";
     el("count").textContent = next.atoms.length + (next.atoms.length === 1 ? " atom" : " atoms");
     el("formula").textContent = [...next.counts].map(([symbol, n]) =>
@@ -144,9 +223,8 @@ function load(text, name, example = false) {
         item.append(dot, symbol + "  " + n);
         el("elements").append(item);
     }
-    el("atom").textContent = "Select an atom to see its Cartesian coordinates.";
     viewer.setView([0,0,0,0,0,0,0,1]);
-    display();
+    updateSelection();
     unitCell();
     if (demo) {
         viewer.rotate(-20, "z");
@@ -160,7 +238,7 @@ function load(text, name, example = false) {
     viewer.render();
     home = viewer.getView();
     el("error").hidden = true;
-    el("save").disabled = false;
+    el("download").disabled = el("save").disabled = false;
 }
 
 let request = 0;
@@ -181,6 +259,7 @@ function startRenderer() {
     const engine = window.$3Dmol || window["3Dmol"];
     viewer = engine.createViewer(el("scene"), {backgroundColor:"#102234", antialias:true});
     viewer.setProjection("orthographic");
+    setupEditor();
     for (const name of Object.keys(samples)) el("example").add(new Option(name, name));
     el("example").onchange = event => {
         request++;
@@ -193,7 +272,6 @@ function startRenderer() {
     };
     el("clear").onclick = () => {
         measurePair();
-        el("atom").textContent = "Select an atom to see its Cartesian coordinates.";
         viewer.render();
     };
     el("topView").onclick = () => slabView(false);

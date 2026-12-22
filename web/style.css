@@ -128,3 +128,13 @@ body.drag #workspace {outline:4px solid #64dfd1;outline-offset:-5px}
  .filters {flex-wrap:wrap}
  .filters select {width:100%}
 }
+
+#editor .heading h2 {flex:1}
+#editor button {padding:6px 10px;white-space:nowrap}
+#editor .views {display:flex;gap:8px;margin-top:10px}
+#editor .views select {margin:0;flex:2;min-width:0}
+#editor label {flex:1;min-width:0;margin:0;gap:4px}
+#editor input {width:100%;min-width:0;height:36px;padding:4px;border:1px solid #d7e0e7;border-radius:7px;font:inherit;color:inherit}
+#editor #degrees {flex:3}
+#download {background:#007e80;color:white;border-color:transparent}
+#download:hover {background:#006365}

@@ -1,5 +1,16 @@
 # Q-Robot Project Memory
 
+## Web structure editing - 2026-12-22
+
+- Updated web/index.html, style.css, viewer.js and structure.js for toggle
+  selection, Cartesian moves, axis rotations, undo and geometry downloads.
+  See docs/web.md for controls and export limits.
+- All 11 tests in tests/test_web.py passed including a skew POSCAR round trip
+  checked with ASE. Ran tests/web_navigation.js in temporary headless Chrome
+  with simulated canvas clicks on the default slab and XYZ, edits, undo and
+  inspection of the download blob. No native save dialog or Safari test.
+- Next check with `qr web` in Safari and reopen a saved structure.
+
 ## One-command installation - 2026-12-22
 
 - Added install/install.sh, ignored /.qrobot/, updated README.md,

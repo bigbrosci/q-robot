@@ -26,6 +26,27 @@ coordinates in Å. The reset button restores the initial view. PNG saves the
 rendered scene with any visible atom label. The title and sidebar stay out
 of the exported image.
 
+## Edit and save a structure
+
+Click atoms to add or remove them from the pink selection. Use **All** or
+**None** to select or clear the whole structure. Dragging changes only the view.
+
+- **Move** adds Cartesian X, Y and Z offsets in Å to the selected atoms.
+- **Rotate** uses a Cartesian axis and a signed angle in degrees. The pivot
+  is the arithmetic center of the selected coordinates or the coordinate
+  origin. Choose the origin to rotate a single atom. Coordinates are not
+  wrapped across periodic boundaries.
+- **Apply** updates the geometry. **Undo** reverses up to 30 edits. Fixed
+  atoms can be edited manually and retain their selective dynamics flags.
+  Original DFT results are hidden while the geometry is modified.
+- **Save structure** downloads a new geometry file. POSCAR and CONTCAR
+  inputs produce a Cartesian POSCAR.vasp with the original species groups,
+  atom order, cell and flags. XYZ inputs produce structure.xyz with the
+  lattice when present. Only the displayed frame and geometry are saved.
+  Velocities, extra XYZ columns and calculation results are omitted.
+
+Save before reloading the page or opening another file.
+
 ## Catalyst surfaces
 
 The initial example shows CO on Pt(111). Slab mode includes top and side

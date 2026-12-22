@@ -24,7 +24,7 @@ function parseStructure(text, filename = "") {
     const atoms = [];
     const flags = [];
     const counts = new Map();
-    let cell = null;
+    let cell = null, groups = null;
     function add(symbol, xyz) {
         check(elements.has(symbol), "Expected element symbols such as Si or Fe.");
         check(xyz.every(Number.isFinite), "Invalid atomic position.");
@@ -61,6 +61,7 @@ function parseStructure(text, filename = "") {
         check(symbols.length === sizes.length && sizes.every(n => Number.isInteger(n) && n >= 0),
             "Use a POSCAR with element symbols and matching counts.");
         count(sizes.reduce((sum, n) => sum + n, 0));
+        groups = {symbols, sizes};
         const selective = /^s/i.test(fields(7)[0]);
         let row = selective ? 8 : 7;
         const mode = fields(row++)[0];
@@ -81,8 +82,58 @@ function parseStructure(text, filename = "") {
             }
         });
     }
+    return {atoms, cell, counts, flags, groups, xyz: xyzFrame({atoms, cell})};
+}
+
+function xyzFrame({atoms, cell}) {
     const comment = cell ? 'Lattice="' + cell.flat().join(" ") + '"' : "Q-Robot";
-    return {atoms, cell, counts, flags, xyz: [atoms.length, comment, ...atoms.map(a => a.join(" "))].join("\n")};
+    return [atoms.length, comment, ...atoms.map(a => a.join(" "))].join("\n");
+}
+
+function exportGeometry(frame) {
+    const {atoms, cell, flags, groups} = frame;
+    if (!groups && !flags.length) return {name:"structure.xyz", text:xyzFrame(frame) + "\n"};
+    if (!cell) throw new Error("A cell is required to save selective dynamics.");
+    // For reports without POSCAR headers, preserve contiguous runs and atom order.
+    const symbols = [], sizes = [];
+    for (const [symbol] of atoms) {
+        if (symbols.at(-1) !== symbol) {
+            symbols.push(symbol);
+            sizes.push(0);
+        }
+        sizes[sizes.length - 1]++;
+    }
+    const lines = ["Q-Robot", "1.0", ...cell.map(row => row.join(" ")),
+        (groups?.symbols || symbols).join(" "), (groups?.sizes || sizes).join(" ")];
+    if (flags.length) lines.push("Selective dynamics");
+    lines.push("Cartesian");
+    atoms.forEach((atom, i) => lines.push([...atom.slice(1), ...(flags[i] || "")].join(" ")));
+    return {name:"POSCAR.vasp", text:lines.join("\n") + "\n"};
+}
+
+function transformAtoms(atoms, selected, {move, axis, degrees, origin}) {
+    if (!selected.size) throw new Error("Choose atoms first.");
+    const center = [0,0,0];
+    if (!move && !origin) {
+        for (const i of selected) {
+            for (let k = 0; k < 3; k++) center[k] += atoms[i][k+1] / selected.size;
+        }
+    }
+    const angle = degrees * Math.PI / 180;
+    const u = (axis + 1) % 3, v = (axis + 2) % 3;
+    return atoms.map((atom, i) => {
+        if (!selected.has(i)) return atom;
+        const xyz = atom.slice(1);
+        if (move) {
+            for (let k = 0; k < 3; k++) xyz[k] += move[k];
+        } else {
+            const a = xyz[u] - center[u], b = xyz[v] - center[v];
+            xyz[u] = center[u] + a * Math.cos(angle) - b * Math.sin(angle);
+            xyz[v] = center[v] + a * Math.sin(angle) + b * Math.cos(angle);
+        }
+        if (!xyz.every(Number.isFinite)) throw new Error("Enter finite coordinates or angles.");
+        return [atom[0], ...xyz];
+    });
 }
 
 if (typeof module !== "undefined") module.exports = parseStructure;
@@ -109,3 +160,4 @@ function readReport(text) {
     return model;
 }
 if (typeof module !== "undefined") module.exports.readReport = readReport;
+if (typeof module !== "undefined") Object.assign(module.exports, {exportGeometry, transformAtoms});
