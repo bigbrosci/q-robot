@@ -38,3 +38,6 @@ PSCTR
 .qrobot-pilot-client/
 issuer.key
 licenses.sqlite3*
+
+# Checkout-local Q-Robot environments and launchers
+/.qrobot/

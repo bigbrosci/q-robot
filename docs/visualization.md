@@ -195,6 +195,10 @@ the [pilot setup](licensing.md) or contact Support.
 
 ## Installation
 
+Use `bash install/install.sh` from the Q-Robot root on macOS or Ubuntu
+24.04+. See [installation](../install/INSTALL.md) for prerequisites.
+The commands below describe alternative manual setups.
+
 The launcher uses the absolute executable path in `QROBOT_VIEWER_PYTHON`,
 then `viewer/.venv-macos/bin/python3` if present, then the launcher's Python.
 The viewer runs in a separate process. Other commands need no viewer dependencies.

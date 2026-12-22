@@ -34,7 +34,17 @@ research extensions and four compatibility names are available on request.
 
 ## Start here
 
-From the checkout, use Python 3.10 or newer. Discovery and previews need only
+On **macOS** or **Ubuntu 24.04+**, run this from the repository root.
+
+```bash
+bash install/install.sh
+```
+
+Open a new terminal and run `qr` for the desktop, `qr web` for the browser,
+or `qr list` for the command catalog. See [prerequisites and options](install/INSTALL.md)
+for Homebrew, Intel Macs and manual setup.
+
+For manual use from the checkout, use Python 3.10 or newer. Discovery and previews need only
 the standard library. See [installation](install/INSTALL.md) for the scientific
 environment and optional direct script access.
 

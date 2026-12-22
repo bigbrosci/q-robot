@@ -1,5 +1,19 @@
 # Q-Robot Project Memory
 
+## One-command installation - 2026-12-22
+
+- Added install/install.sh, ignored /.qrobot/, updated README.md,
+  install/INSTALL.md, docs/visualization.md and HANDOFF.md. Added
+  tests/test_installer.py and the install-ubuntu job in .github/workflows/tests.yml.
+- Tested a temporary checkout with spaces on Apple Silicon using existing
+  Homebrew system packages, --skip-deps and a Python 3.12 override. Verified
+  native import, science probes, both launchers outside the checkout, two
+  repeat builds and one PATH entry in a temporary Zsh configuration. Isolated
+  SWIG writes after observing a tracked cODP.py change in the first trial.
+- Four installer tests passed including simulated Ubuntu and Intel Mac
+  plans. No live Intel Mac or clean brew installation tested locally.
+  Next run bash install/install.sh --dry-run on each target system.
+
 ## Community web navigation - 2026-12-21
 
 - Added desktop Community sidebar order, Welcome, offline catalogs, support

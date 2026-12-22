@@ -11,6 +11,21 @@ permissions:
   contents: read
 
 jobs:
+  install-ubuntu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Install from source and verify both commands outside the checkout
+      run: |
+        bash install/install.sh --no-shell
+        git diff --exit-code
+        export PATH="$PWD/.qrobot/bin:$PATH"
+        cd "$RUNNER_TEMP"
+        qr --version
+        q-robot list --json > actions.json
+        test -f "$(qr web --path)"
+
   pytest:
     runs-on: ubuntu-latest
     steps:

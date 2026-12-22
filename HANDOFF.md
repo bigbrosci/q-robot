@@ -1,5 +1,9 @@
 # Q-Robot Handoff
 
+On macOS or Ubuntu 24.04+, run `bash install/install.sh` in the checkout
+and reopen the terminal. See [installation](install/INSTALL.md). Rebuild
+on each device. Do not transfer .qrobot environments between machines.
+
 Use `qr dft CONTCAR --slab` or desktop Structure → Measure for surface geometry.
 See [catalysis](docs/catalysis.md) before importing HDF5 or transferring JSON
 between devices. Install py4vasp-core in the scientific interpreter for HDF5.
