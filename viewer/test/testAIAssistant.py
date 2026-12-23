@@ -38,6 +38,27 @@ class Folder(unittest.TestCase):
 
 
 class ToolTests(Folder):
+    def test_claude_strict_limit_preserves_tools_and_prioritizes_writes(self):
+        from dataclasses import replace
+        from unittest.mock import Mock
+        provider = AnthropicProvider(AISettings())
+        box = ToolBox(self.folder, interface=object())
+        read = box.tools['read_vasp_file']
+        write = box.tools['set_incar_tag']
+        for count in (19, 20, 21, 32):
+            with self.subTest(count=count):
+                tools = [replace(read, name='read_%s' % i) for i in range(count-1)] + [write]
+                catalog = Mock()
+                catalog.definitions.return_value = tools
+                specs = provider._tools(catalog)
+                self.assertEqual([s['name'] for s in specs], [t.name for t in tools])
+                self.assertEqual(sum(s.get('strict', False) for s in specs), min(count, 20))
+                self.assertTrue(specs[-1]['strict'])
+                self.assertEqual([s['input_schema'] for s in specs], [t.input_schema for t in tools])
+        strict = {s['name'] for s in provider._tools(box) if s.get('strict')}
+        self.assertIn('open_interface_function', strict)
+        self.assertTrue(all(t.name in strict for t in box.definitions() if t.changes_files))
+
     def test_read_list_and_limits(self):
         box = ToolBox(self.folder)
         text, error = box.call('read_vasp_file', {'name': 'INCAR'}, self.confirm_yes)
@@ -359,7 +380,10 @@ class AnthropicTests(Folder):
         self.assertNotIn('fallbacks', body)
         self.assertEqual((body['model'], body['output_config'], body['cache_control']),
                          ('claude-haiku-5-5', {'effort': 'medium'}, {'type': 'ephemeral'}))
-        self.assertTrue(all(t['strict'] for t in body['tools']))
+        for _, payload in requests:
+            self.assertEqual(len(payload['tools']), len(assistant.toolbox.definitions()))
+            self.assertEqual(sum(t.get('strict', False) for t in payload['tools']),
+                             min(20, len(payload['tools'])))
         self.assertNotIn('thinking', body)  # adaptive by default
         second = requests[1][1]['messages']
         self.assertEqual([m['role'] for m in second], ['user', 'assistant', 'user'])

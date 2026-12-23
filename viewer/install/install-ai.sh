@@ -29,7 +29,15 @@ import anthropic
 print("anthropic %s: OK" % anthropic.__version__)'
 cat <<'MSG'
 
-Cloud assistant ready. Restart p4vasp, then in the AI assistant choose "Cloud: Claude".
-Sign in once with `ant auth login` (recommended) or set ANTHROPIC_API_KEY,
-or put the key in ~/.p4vasp/anthropic_api_key (chmod 600). p4vasp never shows the key.
+The Claude Python SDK is ready. If you already use ANTHROPIC_API_KEY
+or ~/.p4vasp/anthropic_api_key (chmod 600), you can skip CLI sign-in.
+
+For browser sign-in, install the separate Anthropic CLI once.
+On macOS with Homebrew, run in Terminal:
+  brew install anthropics/tap/ant
+For other systems see https://platform.claude.com/docs/en/manage-claude/authentication
+Then run in Terminal:
+  ant auth login
+
+Restart Q-Robot and choose "Cloud: Claude" in AI Assistant.
 MSG

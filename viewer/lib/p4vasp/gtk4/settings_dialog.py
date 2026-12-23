@@ -897,7 +897,7 @@ class AiPage(Adw.PreferencesPage):
         elif saved_api_key():
             lines.append(tr('Key: from %s.') % key_path())
         else:
-            lines.append(tr('Sign in once with `ant auth login` in a terminal (recommended), or set ANTHROPIC_API_KEY, or put the key in %s (readable only by you). Q-Robot never shows the key.') % key_path())
+            lines.append(tr('For browser sign-in, install the Anthropic CLI separately (macOS: brew install anthropics/tap/ant), then run ant auth login in Terminal. Alternatively, set ANTHROPIC_API_KEY or put the key in %s (readable only by you). Q-Robot never shows the key.') % key_path())
         self.key_info.set_text('\n'.join(lines))
         from p4vasp.ai.settings import key_env, keys_path, openai_key
         from p4vasp.gtk4.ai_panel import load_settings

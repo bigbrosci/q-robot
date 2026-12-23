@@ -60,6 +60,7 @@ FALLBACK_MODELS = {'claude-fable-5-2', 'claude-fable-5-1', 'claude-opus-5-5', 'c
 
 class AnthropicProvider:
     name = 'anthropic'
+    MAX_STRICT_TOOLS = 20
     FALLBACK_BETA = 'server-side-fallback-2026-07-01'
 
     def _fallback(self):
@@ -92,8 +93,18 @@ class AnthropicProvider:
         return self._client
 
     def _tools(self, toolbox):
-        return [{'name': t.name, 'description': t.description, 'input_schema': t.input_schema,
-                 'strict': True} for t in toolbox.definitions()]
+        # Claude limits strict schemas per request. Prioritize writes while
+        # keeping the full catalog in its original order for prompt caching.
+        tools = list(toolbox.definitions())
+        priority = sorted(tools, key=lambda t: (not t.changes_files, t.name != 'open_interface_function'))
+        strict = {t.name for t in priority[:self.MAX_STRICT_TOOLS]}
+        result = []
+        for t in tools:
+            spec = {'name': t.name, 'description': t.description, 'input_schema': t.input_schema}
+            if t.name in strict:
+                spec['strict'] = True
+            result.append(spec)
+        return result
 
     def ask(self, text, toolbox, confirm):
         from p4vasp.ai.worker_client import WorkerError

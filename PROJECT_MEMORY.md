@@ -1,5 +1,16 @@
 # Q-Robot Project Memory
 
+## Claude requests and sign-in - 2026-12-22
+
+- User reported 32 strict tools rejected with HTTP 400. Local desktop
+  catalog had 31. Capped strict schemas at 20 in viewer/lib/p4vasp/ai/providers.py,
+  prioritizing writes and retaining all definitions. Updated viewer/test/testAIAssistant.py.
+- Clarified separate ant CLI setup in viewer/install/install-ai.sh and
+  viewer/lib/p4vasp/gtk4/settings_dialog.py. No ant on this PATH.
+- All 18 assistant tests passed with a temporary SDK and mock endpoints,
+  including 19/20/21/32 tool catalogs. No live API call, sign-in or
+  credential change. Next restart Q-Robot and retry the question.
+
 ## Web mouse editing and history - 2026-12-22
 
 - Updated web/index.html, style.css, viewer.js, navigation.js and docs/web.md.
