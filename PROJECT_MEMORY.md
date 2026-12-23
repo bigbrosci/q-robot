@@ -1,5 +1,21 @@
 # Q-Robot Project Memory
 
+## Local calculation summaries and web comparison - 2026-12-22
+
+- Added brain/summary.py and actions/analysis/summary.py, registered qr summary
+  in actions/registry.py and bin/q-robot, rebuilt web/library.js. Updated
+  README, actions docs, docs/{agents,migration,web}.md and HANDOFF.md.
+- Added web/batch.js and updated web/{index.html,style.css,viewer.js}
+  for summary comparison, force arrows and undoable selective dynamics.
+- 70 tests passed across tests/test_{summary,cli,web,job_inspection}.py.
+  Synthetic partial output caught a premature NSW diagnostic. Limit hints
+  now require a finish marker. Isolated headless Chrome passed
+  tests/web_navigation.js including sorting, filtering, row opening,
+  force invalidation and constraint export/undo.
+- No live VASP or scheduler validation. Spectra are header metadata.
+  Next compare qr summary runs --children --json against reviewed
+  archived calculations. Desktop comparison and charge overlays remain open.
+
 ## Claude requests and sign-in - 2026-12-22
 
 - User reported 32 strict tools rejected with HTTP 400. Local desktop

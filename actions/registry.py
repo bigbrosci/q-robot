@@ -157,6 +157,7 @@ PYTHON = {
     "hseband": ("", "Extract HSE band energies."),
     "hsekpoints": ("", "Write HSE KPOINTS."),
     "in": ("[TASK ...]", "Generate INCAR via the compatibility entrypoint."),
+    "summary": ("[DIR ...] [--children] [--json] [--structures]", "Summarize VASP output, convergence evidence and diagnostics for one or more directories."),
     "job_status": ("[DIR] [--user USER] [--skip-slurm]", "Inspect queue and output evidence without writing tracking files."),
     "job_path": ("JOB_ID", "Look up a Slurm working directory."),
     "kp": ("[NX NY NZ]", "Generate KPOINTS."),
@@ -245,6 +246,7 @@ _IO = {
     "hseband": (_BANDS, ["EIGENVAL-HSE", "band-ei.dat"], [*_ASE, "pymatgen (optional)"]),
     "hsekpoints": (["KPOINTS_band", "IBZKPT"], ["KPOINTS", "k_add"], _ASE),
     "in": (["POSCAR for structure-dependent tasks"], ["INCAR"], ["ase for structure tasks"]),
+    "summary": (["calculation directories"], ["stdout"], []),
     "job_status": (["calculation directory", "OUTCAR and vasp.log if present"], ["stdout"], ["squeue unless --skip-slurm"]),
     "job_path": (["Slurm job ID"], ["stdout", "job record cache"], ["squeue for live queries"]),
     "kp": (["optional POSCAR or existing KPOINTS"], ["KPOINTS or stdout"], _ASE),
@@ -327,7 +329,7 @@ FUNCTIONS = {
         "get_incar hsekpoints kp mlab_merge ncore pbekpoints pp update_incar xml2mlab xps in"
     ).split(),
     "analysis": (
-        "bm dcenter dft dos_extract get_abc get_bader get_bandgap get_dis_AB get_mag get_mag_ase "
+        "bm dcenter dft summary dos_extract get_abc get_bader get_bandgap get_dis_AB get_mag get_mag_ase "
         "get_mass_center get_z hseband linear_fit md pbeband ring_count vtotav bader.sh "
         "get_mag.sh get_ts.sh liste.sh get_top_sites"
     ).split(),

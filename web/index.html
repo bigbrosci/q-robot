@@ -11,6 +11,7 @@
 <script defer src="samples.js"></script>
 <script defer src="structure.js"></script>
 <script defer src="surface.js"></script>
+<script defer src="batch.js"></script>
 <script defer src="viewer.js"></script>
 <script defer src="navigation.js"></script>
 </head>
@@ -65,11 +66,15 @@
       <div id="elements"></div>
       <div id="lattice"></div>
     </section>
+    <button id="batchOpen">Compare calculations</button>
     <section id="editor">
       <div class="heading"><h2 id="selection" role="status">0 selected</h2>
         <button id="selectAll">All</button><button id="deselect">None</button>
       </div>
       <p id="atom" role="status">Click atoms to select them.</p>
+      <div id="constraints" class="views" hidden>
+        <button id="freeze">Fix selected</button><button id="release">Free selected</button>
+      </div>
       <form id="editAtoms">
         <div class="views">
           <select id="operation" aria-label="Edit operation"><option value="move">Move (Å)</option><option value="rotate">Rotate (°)</option></select>
@@ -98,7 +103,8 @@
         <p id="pair" role="status"></p>
       </div>
     </section>
-    <section id="results" hidden><h2>DFT results</h2><p id="quantities"></p></section>
+    <section id="results" hidden><h2>DFT results</h2><p id="quantities"></p>
+      <label id="arrowsRow" hidden><input type="checkbox" id="arrows">Force arrows · relative scale</label></section>
     <section>
       <h2>Display</h2>
       <label for="style">Representation</label>
@@ -116,5 +122,13 @@
   </aside>
 </main>
 </div>
+<dialog id="batch">
+  <div class="heading"><h2>Compare calculations</h2><button id="batchFile">Open report</button><button id="batchClose">Close</button></div>
+  <p>Open a local report with Open file, or drop it into the viewer. Include --structures to open geometries.</p>
+  <pre>qr summary runs --children --structures --json &gt; runs.json</pre>
+  <p id="batchNote" role="status"></p>
+  <input type="search" id="batchFilter" placeholder="Filter by folder, status or diagnostic" aria-label="Filter calculations">
+  <div class="batchTable"><table><thead id="batchHead"></thead><tbody id="batchRows"></tbody></table></div>
+</dialog>
 </body>
 </html>

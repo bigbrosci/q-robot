@@ -22,6 +22,37 @@ original path and file hash separately. A report contains only the basename.
 Avoid loading grids or all bands into a prompt. Never treat a geometry
 measurement as convergence evidence.
 
+## Calculation summaries
+
+```bash
+qr summary run_dir --json
+qr --read-only --json summary run_a run_b
+qr summary runs --children --structures --json > runs.json
+```
+
+The first and third forms emit a `qrobot.summary.v1` object with a `runs`
+array. The second wraps it under `data`. Check the exit code and each
+row separately. An empty directory scan returns an empty array. Children
+are immediate nonhidden directories, excluding symlinks. Scheduler state
+is always unchecked. No result authorizes resubmission.
+
+- `missing` means no OUTCAR. `error` means a folder or file access problem.
+  `incomplete` means no final timing marker. A job may still be active.
+- `converged` requires final timing, iteration and electronic evidence,
+  plus an accuracy marker for recognized relaxations. `limit_reached`
+  means a recorded NELM or relaxation NSW limit without the corresponding
+  convergence marker. Other completed outputs are `unconfirmed`.
+- Parameters come from the first 4,000 OUTCAR lines. Results use the last
+  20,000 lines and diagnostics also check 200 trailing vasp.log lines.
+  Inspect warnings and diagnostics even for converged rows. Missing data
+  are null. Steps are last observed indices. Energies are separate
+  `sigma0_eV` and `toten_eV` values. `max_force_eV_A` includes fixed atoms.
+- EIGENVAL and [DOSCAR](https://vasp.at/wiki/index.php/DOSCAR) fields
+  describe headers only. No band gap or spectral completeness is inferred.
+- Reports contain absolute paths. Optional structures include raw CONTCAR
+  or fallback POSCAR text up to 1 MiB each. Check provenance before sharing
+  or comparing results, particularly for copied or restarted calculations.
+
 ## Job inspection
 
 ```bash

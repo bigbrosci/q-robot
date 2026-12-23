@@ -12,6 +12,10 @@ Open Welcome with `qr web`, then select Structure. Try `qr web --guest` for a Ch
 complete `web/` folder including vendor files and open index.html. See
 [Q-Robot Web](docs/web.md) for format limits and checks.
 
+Compare local calculations with `qr summary runs --children`. Add `--json`
+for the [report format](docs/agents.md#calculation-summaries) and `--structures` to
+include geometries for the offline web viewer.
+
 Use `qr --read-only --json job_status DIR` for job inspection. Offline,
 append `--skip-slurm` and treat queue activity as unknown. See the
 [report format](docs/agents.md#job-inspection) and [review](docs/job-brain-review.md).

@@ -6,10 +6,10 @@ const colors = {C:"#72caca", O:"#fc605c", H:"#ffffff", N:"#498aff", Si:"#eabb88"
 const color = symbol => colors[symbol] || "#9ab7d9";
 const selectedAtoms = new Set();
 const edits = [], redos = [];
-let originalAtoms, drag;
+let originalAtoms, originalFlags, drag;
 
 function snapshot() {
-    return {atoms:structure.atoms, selection:[...selectedAtoms], pair:picked.slice()};
+    return {atoms:structure.atoms, flags:structure.flags, selection:[...selectedAtoms], pair:picked.slice()};
 }
 
 function remember() {
@@ -25,6 +25,7 @@ function restore(from, to) {
     selectedAtoms.clear();
     state.selection.forEach(i => selectedAtoms.add(i));
     picked = state.pair;
+    structure.flags = state.flags;
     rebuild(state.atoms);
 }
 
@@ -72,6 +73,23 @@ function slabView(side) {
     } catch (error) { showError(error.message); }
 }
 
+let arrowShapes = [];
+function drawForces() {
+    for (const shape of arrowShapes) viewer.removeShape(shape);
+    arrowShapes = [];
+    if (!el("arrowsRow").hidden && el("arrows").checked) {
+        const forces = structure.report.quantities.force.forces;
+        const max = Math.max(...forces.map(f => Math.hypot(...f)));
+        forces.forEach(([a,b,c],i) => {
+            if (!max || !Math.hypot(a,b,c)) return;
+            const [,x,y,z] = structure.atoms[i];
+            arrowShapes.push(viewer.addArrow({start:{x,y,z},
+                end:{x:x+2*a/max,y:y+2*b/max,z:z+2*c/max},radius:0.055,color:"#ffb329"}));
+        });
+    }
+    viewer.render();
+}
+
 function showQuantities(report) {
     const lines = [];
     if (report?.constraint_warning) lines.push(report.constraint_warning);
@@ -79,15 +97,18 @@ function showQuantities(report) {
         const last = Array.isArray(raw) ? raw.at(-1) : raw;
         if (Number.isFinite(last)) lines.push(key + "  " + last.toFixed(6) + (/TOTEN|energy|enthalpy/i.test(key) ? " eV" : ""));
     }
+    el("arrowsRow").hidden = true;
     const forces = report?.quantities?.force?.forces;
     if (Array.isArray(forces) && forces.length === structure.atoms.length &&
         forces.every(f => Array.isArray(f) && f.length === 3 && f.every(Number.isFinite))) {
+        el("arrowsRow").hidden = false;
         lines.push("Max |F|, all atoms  " + Math.max(...forces.map(f => Math.hypot(...f))).toFixed(4) + " eV/Å");
     }
     const others = Object.keys(report?.quantities || {}).filter(k => k !== "energy" && k !== "force");
     if (others.length) lines.push("Also in JSON  " + others.join(", "));
     el("results").hidden = !lines.length;
     el("quantities").textContent = lines.join("\n");
+    drawForces();
 }
 let viewer, model, structure, home;
 
@@ -118,6 +139,11 @@ function unitCell() {
 }
 
 function updateSelection() {
+    el("constraints").hidden = !structure.cell;
+    el("freeze").disabled = el("release").disabled = !selectedAtoms.size;
+    const frozen = structure.flags.filter(f => f === "FFF").length;
+    el("fixedRow").hidden = !frozen;
+    el("fixedLabel").textContent = "Dim " + frozen + " fixed atoms";
     el("selection").textContent = selectedAtoms.size + " selected";
     el("apply").disabled = el("deselect").disabled = !selectedAtoms.size;
     el("undo").disabled = !edits.length;
@@ -143,6 +169,7 @@ function inspectAtom(atom) {
 
 function rebuild(atoms) {
     const view = viewer.getView();
+    arrowShapes = [];
     viewer.clear();
     structure.atoms = atoms;
     structure.xyz = xyzFrame(structure);
@@ -152,12 +179,25 @@ function rebuild(atoms) {
     unitCell();
     measurePair(picked);
     showQuantities(atoms === originalAtoms ? structure.report : null);
-    el("source").textContent = atoms !== originalAtoms ? "EDITED" : structure.source;
+    el("source").textContent = atoms !== originalAtoms || structure.flags !== originalFlags ? "EDITED" : structure.source;
     el("error").hidden = true;
     updateSelection();
 }
 
+function setConstraints(flags) {
+    if (!structure.cell || !selectedAtoms.size) return;
+    const next = structure.atoms.map((_,i) => selectedAtoms.has(i) ? flags : structure.flags[i] || "TTT");
+    if (next.every((f,i) => f === (structure.flags[i] || "TTT"))) return;
+    remember();
+    structure.flags = next;
+    if (flags === "FFF") el("fixed").checked = true;
+    rebuild(structure.atoms);
+}
+
 function setupEditor() {
+    el("arrows").onchange = drawForces;
+    el("freeze").onclick = () => setConstraints("FFF");
+    el("release").onclick = () => setConstraints("TTT");
     el("selectAll").onclick = () => {
         if (selectedAtoms.size === structure.atoms.length) return;
         remember();
@@ -214,10 +254,13 @@ function load(text, name, example = false) {
     cancelDrag();
     viewer.spin(false);
     el("spin").checked = false;
+    arrowShapes = [];
     viewer.clear();
     selectedAtoms.clear();
     edits.length = redos.length = 0;
     originalAtoms = next.atoms;
+    originalFlags = next.flags;
+    el("arrows").checked = false;
     setBoxMode(false);
     structure = next;
     model = viewer.addModel(next.xyz, "xyz");
@@ -226,10 +269,7 @@ function load(text, name, example = false) {
     el("cell").checked = true;
     const demo = example && name === "CO on Pt(111)";
     if (demo) el("cell").checked = false;
-    const frozen = next.flags.filter(f => f === "FFF").length;
-    el("fixedRow").hidden = !frozen;
-    el("fixedLabel").textContent = "Dim " + frozen + " fixed atoms";
-    el("fixed").checked = Boolean(frozen);
+    el("fixed").checked = next.flags.includes("FFF");
     el("slabSection").hidden = !next.cell;
     el("slab").checked = Boolean(next.cell && (demo || next.report?.surface));
     el("slabDetails").hidden = !el("slab").checked;
@@ -278,8 +318,11 @@ async function readFile(file) {
     const id = ++request;
     try {
         if (file.size > 8 * 1024 * 1024) throw new Error("Open a file smaller than 8 MB.");
-        if (!await ensureRenderer()) return;
         const text = await file.text();
+        if (id !== request) return;
+        const runs = batchReport(text);
+        if (runs) return showBatch(runs);
+        if (!await ensureRenderer()) return;
         if (id === request) load(text, file.name);
     } catch (error) {
         if (id === request) showError(error.message);
@@ -423,6 +466,8 @@ function previewDrag(event) {
     }
     if (!drag.axes) {
         drag.axes = screenAxes();
+        for (const shape of arrowShapes) viewer.removeShape(shape);
+        arrowShapes = [];
         viewer.removeAllLabels();
         el("scene").classList.add("moving");
     }

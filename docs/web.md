@@ -57,6 +57,24 @@ Click atoms to add or remove them from the pink selection. Use **All** or
 
 Save before reloading the page or opening another file.
 
+## Compare calculations
+
+```bash
+qr summary runs --children --json --structures > runs.json
+```
+
+Open runs.json in Structure or drop it on the viewer (8 MiB limit).
+Click column headers to sort, filter by folder or diagnostic, and click
+a linked directory to open its embedded geometry. **Compare calculations**
+reopens the table. Save current edits before switching. Omit `--structures`
+for a smaller table without geometry links. See [summary limits](agents.md#calculation-summaries).
+
+For a cell, **Fix selected** and **Free selected** set FFF and TTT.
+Undo restores previous partial constraints. Save structure exports a POSCAR
+when constraints are present. For `qr dft vaspout.h5 --quantity force`
+JSON, enable **Force arrows** in DFT results. The longest arrow spans 2 Å
+for display and all others scale proportionally. Geometry edits hide forces.
+
 ## Catalyst surfaces
 
 The initial example shows CO on Pt(111). Slab mode includes top and side

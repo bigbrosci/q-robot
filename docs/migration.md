@@ -10,11 +10,13 @@ For a local folder named web, use `qr ./web` or `qr view web`.
 The new read-only action `qr dft FILE` returns JSON. Use `qr view ./dft`
 to open a directory named dft. The older commands remain available.
 
+Use `qr summary DIR --json` to inspect local results. Open a folder named summary with `qr ./summary`.
+
 ## Find a command
 
 | Command | Scope |
 | --- | --- |
-| `q-robot list` | 74 primary actions |
+| `q-robot list` | 75 primary actions |
 | `q-robot list --group structure` | Structure creation and editing |
 | `q-robot list --group inputs` | VASP inputs and training data |
 | `q-robot list --group analysis` | Calculation outputs, geometry, bands and DOS |
@@ -23,7 +25,7 @@ to open a directory named dft. The older commands remain available.
 | `q-robot list --group jobs` | Job status, automation and file operations |
 | `q-robot list --group extensions` | Four specialized research tools |
 | `q-robot list --group compatibility` | Four older names |
-| `q-robot list --all --json` | All 82 names, with group and relative script path |
+| `q-robot list --all --json` | All 83 names, with group and relative script path |
 
 All Python and Bash entry points live in six [functional folders](../actions/README.md).
 The old `actions_py/` and `actions_bash/` directories have been removed.

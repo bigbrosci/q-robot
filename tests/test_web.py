@@ -20,7 +20,7 @@ def test_web_launcher(tmp_path):
     page = Path(result.stdout.strip())
     assert page == ROOT / "web/index.html" and page.is_file()
     assert "connect-src 'none'" in page.read_text()
-    for asset in ("vendor/3Dmol-min.js", "samples.js", "viewer.js", "structure.js", "style.css", "robot.svg"):
+    for asset in ("vendor/3Dmol-min.js", "batch.js", "samples.js", "viewer.js", "structure.js", "style.css", "robot.svg"):
         assert (page.parent / asset).is_file()
 
 

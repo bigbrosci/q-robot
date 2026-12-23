@@ -120,6 +120,38 @@
         check(structure.atoms[1] === before[1] && structure.atoms[0] !== before[0], "Single drag");
         document.activeElement.dispatchEvent(new KeyboardEvent("keydown",{key:"z",ctrlKey:true,bubbles:true}));
         check(structure.atoms === before, "Keyboard focus after drag");
+        const report = {schema:"qrobot.structure.v1", atoms:[["C",0,0,0],["O",1,0,0]],
+            cell:[[4,0,0],[0,4,0],[0,0,4]], quantities:{force:{forces:[[0,0,1],[0,0,0]]}}};
+        load(JSON.stringify(report),"forces.json");
+        el("arrows").click();
+        check(arrowShapes.length === 1, "Force overlay");
+        clickAtom(1);
+        el("freeze").click();
+        check(structure.flags.join() === "TTT,FFF", "Fix selected");
+        const fixedFile = exportGeometry(structure);
+        check(parseStructure(fixedFile.text, fixedFile.name).flags[1] === "FFF", "Save flags");
+        el("release").click();
+        check(structure.flags[1] === "TTT", "Free selected");
+        el("undo").click();
+        check(structure.flags[1] === "FFF", "Undo constraints");
+        el("operation").value = "move";
+        el("operation").onchange();
+        el("dx").value = "0.2";
+        el("apply").click();
+        check(!arrowShapes.length && el("results").hidden, "Clear stale forces");
+        const rows = [{directory:"runA", status:"incomplete", warnings:[], diagnostics:[], sigma0_eV:-3},
+            {directory:"runB", status:"converged", warnings:[], diagnostics:[], sigma0_eV:-10,
+             structure:{name:fixedFile.name,text:fixedFile.text}}];
+        await readFile(new File([JSON.stringify({schema:"qrobot.summary.v1",runs:rows})],"runs.json"));
+        check(el("batch").open && el("batchRows").children.length === 2, "Summary table");
+        el("batchHead").querySelectorAll("button")[2].click();
+        check(el("batchRows").firstChild.firstChild.textContent === "runB", "Numeric sort");
+        el("batchFilter").value = "converged";
+        el("batchFilter").dispatchEvent(new Event("input"));
+        check(el("batchRows").children.length === 1, "Filter status");
+        el("batchRows").querySelector("button").click();
+        await Promise.resolve();
+        check(!el("batch").open && structure.flags[1] === "FFF", "Open row");
         document.title = "CHECK: OK";
     } catch (e) {
         document.title = "CHECK: " + e.message;

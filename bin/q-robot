@@ -195,7 +195,7 @@ def main():
             candidate = prefix / ("python.exe" if os.name == "nt" else "bin/python")
             if candidate.is_file():
                 argv[0] = str(candidate)
-    if opts.json and name == "job_status" and "--json" not in opts.args:
+    if opts.json and name in {"job_status", "summary"} and "--json" not in opts.args:
         argv.append("--json")
     if opts.json and name == "wf_plot" and "--no-show" not in opts.args:
         argv.append("--no-show")
@@ -235,7 +235,7 @@ def main():
     if opts.json:
         response = dict(action=name, returncode=code, stdout=result.stdout.decode(errors="replace"),
                         stderr=result.stderr.decode(errors="replace"))
-        if name == "job_status" and code == 0 and not {"-h", "--help"}.intersection(opts.args):
+        if name in {"job_status", "summary"} and code == 0 and not {"-h", "--help"}.intersection(opts.args):
             response["data"] = json.loads(response["stdout"])
         print(json.dumps(response))
     return code
