@@ -12,11 +12,13 @@ to open a directory named dft. The older commands remain available.
 
 Use `qr summary DIR --json` to inspect local results. Open a folder named summary with `qr ./summary`.
 
+The new `qr wulff` command creates a cluster. Use `qr ./wulff` for a directory named wulff.
+
 ## Find a command
 
 | Command | Scope |
 | --- | --- |
-| `q-robot list` | 75 primary actions |
+| `q-robot list` | 76 primary actions |
 | `q-robot list --group structure` | Structure creation and editing |
 | `q-robot list --group inputs` | VASP inputs and training data |
 | `q-robot list --group analysis` | Calculation outputs, geometry, bands and DOS |
@@ -25,7 +27,7 @@ Use `qr summary DIR --json` to inspect local results. Open a folder named summar
 | `q-robot list --group jobs` | Job status, automation and file operations |
 | `q-robot list --group extensions` | Four specialized research tools |
 | `q-robot list --group compatibility` | Four older names |
-| `q-robot list --all --json` | All 83 names, with group and relative script path |
+| `q-robot list --all --json` | All 84 names, with group and relative script path |
 
 All Python and Bash entry points live in six [functional folders](../actions/README.md).
 The old `actions_py/` and `actions_bash/` directories have been removed.

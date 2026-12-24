@@ -2,6 +2,9 @@
 
 Use `qr dft POSCAR --pair 0 1` for slab geometry or `qr dft vaspout.h5 --quantity energy` for a [portable report](../docs/catalysis.md).
 
+Build a nanoparticle with `qr wulff Cu --atoms 300` or desktop
+[Modeling → Wulff Construction](../docs/wulff.md).
+
 Compare local calculations with `qr summary runs --children`. Add `--json`
 for the [report format](../docs/agents.md#calculation-summaries) and `--structures` to
 include geometries for the offline web viewer.

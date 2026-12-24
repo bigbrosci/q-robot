@@ -1,7 +1,7 @@
 # Q-Robot actions
 
 Python and Bash commands live together by purpose. Use `qr list --all` to
-see all 83 commands and `qr show NAME` to check arguments, effects and
+see all 84 commands and `qr show NAME` to check arguments, effects and
 the implementation path before running a command.
 
 | Folder | Python | Bash | Purpose |
@@ -27,7 +27,7 @@ qr show get_top_sites
 qr --dry-run get_abc
 ```
 
-The six regular groups list 75 core commands. The four research tools
+The six regular groups list 76 core commands. The four research tools
 and four compatibility commands retain their own discovery filters even
 though each file now lives with related tools. For example, `plot_neb`
 is listed under compatibility and lives beside `plot_dft` in visualization.

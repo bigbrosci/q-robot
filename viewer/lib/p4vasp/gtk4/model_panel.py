@@ -21,7 +21,7 @@ from p4vasp.element_data import NUMBERS, SYMBOLS
 from p4vasp.gtk4.layout import periodic_table
 
 PAGES = (('atom', tr('monatomic').capitalize()), ('molecule', tr('Molecule')), ('bulk', tr('Bulk')), ('surface', tr('surface').capitalize()),
-         ('adsorption', tr('adsorption').capitalize()), ('neb', 'NEB'))
+         ('adsorption', tr('adsorption').capitalize()), ('neb', 'NEB'), ('wulff', tr('Wulff Construction')))
 LIBRARY_STATUS = {'Ready': tr('Ready'), 'Confirm charge / multiplicity': tr('Please check the charge and multiplicity')}
 
 
@@ -772,6 +772,9 @@ class ModelPanel(Gtk.Box):
         from p4vasp.gtk4.neb_page import NebPage
         self.neb_page = NebPage(window)
         self.stack.add_named(self.neb_page, 'neb')
+        from p4vasp.gtk4.wulff_page import WulffPage
+        self.wulff_page = WulffPage(window)
+        self.stack.add_named(self.wulff_page, 'wulff')
         switcher = Gtk.Grid(column_spacing=4, row_spacing=4, column_homogeneous=True, margin_top=8,
                             margin_start=12, margin_end=12)
         self.buttons = {}
@@ -780,13 +783,13 @@ class ModelPanel(Gtk.Box):
             button = Gtk.ToggleButton(label=label, group=group)
             group = group or button
             button.connect('toggled', lambda b, n=name: b.get_active() and self.stack.set_visible_child_name(n))
-            switcher.attach(button, index % 3, index//3, 1, 1)
+            switcher.attach(button, index % 3, index//3, 3 if name == 'wulff' else 1, 1)
             self.buttons[name] = button
         self.append(switcher)
         self.append(self.stack)
         self.show('atom')
         window.connect('unrealize', lambda *_: [page.shutdown() for page in (self.molecule_page, self.bulk_page,
-                                                                             self.surface_page, self.neb_page)])  # stop workers
+                                                                             self.surface_page, self.neb_page, self.wulff_page)])  # stop workers
 
     def show(self, name):
         self.buttons[name].set_active(True)
@@ -800,6 +803,7 @@ class ModelPanel(Gtk.Box):
         search.add(tr('monatomic').capitalize(), tr('Modeling'), lambda: go('atom'), 'single atom isolated element periodic 孤立原子 周期表 元素')
         search.add(tr('Molecule / SMILES'), tr('Modeling'), lambda: go('molecule'), 'molecule gas phase smiles xyz rdkit 气相 分子库')
         search.add(tr('Generate calculation folder (single atom / molecule)'), tr('Modeling'), lambda: go('atom'), 'incar kpoints poscar inputs 输入')
+        search.add(tr('Wulff Construction'), tr('Modeling'), lambda: go('wulff'), 'nanoparticle cluster facets 团簇')
         search.add(tr('Bulk (ASE crystals)'), tr('Modeling'), lambda: go('bulk'), 'bulk crystal ase fcc bcc hcp 晶体 体相')
         search.add(tr('Materials Project import'), tr('Modeling'), lambda: go('bulk'), 'materials project mp import 导入 数据库')
         search.add(tr('Surface (cut a slab)'), tr('Modeling'), lambda: go('surface'), 'surface slab cleave miller hkl layers vacuum 表面 真空 切面 切表面')

@@ -12,6 +12,9 @@ Open Welcome with `qr web`, then select Structure. Try `qr web --guest` for a Ch
 complete `web/` folder including vendor files and open index.html. See
 [Q-Robot Web](docs/web.md) for format limits and checks.
 
+Build a nanoparticle with `qr wulff Cu --atoms 300` or desktop
+[Modeling → Wulff Construction](docs/wulff.md).
+
 Compare local calculations with `qr summary runs --children`. Add `--json`
 for the [report format](docs/agents.md#calculation-summaries) and `--structures` to
 include geometries for the offline web viewer.

@@ -1,5 +1,21 @@
 # Q-Robot Project Memory
 
+## Wulff Construction - 2026-12-23
+
+- Added brain/wulff.py, viewer/data/wulff.json, actions/structure/wulff.py,
+  desktop gtk4/wulff_page.py and model_panel.py integration. Updated
+  bin/q-robot, registry, web catalog, README, handoff and docs/wulff.md.
+- Verified 154 Tran DFT energies against surfaces.json and its alternate
+  units. Cu and Mo use 12 families, ten other metals use 13. The ASE
+  high-index BCC layer probe failed, so the ASE factories use analytic
+  cubic interlayer distances. tests/test_wulff.py compares all 12 cuts
+  with independent bulk-site enumeration at 300 atoms.
+- Initial CLI/web/Wulff tests passed (78). After expanding presets all 20
+  Wulff tests passed. Tested actual GTK worker with a mock window and
+  temporary folder writes for Pt279, Cu321 and 2 nm Fe339. No live DFT
+  or packed Windows verification. Next validate a selected geometry
+  against relaxed catalyst structures. See docs/wulff.md for limitations.
+
 ## Local calculation summaries and web comparison - 2026-12-22
 
 - Added brain/summary.py and actions/analysis/summary.py, registered qr summary

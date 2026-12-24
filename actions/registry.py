@@ -149,6 +149,7 @@ PYTHON = {
     "get_incar": ("--list | --defaults | TASK ...", "List tasks or generate INCAR. No arguments launch the GUI."),
     "get_mag_ase": ("[-f OUTCAR] [-i INDEX]", "Read magnetization at an ionic step with ASE (0-based atom indices)."),
     "get_mass_center": ("[POSCAR]", "Calculate the center of mass and dipole settings."),
+    "wulff": ("ELEMENT (--atoms N | --diameter NM) [--vacuum ANGSTROM] [-o FILE]", "Build the nearest complete ASE Wulff cluster in a new POSCAR."),
     "get_metal_bulk": ("METAL fcc|bcc|hcp --a A [--c C]", "Write a metal bulk structure to POSCAR."),
     "get_slab": ("METAL", "Write a metal slab to POSCAR."),
     "get_species_entropy": ("[--temperature K]", "Calculate species thermochemistry."),
@@ -238,6 +239,7 @@ _IO = {
     "get_incar": (["POSCAR for structure-dependent tasks"], ["INCAR or task list or GUI"], ["ase for structure tasks", "flask for GUI"]),
     "get_mag_ase": (["OUTCAR"], ["Magnetization.txt or --output FILE"], _ASE),
     "get_mass_center": (["POSCAR or structure file", "optional --incar FILE"], ["stdout", "optional updated INCAR"], _ASE),
+    "wulff": ([], ["POSCAR or --output FILE"], _ASE),
     "get_metal_bulk": ([], ["POSCAR or --output FILE"], _ASE),
     "get_slab": (["CONTCAR"], ["POSCAR"], _ASE),
     "get_species_entropy": (["OUTCAR", "freq/OUTCAR"], ["stdout"], _ASE),
@@ -321,7 +323,7 @@ CONFIRM = {"autocheck.sh", "bk.sh", "bader.sh", "rmall.sh", "save_calculations.s
 FUNCTIONS = {
     "structure": (
         "bottom cart2dire cell_convert center_atoms contcar2mol cssm delete_atoms dire2cart "
-        "expand fix_atoms frequency_correction get_dimer get_metal_bulk get_slab mol2poscar "
+        "expand fix_atoms frequency_correction get_dimer get_metal_bulk wulff get_slab mol2poscar "
         "move_atoms reformat rotate sort_atoms swap_atoms switch_atoms switch_layers "
         "translate xyz2mol xyz2poscar wrap_atoms get_gas_N2 model_sim"
     ).split(),

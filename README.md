@@ -13,6 +13,9 @@ This preview changes desktop navigation only. The existing command-line
 tools, previously published source and their licenses remain available.
 Check the product version with `qr --version`.
 
+Build a nanoparticle with `qr wulff Cu --atoms 300` or desktop
+[Modeling → Wulff Construction](docs/wulff.md).
+
 Compare local calculations with `qr summary runs --children`. Add `--json`
 for the [report format](docs/agents.md#calculation-summaries) and `--structures` to
 include geometries for the offline web viewer.
@@ -33,7 +36,7 @@ The viewer also reads POSCAR, CONTCAR and other structure formats.
 See [viewer setup and GPL license](docs/visualization.md).
 
 VASP tools for preparing structures and inputs, reading calculation outputs,
-and managing jobs. The launcher lists 75 core actions in six groups. Four
+and managing jobs. The launcher lists 76 core actions in six groups. Four
 research extensions and four compatibility names are available on request.
 
 ## Start here

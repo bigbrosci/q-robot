@@ -99,7 +99,7 @@ def test_no_restart_without_outputs(tmp_path):
 
 def test_visibility_and_replacements(tmp_path):
     core = cli(tmp_path, "list", "--json")
-    assert len(core) == 75
+    assert len(core) == 76
     assert {e["group"] for e in core} == {
         "structure", "inputs", "analysis", "jobs", "thermochemistry", "visualization"}
     extra = cli(tmp_path, "list", "--json", "--group", "extensions")

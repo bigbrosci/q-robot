@@ -185,7 +185,7 @@ def main():
         return fail(f"Invalid working directory: {opts.cwd}")
     script = ROOT / info["script"]
     argv = ["bash" if script.suffix == ".sh" else sys.executable, str(script), *opts.args]
-    if name == "dft":
+    if name in {"dft", "wulff"}:
         # Honor the scientific environment even if the launcher uses system Python.
         import importlib.util
         if os.environ.get("QROBOT_SCIENCE_PYTHON"):
