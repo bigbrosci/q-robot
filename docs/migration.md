@@ -4,6 +4,19 @@ Use the launcher from this checkout. It resolves the selected script relative to
 the repository and runs it in the specified calculation directory. Add only
 `bin/` to PATH for the standard interface.
 
+## POTCAR settings
+
+`qr pp` and Inputs Prep use the saved Q-Robot library first, followed by
+`QROBOT_POTCAR_DIR`, `QROB_POTCAR_DIR`, `~/.q-robot/potcars`, then
+`~/.qrob/potcars`, before older viewer discovery. A broken explicit path
+should be corrected with `qr pp --library PATH`. Old books-based CLI
+installations remain a last fallback for writing. Configure a library
+to use the [shared defaults](../actions/USAGE.md#qr-pp).
+
+Until the first save, the desktop and CLI can read the previous
+`~/.p4vasp/resources/potcar.json`. New saves use
+`~/.q-robot/resources/potcar.json` and leave other applications' settings alone.
+
 Use `qr web` for the offline browser viewer. Use `qr web --guest` for a Chrome guest window. The name web is now reserved.
 For a local folder named web, use `qr ./web` or `qr view web`.
 

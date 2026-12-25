@@ -41,3 +41,6 @@ licenses.sqlite3*
 
 # Checkout-local Q-Robot environments and launchers
 /.qrobot/
+
+# Local licensed potential archives
+potcars.tar.gz

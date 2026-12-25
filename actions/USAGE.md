@@ -71,9 +71,34 @@ get_potcars.py Fe_pv O
   Missing potentials or invalid input leave an existing POTCAR unchanged.
 
 With the script outside PATH, use `python3 /path/to/get_potcars.py` followed by
-the same arguments. Python compatibility does not imply the entire QRob
-repository supports those versions. The repository-integrated alternative is
-pp.py with brain/potcar.py and its own library discovery rules.
+the same arguments. The standalone script has its own compatibility requirements.
+
+## qr pp
+
+Use a personal library with one folder per potential, such as `Cu/POTCAR`
+and `Cu_pv/POTCAR`. The desktop Inputs Prep page and CLI share choices
+per library in `~/.q-robot/resources/potcar.json`. Reopen the desktop
+after changing preferences externally. See [cluster setup](../install/INSTALL.md).
+
+```bash
+qr pp --library /path/to/potcars
+qr pp --list Cu             # * marks the active folder
+qr pp --default Cu O_h      # exact installed folder names
+qr pp --defaults            # overrides alongside VASP Wiki recommendations
+qr pp --default Cu_pv       # restore the recommended Cu choice
+```
+
+The commands above leave calculation files untouched. Use
+`qr --read-only pp --list Cu` or `qr --read-only pp --defaults` for inspection.
+The recommendations come from the bundled [VASP Wiki](https://vasp.at/wiki/Recommended_pseudopotentials)
+table. Check the installed folders before selecting a variant.
+
+In a calculation directory, `qr pp` (also `pp.py`) reads POSCAR, falling
+back to 00/POSCAR for NEB. It preserves species order and repeated entries.
+For ambiguous old POSCAR titles give the order explicitly, e.g. `qr pp Cu O`.
+An explicit variant like `qr pp Cu_pv O` overrides the Cu preference for
+that invocation. With a configured library the command validates all datasets
+before replacing POTCAR atomically. Back up any existing output you need.
 
 ## sort_atoms.py
 

@@ -50,6 +50,10 @@ def visualize(command, args):
         return 1
 
 
+def action_name(value):
+    return value[:-3] if value.endswith(".py") else value
+
+
 def main():
     if sys.argv[1:] == ["--version"]:
         from runpy import run_path
@@ -92,7 +96,7 @@ def main():
     args = sys.argv[1:]
     # Resolve explicit action names before looking for viewer/export flags.
     # Reuse the run parser so confirmation, JSON and script arguments stay identical.
-    if args and (args[0].removesuffix(".py") in ACTION_REGISTRY or
+    if args and (action_name(args[0]) in ACTION_REGISTRY or
                  args[0].partition("=")[0] in {"--cwd", "--dry-run", "--confirm", "--read-only", "--json"}):
         args = ["run", *args]
     if args and args[0] == "render":
@@ -165,7 +169,7 @@ def main():
                 print(f'{info["name"]:22} {info["description"]}')
         return 0
 
-    name = opts.action.removesuffix(".py")
+    name = action_name(opts.action)
     info = records.get(name)
     if not info:
         return fail(f"Unknown action {opts.action!r}. Try q-robot list.")
@@ -199,6 +203,9 @@ def main():
         argv.append("--json")
     if opts.json and name == "wf_plot" and "--no-show" not in opts.args:
         argv.append("--no-show")
+    if name == "pp" and (opts.args == ["--defaults"] or
+                         (len(opts.args) == 2 and opts.args[0] == "--list" and opts.args[1].isalpha())):
+        info = dict(info, effects=["read"])
     if opts.dry_run:
         import shlex
         plan = {"action": name, "cwd": str(opts.cwd.resolve()), "argv": argv,

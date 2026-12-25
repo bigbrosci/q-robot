@@ -1,5 +1,29 @@
 # Install Q-Robot
 
+## Clusters with Python 3
+
+Run from this checkout and keep it in place for the command links.
+The POTCAR command uses only Python's standard library and Q-Robot code.
+
+```bash
+bash install/install_cluster.sh
+export PATH="$HOME/.local/bin:$PATH"
+qr pp --library /path/to/potcars
+qr --read-only pp --list Cu
+```
+
+Existing commands are preserved. If a name is taken, use this checkout's
+`bin/qr` or `bin/pp.py` by absolute path. Skip the library setting if
+the [lookup order](../docs/migration.md#potcar-settings) already finds it.
+
+For a fresh installation you can instead run
+`bash install/install_cluster.sh --archive /path/to/potcars.tar.gz`.
+Without that option the installer checks `QROBOT_POTCAR_ARCHIVE` then
+`cluster/files/potcars.tar.gz` in the checkout. Supply your own licensed
+archive privately. None is distributed. The installer imports only
+`NAME/POTCAR` datasets into a new `~/.q-robot/potcars` directory and
+keeps configured or existing libraries intact.
+
 ## macOS and Ubuntu
 
 - **macOS** requires Homebrew and the Xcode Command Line Tools. Install the

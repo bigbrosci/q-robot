@@ -170,7 +170,7 @@ with TemporaryDirectory(prefix="qrobot-build-", dir=viewer.parent / ".qrobot") a
     extension.replace(viewer / "lib" / extension.name)
 PYTHON
 
-# Only expose these two wrappers on PATH, leaving the user's Python untouched.
+# Expose launchers without changing the user's Python.
 launcher="$prefix/bin/q-robot"
 {
     printf '%s\n' '#!/usr/bin/env bash'
@@ -181,6 +181,7 @@ launcher="$prefix/bin/q-robot"
 chmod +x "$launcher.new"
 mv -f "$launcher.new" "$launcher"
 ln -sfn q-robot "$prefix/bin/qr"
+ln -sfn "$root/actions/inputs/pp.py" "$prefix/bin/pp.py"
 "$prefix/bin/qr" --version
 "$launcher" list --json >/dev/null
 "$prefix/bin/qr" web --path

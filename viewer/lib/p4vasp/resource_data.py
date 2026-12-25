@@ -171,12 +171,15 @@ def validate(key, text):
 
 class ResourceStore:
     def __init__(self, root=None, backups=None, user_root=None):
+        self.default_profile = root is None and user_root is None
         self.root = Path(root or p4vasp.p4vasp_home)/'data'
         self.user_root = (Path(user_root) if user_root is not None else
                           Path.home()/'.p4vasp/resources' if root is None else None)
         self.backups = Path(backups) if backups is not None else Path.home()/'.p4vasp/backups'
 
     def path(self, key):
+        if key == 'potcar' and self.default_profile:
+            return Path.home()/'.q-robot/resources/potcar.json'
         if self.user_root is not None and key in PERSONAL:
             return self.user_root/(key+'.json')
         return self.root/FILES[key]
@@ -184,6 +187,9 @@ class ResourceStore:
     def _effective(self, key):
         data = json.loads((self.root/FILES[key]).read_text(encoding='utf-8'))
         path = self.path(key)
+        if key == 'potcar' and self.default_profile and not path.exists():
+            # Read existing desktop choices until the first Q-Robot save.
+            path = self.user_root/'potcar.json'
         if path.exists():
             overlay = json.loads(path.read_text(encoding='utf-8'))
             if overlay.get('version') != 1:
@@ -228,6 +234,8 @@ class ResourceStore:
         if original != expected:
             raise ValueError('File changed outside this editor. Reload and review before saving.')
         folder = self.backups/key
+        if key == 'potcar' and self.default_profile:
+            folder = Path.home()/'.q-robot/backups/potcar'
         folder.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(prefix=datetime.now().strftime('%Y%m%d-%H%M%S-'),
                                          suffix='.bak', dir=folder, delete=False) as backup:

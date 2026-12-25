@@ -1,5 +1,9 @@
 # Q-Robot Handoff
 
+For cluster POTCAR setup use [install_cluster.sh](install/INSTALL.md#clusters-with-python-3).
+Check each machine with `qr --read-only pp --list Cu`. Keep licensed libraries
+and personal settings outside Git.
+
 On macOS or Ubuntu 24.04+, run `bash install/install.sh` in the checkout
 and reopen the terminal. See [installation](install/INSTALL.md). Rebuild
 on each device. Do not transfer .qrobot environments between machines.

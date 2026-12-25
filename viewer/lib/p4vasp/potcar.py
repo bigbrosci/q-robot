@@ -77,6 +77,12 @@ def library_label(folder):
 
 def choose_library(config, requested=None, root=None):
     value = requested or config['library']
+    if not value and root is None:
+        value = os.environ.get('QROBOT_POTCAR_DIR') or os.environ.get('QROB_POTCAR_DIR')
+        if not value:
+            for folder in (Path.home()/'.q-robot/potcars', Path.home()/'.qrob/potcars'):
+                if folder.is_dir() and potentials(folder):
+                    return folder.resolve()
     if value:
         direct = Path(value).expanduser()
         base = Path(root) if root is not None else library_root()
@@ -116,7 +122,16 @@ def save_preferences(store, library, choices=None, remember=True, expected=None)
     for symbol, name in (choices or {}).items():
         check_name(name, symbol)
         if name not in available: raise ValueError('Potential not found: '+name)
-        config['preferences'].setdefault(library, {})[symbol] = name
+        entries = config['preferences'].setdefault(library, {})
+        if name == config['recommendation']['standard'].get(symbol):
+            entries.pop(symbol, None)
+            if preferred(config, library, symbol) != name:
+                # An older library alias can still carry an override.
+                entries[symbol] = name
+        else:
+            entries[symbol] = name
+        if not entries:
+            config['preferences'].pop(library, None)
     return store.save('potcar', json.dumps(config, ensure_ascii=False, indent=2)+'\n', original)
 
 
@@ -133,7 +148,7 @@ def poscar_text_species(text):
     names = lines[5].split('!')[0].split()
     counts = lines[6].split('!')[0].split()
     if not names or all(re.fullmatch(r'\d+', s) for s in names):
-        raise ValueError('POSCAR has no explicit species line. Specify elements: p4v potcar Cu O')
+        raise ValueError('POSCAR has no explicit species line. Specify elements: qr pp Cu O')
     for name in names: check_name(name)
     if len(counts) != len(names) or any(not re.fullmatch(r'\d+', n) for n in counts) or not any(int(n) for n in counts):
         raise ValueError('POSCAR species/count lines do not match.')

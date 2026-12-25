@@ -85,6 +85,14 @@ qr --cwd "$work" get_abc
 The first command after directory creation writes POSCAR. The next writes
 POSCAR_direct beside it. The last prints lattice dimensions, area and volume.
 
+## POTCAR preparation
+
+Set `qr pp --library /path/to/potcars` once per machine. Inspect choices
+with `qr pp --list Cu`, then run `qr pp` in a calculation directory to
+write POTCAR in POSCAR order. [Personal defaults](actions/USAGE.md#qr-pp)
+also apply to Inputs Prep. [Cluster installation](install/INSTALL.md)
+requires no desktop environment for this command.
+
 ## Agent and batch usage
 
 The [agent guide](docs/agents.md) covers the JSON fields, exit codes, and a

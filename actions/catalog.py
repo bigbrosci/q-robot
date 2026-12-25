@@ -12,7 +12,9 @@ def catalog():
         info = dict(record)
         info.update(name=name, script=str(record["script"].relative_to(ROOT)),
                     requires_confirm=name in CONFIRM)
-        args = record["usage"].removeprefix(f"python {name}.py").strip()
+        prefix = f"python {name}.py"
+        usage = record["usage"]
+        args = (usage[len(prefix):] if usage.startswith(prefix) else usage).strip()
         prefix = "qr " + ("--confirm " if name in CONFIRM else "")
         info["usage"] = (prefix + name + " " + args).rstrip()
         commands[name] = info

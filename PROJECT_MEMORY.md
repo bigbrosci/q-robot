@@ -1,5 +1,19 @@
 # Q-Robot Project Memory
 
+## Shared POTCAR choices - 2026-12-25
+
+- Updated actions/inputs/pp.py, bin launchers, catalog/registry, web library
+  and viewer POTCAR resources/settings. CLI and Inputs Prep share per-library
+  defaults under ~/.q-robot. Existing QROB_POTCAR_DIR remains usable.
+- Added install/install_cluster.sh, install/cluster_potcars.py, desktop pp.py
+  link, archive ignore rule, tests/test_pp.py and setup, usage and handoff docs.
+  Only user-supplied local archives are supported. No licensed data included.
+- 67 tests passed across test_pp, test_cli, test_web and test_installer.
+  17 desktop POTCAR/resource tests passed under Python 3.9 -S. Rechecked
+  all five pp cases after tightening argument parsing. Synthetic data only.
+- Next on each target machine run `qr --read-only pp --list Cu`.
+  No live cluster, real PAW library or interactive desktop validation here.
+
 ## Wulff Construction - 2026-12-23
 
 - Added brain/wulff.py, viewer/data/wulff.json, actions/structure/wulff.py,

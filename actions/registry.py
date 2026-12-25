@@ -110,14 +110,14 @@ _DETAILS: Dict[str, ActionInfo] = {
         "notes": "Selection targets use the same helper that maps elements/indices to 0-based lists.",
     },
     "pp": {
-        "description": "Concatenate POTCAR files based on POSCAR or a user-provided element list.",
-        "usage": "python pp.py [element1 element2 ...]",
+        "description": "Configure PAW defaults or assemble POTCAR in POSCAR order.",
+        "usage": "python pp.py [ELEMENT ... | --library PATH | --default NAME ... | --defaults | --list ELEMENT]",
         "category": "POTCAR management",
         "dependencies": [],
-        "brain_helpers": ["brain.potcar.concatenate", "brain.potcar.read_potcar"],
+        "brain_helpers": ["p4vasp.potcar.plan", "p4vasp.potcar.write_potcar"],
         "required_inputs": ["POSCAR or 00/POSCAR unless elements supplied", "external POTCAR library"],
-        "outputs": ["POTCAR"],
-        "notes": "If no elements are passed, it tries to infer the order from POSCAR.",
+        "outputs": ["POTCAR or personal settings or stdout"],
+        "notes": "Uses POSCAR then 00/POSCAR. Writes replace POTCAR after validation. --list and --defaults are read-only.",
     },
 }
 

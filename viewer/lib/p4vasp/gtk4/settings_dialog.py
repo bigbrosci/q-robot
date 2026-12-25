@@ -162,11 +162,11 @@ class GeneralPage(Adw.PreferencesPage):
         group.add(Gtk.LinkButton.new_with_label(url, 'MPI'))
         self.add(group)
 
-        group = Adw.PreferencesGroup(title='POTCAR', description=tr('Pseudopotential library used by default when writing POTCAR; Auto = search under database/.'))
+        group = Adw.PreferencesGroup(title='POTCAR', description=tr('Pseudopotential library used by default when writing POTCAR; Auto checks environment, home and database folders.'))
         self.library_row = Adw.ActionRow(title=tr('Library folder'), subtitle_selectable=True)
         browse = Gtk.Button(label=tr('Browse…'), valign=Gtk.Align.CENTER)
         browse.connect('clicked', lambda *_: self.browse())
-        self.auto_button = Gtk.Button(label=tr('Auto'), valign=Gtk.Align.CENTER, tooltip_text=tr('Clear: find the library under database/ automatically'))
+        self.auto_button = Gtk.Button(label=tr('Auto'), valign=Gtk.Align.CENTER, tooltip_text=tr('Clear the saved path and discover the library automatically'))
         self.auto_button.connect('clicked', lambda *_: self.set_library(''))
         self.library_row.add_suffix(browse)
         self.library_row.add_suffix(self.auto_button)
